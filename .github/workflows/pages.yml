@@ -36,6 +36,7 @@ jobs:
       REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data }}
       COLLECT_PROGRESS_FILE: .cache/collection-progress.json
       COLLECT_PUBLICATION_START: '2021-01-01'
+      COLLECT_DAILY_BACKFILL: ${{ !inputs.full_backfill }}
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}
       COLLECT_VERIFY_LIMIT: ${{ inputs.full_backfill && '300' || '150' }}
       OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}

@@ -53,6 +53,30 @@ class BackfillTests(unittest.TestCase):
         self.assertEqual(len(report['warnings']), 2)
         self.assertFalse(report['coverage_complete'])
 
+    def test_daily_search_prioritizes_countries_and_retries_failed_month(self):
+        from datetime import datetime, timezone
+        from blacklight.collector import collect
+        from blacklight.snapshot import SnapshotStore
+
+        def request(url, **kwargs):
+            if 'countries%3Ajp' in url and '2021-01-01' in url:
+                return {'error': 'unavailable'}
+            return {'body': '{"results": []}'}
+
+        env = {'COLLECT_DAILY_BACKFILL': 'true', 'COLLECT_PUBLICATION_START': '2021-01-01',
+               'COLLECT_REFRESH_CONTACTS': '0'}
+        store = SnapshotStore([], {})
+        now = datetime(2026, 12, 16, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as temp, \
+             patch.dict(os.environ, env | {'COLLECT_CACHE_DIR': temp}), \
+             patch('blacklight.collector.legacy.request', side_effect=request), \
+             patch('blacklight.collector.legacy.epmc_lookup', return_value=({}, [])):
+            reports = [collect(store, now, ['DE', 'US', 'JP', 'KR']) for _ in range(6)]
+        self.assertEqual([r['historical_country'] for r in reports], ['KR', 'JP', 'US', 'DE', 'KR', 'JP'])
+        self.assertEqual(reports[0]['searched_windows'][1][0], '2022-01-01')
+        self.assertEqual(reports[4]['searched_windows'][1][0], '2022-02-01')
+        self.assertEqual(reports[5]['searched_windows'][1][0], '2021-01-01')
+
     def test_full_backfill_covers_every_day(self):
         from datetime import date, timedelta
         windows, _ = publication_windows('2024-12-16', '2026-12-16', 3, 24)

@@ -15,6 +15,7 @@ from .institutions import university_countries, combine_countries
 from .store import get_state, load_papers, save_papers, set_state, timestamp, utcnow
 
 DEFAULT_COUNTRIES = ','.join(SEARCH_COUNTRIES)
+BACKFILL_PRIORITY = ('KR', 'JP', 'US')
 PUBLISHERS = ('pmc.ncbi.nlm.nih.gov', 'www.ncbi.nlm.nih.gov', 'www.nature.com',
               'www.frontiersin.org', 'link.springer.com', 'www.mdpi.com',
               'onlinelibrary.wiley.com', 'journals.plos.org', 'www.sciencedirect.com',
@@ -211,6 +212,23 @@ def collect(engine, now=None, countries_override=None):
                                get_state(engine, 'collection', {}).get('publication_start'))
     cursor = int(get_state(engine, 'backfill_cursor', 0)) if previous_start == start else 0
     windows, next_cursor = publication_windows(start, end, cursor, window_count)
+    daily = os.environ.get('COLLECT_DAILY_BACKFILL') == 'true'
+    order = [c for c in (*BACKFILL_PRIORITY, *countries) if c in countries]
+    order = list(dict.fromkeys(order))
+    if daily and not order:
+        raise ValueError('No supported countries for daily collection.')
+    daily_progress = get_state(engine, 'daily_backfill', {})
+    if daily_progress.get('start') != start:
+        daily_progress = {}
+    offsets = dict(daily_progress.get('offsets', {}))
+    historical_country = None
+    if daily:
+        country_index = (order.index(daily_progress['last_country']) + 1) % len(order) if daily_progress.get('last_country') in order else 0
+        historical_country = order[country_index]
+        # Korea's first 2021 batches were collected separately.
+        initial_offset = 12 if historical_country == 'KR' and start == '2021-01-01' and end >= '2022-02-01' else 0
+        windows, next_cursor = publication_windows(start, end, offsets.get(historical_country, initial_offset), 1)
+
     def search_part(job):
         window_start, window_end, country, term = job
         candidates, searches, search_errors = {}, [], []
@@ -222,7 +240,8 @@ def collect(engine, now=None, countries_override=None):
             print(f'Searching {window_start} to {window_end} / {country} / {term} / page {page}', flush=True)
             result = legacy.request('https://api.openalex.org/works?' + urlencode(params), cache=False)
             if result.get('error'):
-                search_errors.append(f'{window_start}/{country}/{term}: search failed')
+                reason = 'HTTP 429 (OpenAlex rate or daily budget limit)' if str(result['error']).startswith('HTTP Error 429:') else 'request failed'
+                search_errors.append(f'{window_start}/{country}/{term}: {reason}')
                 break
             try:
                 payload = json.loads(result['body'])
@@ -241,16 +260,35 @@ def collect(engine, now=None, countries_override=None):
         return candidates, searches, search_errors
 
     query_countries = ['|'.join(countries)] if os.environ.get('COLLECT_GROUP_COUNTRIES') == '1' else countries
-    jobs = [(low, high, country, term) for low, high in windows
-            for country in query_countries for term in ['MATLAB', 'Simulink']]
+    products = ('MATLAB', 'Simulink')
+    job_groups = [[(low, high, country, term) for low, high in windows
+                   for country in query_countries for term in products]]
+    historical_candidates = {}
+    historical_failed = False
+    if daily:
+        historical_jobs = [(low, high, historical_country, term) for low, high in windows[1:] for term in products]
+        recent_jobs = [(*windows[0], country, term) for country in order for term in products]
+        job_groups = [historical_jobs] + [recent_jobs[i:i+8] for i in range(0, len(recent_jobs), 8)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        for found, completed, failed in pool.map(search_part, jobs):
-            candidates.update(found)
-            searches.extend(completed)
-            search_errors.extend(failed)
+        for group_index, jobs in enumerate(job_groups):
+            for found, completed, failed in pool.map(search_part, jobs):
+                candidates.update(found)
+                searches.extend(completed)
+                search_errors.extend(failed)
+                if daily and group_index == 0:
+                    historical_candidates.update(found)
+                    historical_failed |= bool(failed)
+            if daily and any('HTTP 429' in error for error in search_errors):
+                break
     # Rotate unresolved candidates rather than checking the same newest papers every day.
     attempts = get_state(engine, 'verification_attempts', {})
     selected = balanced_candidates(candidates.values(), attempts, verify_limit)
+    if daily and historical_candidates:
+        historical_limit = verify_limit // 2
+        preferred = balanced_candidates(historical_candidates.values(), attempts, historical_limit)
+        preferred_dois = {paper['doi'].lower() for paper in preferred}
+        remaining = [paper for key, paper in candidates.items() if key not in preferred_dois]
+        selected = preferred + balanced_candidates(remaining, attempts, verify_limit - len(preferred))
     print('Checking full-text evidence for ' + str(len(selected)) + ' candidates.', flush=True)
     metadata, epmc_errors = legacy.epmc_lookup(selected)
     if epmc_errors:
@@ -282,14 +320,22 @@ def collect(engine, now=None, countries_override=None):
                   warnings=search_errors)
     report['successful_windows'] = sorted({(search['publication_start'], search['publication_end']) for search in searches})
     report['contacts_refreshed'] = contacts_refreshed
+    if daily:
+        report['historical_country'] = historical_country
+        report['historical_search_failed'] = historical_failed
     if searches:
+        if daily and len(windows) > 1:
+            if not historical_failed:
+                offsets[historical_country] = next_cursor
+            set_state(engine, 'daily_backfill', dict(start=start, last_country=historical_country, offsets=offsets))
         set_state(engine, 'university_countries', combine_countries(
             get_state(engine, 'university_countries', {}), university_countries(candidates.values())))
-        set_state(engine, 'backfill_publication_start', start)
-        set_state(engine, 'backfill_cursor', next_cursor)
+        if not daily:
+            set_state(engine, 'backfill_publication_start', start)
+            set_state(engine, 'backfill_cursor', next_cursor)
         set_state(engine, 'latest_dois', [r['doi'].lower() for r in confirmed])
         set_state(engine, 'verification_attempts', attempts)
         set_state(engine, 'collection', report)
     else:
-        raise RuntimeError('All OpenAlex searches failed; the existing corpus was preserved.')
+        raise RuntimeError('All OpenAlex searches failed: ' + '; '.join(search_errors[:2]))
     return report

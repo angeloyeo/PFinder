@@ -48,7 +48,10 @@ def request(url,cache=True):
                 result={'url':response.url,'body':body,'checked_at':dt.datetime.now(dt.timezone.utc).isoformat()}
             path.write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8'); return result
         except (OSError,urllib.error.URLError) as exc:
-            error=str(exc); time.sleep(0.5*(attempt+1))
+            error=str(exc)
+            if getattr(exc, 'code', None) == 429:
+                break
+            time.sleep(0.5*(attempt+1))
     return {'url':url,'error':error,'body':''}
 
 def search(job,start,end):
