@@ -4,6 +4,12 @@
   "collection": {
     "backfill_batches": [
       {
+        "end": "2021-06-30",
+        "label": "KR-2021-04",
+        "start": "2021-04-01",
+        "status": "complete"
+      },
+      {
         "end": "2021-03-31",
         "label": "KR-2021-Q1",
         "start": "2021-01-01",
@@ -12,7 +18,7 @@
     ],
     "backfill_next_cursor": 21,
     "candidates": 3025,
-    "completed_at": "2026-12-20T19:00:53.796737+00:00",
+    "completed_at": "2026-12-20T23:21:15.492531+00:00",
     "contacts_refreshed": 0,
     "countries": [
       "AU",
@@ -33,7 +39,7 @@
     "coverage_complete": false,
     "errors": [],
     "max_pages": 2,
-    "new": 78,
+    "new": 91,
     "publication_end": "2026-12-20",
     "publication_start": "2021-01-01",
     "searched_windows": [
@@ -123,7 +129,7 @@
       "2022-09-01/US/Simulink: search failed"
     ]
   },
-  "dataset_sha256": "1c7c6ef63fc7c2effc2720d04815165171e227e75ffe21a1f5d9a5ee21e87457",
+  "dataset_sha256": "01e9dcfbe6106dbc1f56714cbb652527aab40edc9f347523fb9d627b94f0375c",
   "latest_dois": [
     "https://doi.org/10.3389/frsen.2022.839417",
     "https://doi.org/10.3389/fpls.2022.929672",
@@ -3721,6 +3727,9 @@
     "Dongshin University": [
       "KR"
     ],
+    "Dongyang Mirae University": [
+      "KR"
+    ],
     "Dongyang University": [
       "KR"
     ],
@@ -5195,7 +5204,13 @@
     "Gyeongkuk National University": [
       "KR"
     ],
+    "Gyeongnam National University of Science and Technology": [
+      "KR"
+    ],
     "Gyeongsang National University": [
+      "KR"
+    ],
+    "Gyeongsang National University Tongyeong Campus": [
       "KR"
     ],
     "HAN University of Applied Sciences": [
@@ -5252,6 +5267,9 @@
     "Haikou University of Economics": [
       "CN"
     ],
+    "Hainan Medical University": [
+      "CN"
+    ],
     "Hainan Normal University": [
       "CN"
     ],
@@ -5286,6 +5304,9 @@
       "TR"
     ],
     "Hallym University": [
+      "KR"
+    ],
+    "Hallym University of Graduate Studies": [
       "KR"
     ],
     "Halmstad University": [
@@ -5389,6 +5410,9 @@
     ],
     "Hanshan Normal University": [
       "CN"
+    ],
+    "Hanshin University": [
+      "KR"
     ],
     "Hanyang University": [
       "KR"
@@ -5864,6 +5888,9 @@
     "Hongik University": [
       "KR"
     ],
+    "Hongik University Sejong Campus": [
+      "KR"
+    ],
     "Hooghly Engineering & Technology College": [
       "IN"
     ],
@@ -5890,6 +5917,9 @@
     ],
     "Hotchkiss Brain Institute": [
       "CA"
+    ],
+    "Howon University": [
+      "KR"
     ],
     "Huai'an University": [
       "CN"
@@ -7871,6 +7901,9 @@
     "Jomo Kenyatta University of Agriculture and Technology": [
       "KE"
     ],
+    "Joongbu University": [
+      "KR"
+    ],
     "Jordan University of Science and Technology": [
       "JO"
     ],
@@ -7894,6 +7927,9 @@
     ],
     "Jundi-Shapur University of Technology": [
       "IR"
+    ],
+    "Jungwon University": [
+      "KR"
     ],
     "Juntendo University": [
       "JP"
@@ -8492,6 +8528,9 @@
     "Korea Aerospace University": [
       "KR"
     ],
+    "Korea Air Force Academy": [
+      "KR"
+    ],
     "Korea Institute of Energy Technology": [
       "KR"
     ],
@@ -8499,6 +8538,12 @@
       "KR"
     ],
     "Korea Maritime and Ocean University": [
+      "KR"
+    ],
+    "Korea Military Academy": [
+      "KR"
+    ],
+    "Korea National College of Agriculture and Fisheries": [
       "KR"
     ],
     "Korea National Sport University": [
@@ -8624,6 +8669,9 @@
     "Kwame Nkrumah University of Science and Technology": [
       "GH"
     ],
+    "Kwangju Women's University": [
+      "KR"
+    ],
     "Kwangwoon University": [
       "KR"
     ],
@@ -8676,6 +8724,9 @@
       "KG"
     ],
     "Kyung Hee University": [
+      "KR"
+    ],
+    "Kyungbok University": [
       "KR"
     ],
     "Kyungdong University": [
@@ -10629,6 +10680,9 @@
     "National Quantum Information Centre in Gdansk": [
       "PL"
     ],
+    "National Quemoy University": [
+      "TW"
+    ],
     "National Research Mordovia State University": [
       "RU"
     ],
@@ -11889,6 +11943,9 @@
     "Politeknik Negeri Medan": [
       "ID"
     ],
+    "Politeknik Negeri Semarang": [
+      "ID"
+    ],
     "Politeknik Negeri Ujung Pandang": [
       "ID"
     ],
@@ -13002,6 +13059,9 @@
     ],
     "Sandip University Sijoul Madhubani Bihar": [
       "IN"
+    ],
+    "Sangji University": [
+      "KR"
     ],
     "Sangmyung University": [
       "KR"
@@ -16416,6 +16476,9 @@
     "Universidade Federal de Alfenas": [
       "BR"
     ],
+    "Universidade Federal de Campina Grande": [
+      "BR"
+    ],
     "Universidade Federal de Goiás": [
       "BR"
     ],
@@ -19042,6 +19105,9 @@
     "University of Tennessee Health Science Center": [
       "US"
     ],
+    "University of Tennessee System": [
+      "US"
+    ],
     "University of Tennessee at Chattanooga": [
       "US"
     ],
@@ -20225,6 +20291,9 @@
     ],
     "Vivekananda Institute of Professional Studies": [
       "IN"
+    ],
+    "Viện John von Neumann": [
+      "VN"
     ],
     "Vladivostok State University": [
       "RU"
