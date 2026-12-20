@@ -138,7 +138,6 @@ async function search() {
     if(version!==searchVersion) return;
     total=result.total; pageSize=result.page_size;
     updateRss(f);
-    $('hero-query').value=f.query;
     $('papers').innerHTML=result.papers.map((row,i)=>card(row,(page-1)*pageSize+i+1)).join('');
     $('empty').hidden=total>0;
     $('result-count').textContent=`${total.toLocaleString()} ${total===1?'paper':'papers'} in this view`;
@@ -489,12 +488,6 @@ async function init() {
   $('rss-copy').addEventListener('click',async()=>{
     try {await navigator.clipboard.writeText($('rss-url').value); toast('RSS subscription URL copied.');}
     catch { $('rss-url').focus(); $('rss-url').select(); toast('Select and copy the subscription URL.'); }
-  });
-  $('hero-search').addEventListener('submit', event=>{
-    event.preventDefault();
-    $('query').value=$('hero-query').value;
-    page=1; clearTimeout(debounce); search();
-    $('research').scrollIntoView({behavior:'smooth',block:'start'});
   });
   document.querySelectorAll('[data-action]').forEach(button=>button.addEventListener('click',()=>$('export').click()));
   await search();

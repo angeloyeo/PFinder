@@ -21,18 +21,11 @@ header nav a { color:#333; font-size:14px; }
 .button:hover { background:#f4f4f5; text-decoration:none; }
 .button.primary { border-color:#111; background:#111; color:white; }
 .button.primary:hover { background:#333; }
-.intro { display:grid; grid-template-columns:1fr 1fr; gap:90px; align-items:center; min-height:420px; padding:35px 0 45px; }
+.intro { padding:34px 0 38px; }
 .intro h1 { font-size:53px; line-height:1.08; font-weight:750; letter-spacing:-2.4px; margin:0 0 24px; }
-.intro-copy>p { font-size:16px; color:var(--muted); line-height:1.8; margin:0 0 30px; }
-.intro-search h2 { font-size:22px; margin:0 0 16px; letter-spacing:-.5px; }
-.hero-search { border:1px solid #a9a9ad; border-radius:5px; padding:14px 15px 10px; max-width:440px; }
-.hero-search input { border:0!important; padding:0!important; outline-offset:5px; background:white; font-size:15px; min-height:30px!important; }
-.hero-search-bottom { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:15px; }
-.hero-search-bottom span { font-size:12px; color:#727278; }
-.hero-search .button { padding:7px 19px; font-size:13px; }
-.hero-more { display:inline-block; margin-top:25px; color:#333; font-size:13px; }
+.intro-copy>p { font-size:16px; color:var(--muted); line-height:1.8; margin:0; max-width:620px; }
 h2 { font-size:31px; line-height:1.25; letter-spacing:-1px; margin:0; }
-.search-status { display:flex; align-items:center; gap:35px; margin:0 0 55px; padding:24px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.search-status { display:flex; align-items:center; gap:35px; margin:0; padding:18px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 .last-search { flex:1; }
 .last-search>span { display:block; font-size:14px; color:#555; }
 .last-search time { display:block; font-size:28px; font-weight:650; letter-spacing:-.7px; margin:3px 0; }
@@ -167,7 +160,6 @@ dialog::backdrop { background:#0006; }
 .action-card .quiet { display:block; margin-top:25px; }
 @media (max-width:1050px) {
   .shell { padding:0 30px; }
-  .intro { gap:45px; min-height:390px; }
   .intro h1 { font-size:45px; }
   .view-bar { flex-wrap:wrap; }
   .results-bar>div>span { display:block; margin:6px 0 0; }
@@ -180,11 +172,9 @@ dialog::backdrop { background:#0006; }
   header nav a { font-size:12px; }
 
   .brand { font-size:23px; }
-  .intro { grid-template-columns:1fr; min-height:0; gap:15px; padding:30px 0; }
   .intro h1 { font-size:45px; }
   .intro-copy>p { font-size:16px; }
-  .hero-search { max-width:none; }
-  .search-status { flex-wrap:wrap; gap:20px; margin-bottom:30px; }
+  .search-status { flex-wrap:wrap; gap:20px; }
   .last-search { flex-basis:100%; }
   .last-search time { font-size:25px; }
   .archive-count { flex:1; padding:0; border:0; }
@@ -238,10 +228,10 @@ dialog::backdrop { background:#0006; }
 #rss-dialog input { width:100%; box-sizing:border-box; margin:12px 0; padding:12px; }
 #rss-dialog .view-actions { flex-wrap:wrap; gap:8px; }
 
-#export, #rss-updates { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+#export, .rss-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
 .action-icon { width:18px; height:18px; flex:none; }
 
-.dashboard { --dashboard-ink:#14324b; --dashboard-accent:#007971; --dashboard-line:#d6e3e9; margin:70px 0; padding:30px; border:1px solid var(--dashboard-line); border-radius:16px; background:#f4f8fa; color:var(--dashboard-ink); }
+.dashboard { --dashboard-ink:#14324b; --dashboard-accent:#007971; --dashboard-line:#d6e3e9; margin:28px 0 40px; padding:30px; border:1px solid var(--dashboard-line); border-radius:16px; background:#f4f8fa; color:var(--dashboard-ink); }
 .dashboard-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
 .dashboard-heading h2 { font-size:clamp(26px,4vw,38px); }
 .dashboard-heading p,.dashboard-status { color:#496579; margin:9px 0 0; }
@@ -291,7 +281,7 @@ dialog::backdrop { background:#0006; }
   .dashboard-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:560px) {
-  .dashboard { margin:46px 0; padding:14px; }
+  .dashboard { margin:22px 0 30px; padding:14px; }
   .dashboard-heading { flex-wrap:wrap; }
   .dashboard-summary { grid-template-columns:1fr 1fr; gap:10px; padding:12px; }
   .dashboard-card { padding:13px; }

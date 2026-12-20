@@ -13,7 +13,9 @@ with sync_playwright() as p:
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8096/_site/'), wait_until='networkidle')
     page.locator('.paper').first.wait_for()
-    assert page.locator('#hero-papers, .preview-paper, .intro article').count()==0
+    assert page.locator('#hero-papers, #hero-search, .preview-paper, .intro article').count()==0
+    assert page.locator('.search-status + #university-dashboard + #research').count()==1
+    assert page.locator('#dashboard-rss').inner_html()==page.locator('#rss-updates').inner_html()
     assert page.locator('#papers .paper').count()==page.locator('.paper').count()
     assert page.locator('#total-stat, #updated, #search-time-note').count()==0
     assert page.locator('#archive-date-coverage').inner_text().startswith('Verified papers published:')
@@ -116,8 +118,7 @@ with sync_playwright() as p:
 
     page.locator('#reset').click()
     page.wait_for_function("() => JSON.parse(sessionStorage.getItem('pfinder-filters') || '{}').countries?.length===0")
-    page.locator('#hero-query').fill('UAV')
-    page.locator('#hero-query').press('Enter')
+    page.locator('#query').fill('UAV')
     page.wait_for_function("() => JSON.parse(sessionStorage.getItem('pfinder-filters') || '{}').query==='UAV'")
     assert page.locator('#query').input_value()=='UAV'
     with page.expect_download() as download:
