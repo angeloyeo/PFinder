@@ -21,6 +21,7 @@ This repository contains the website, paper collection tools, and published data
 - Read usage quotations and follow links to the original sources.
 - View corresponding-author contact information when publicly verified.
 - Export matching papers as CSV.
+- Explore university dashboards with monthly publication and discovery counts, product use by research field, and a university RSS subscription.
 
 The archive is updated through recurring literature searches targeting papers published from January 1, 2021 onward. Filtered RSS support is implemented through a Cloudflare Worker. See [RSS setup](rss/README.md); the subscription button becomes available after the service URL is configured.
 

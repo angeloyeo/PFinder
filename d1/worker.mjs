@@ -1,3 +1,4 @@
+import {universityQueries} from './university.mjs';
 import {syncRequest} from './sync.mjs';
 import {parseFilters, renderFeed} from '../rss/worker.mjs';
 import '../static/filters.js';
@@ -99,7 +100,7 @@ export async function handleRequest(request, env, now = new Date()) {
   const headers = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'};
   const reply = (data, status = 200) => Response.json(data, {headers, status});
   if (request.method !== 'GET') return reply({error: 'Use GET.'}, 405);
-  if (!['/api/papers', '/api/export.csv', '/feed'].includes(url.pathname)) return reply({error: 'Not found.'}, 404);
+  if (!['/api/papers', '/api/export.csv', '/api/university', '/feed'].includes(url.pathname)) return reply({error: 'Not found.'}, 404);
 
   const revision = url.searchParams.get('revision');
   let filters, sort, page;
@@ -114,6 +115,15 @@ export async function handleRequest(request, env, now = new Date()) {
   }
 
   try {
+    if (url.pathname === '/api/university') {
+      const university = filters.account;
+      if (!university) return reply({error:'Select a university.'}, 400);
+      const queries = universityQueries(env.DB, university);
+      if (revision) queries.push(checkpoint(env.DB));
+      const [published, discovered, fields, state] = await env.DB.batch(queries);
+      if (revision) assertRevision(state, revision);
+      return reply({university, published:published.results, discovered:discovered.results, fields:fields.results});
+    }
     if (url.pathname === '/feed') {
       const plan = searchPlan(env.DB, filters, 'seen_desc', now);
       const papers = [];

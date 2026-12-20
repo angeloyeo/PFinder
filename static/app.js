@@ -180,6 +180,137 @@ function restore(f) {
   countries=new Set((f.countries || []).filter(code=>meta.countries.some(c=>c.code===code)));
   setView(['recent','latest'].includes(f.view)?'recent':'all');
 }
+function initUniversityDashboard() {
+  const university = $('dashboard-university');
+  const date = $('dashboard-date');
+  const year = $('dashboard-year');
+  const status = $('dashboard-status');
+  const results = $('dashboard-results');
+  const retry = $('dashboard-retry');
+  const count = new Intl.NumberFormat('en-US');
+  const monthFormat = new Intl.DateTimeFormat('en-US', {month:'short', timeZone:'UTC'});
+  let dashboard, requestVersion = 0;
+
+  function openPapers(selection = {}) {
+    restore({account:university.value, ...selection});
+    $('country-options').querySelectorAll('input').forEach(input => {input.checked=false;});
+    updateCountries();
+    changed();
+    $('research').scrollIntoView({behavior:'smooth', block:'start'});
+    $('query').focus({preventScroll:true});
+  }
+
+  function renderMonths() {
+    const records = new Map(dashboard[date.value].map(row => [row.month, row]));
+    const months = Array.from({length:12}, (_, index) => {
+      const key = `${year.value}-${String(index+1).padStart(2,'0')}`;
+      const start = new Date(`${key}-01T00:00:00Z`);
+      const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth()+1, 0));
+      const row = records.get(key);
+      return {start, end, papers:row?.papers ?? 0, earliest:row?.earliest_batch ?? 0};
+    });
+    const peak = Math.max(1, ...months.map(month => month.papers));
+    $('dashboard-months').replaceChildren(...months.map(({start, end, papers, earliest}) => {
+      const item = document.createElement('li');
+      const content = document.createElement(date.value === 'published' && papers ? 'button' : 'div');
+      const label = monthFormat.format(start);
+      content.className = 'dashboard-month';
+      content.innerHTML = `<span>${label}</span><span class="dashboard-track" aria-hidden="true"><span class="dashboard-bar"></span></span><strong>${count.format(papers)}</strong>`;
+      const bar = content.querySelector('.dashboard-bar');
+      bar.style.width = `${100*papers/peak}%`;
+      if(earliest) {
+        const batch = document.createElement('span');
+        batch.className = 'dashboard-earliest';
+        batch.style.width = `${100*earliest/papers}%`;
+        bar.append(batch);
+      }
+      if(content instanceof HTMLButtonElement) {
+        content.type = 'button';
+        content.setAttribute('aria-label', `View ${count.format(papers)} papers published in ${label} ${year.value}`);
+        content.addEventListener('click', () => openPapers({
+          from:start.toISOString().slice(0,10), to:end.toISOString().slice(0,10),
+        }));
+      }
+      item.append(content);
+      return item;
+    }));
+    const earliest = months.reduce((total, month) => total+month.earliest, 0);
+    $('dashboard-date-note').textContent = date.value === 'published'
+      ? 'Select a month with papers to see the publications.'
+      : earliest
+        ? `The darker segment marks ${count.format(earliest)} papers in the earliest recorded batch.`
+        : 'Counts are based on when PFinder first added each paper.';
+  }
+
+  function updateYears() {
+    const years = [...new Set(dashboard[date.value].map(row => row.month.slice(0,4)))].reverse();
+    const previous = year.value;
+    year.replaceChildren(...(years.length ? years : [String(new Date().getUTCFullYear())])
+      .map(value => new Option(value, value)));
+    if(years.includes(previous)) year.value = previous;
+    renderMonths();
+  }
+
+  function renderFields() {
+    const cell = (row, product, key) => {
+      const papers = row[key];
+      const percent = Math.round(100*papers/row.papers);
+      return papers
+        ? `<button class="dashboard-product" data-product="${product}" type="button" aria-label="${esc(`View ${count.format(papers)} ${product} papers in ${row.field}`)}"><span>${percent}%</span><span class="dashboard-track" aria-hidden="true"><span class="dashboard-bar" style="width:${percent}%"></span></span></button>`
+        : '<span>0%</span>';
+    };
+    $('dashboard-fields').innerHTML = dashboard.fields.map(row =>
+      `<tr data-field="${esc(row.field)}"><th scope="row"><button class="text-button" type="button" data-product="">${esc(row.field)}</button></th><td>${count.format(row.papers)}</td><td>${cell(row,'MATLAB','matlab')}</td><td>${cell(row,'Simulink','simulink')}</td></tr>`
+    ).join('');
+    $('dashboard-no-fields').hidden = dashboard.fields.length > 0;
+  }
+
+  async function load() {
+    const version = ++requestVersion;
+    const account = university.value;
+    $('dashboard-papers').disabled = !account;
+    $('dashboard-rss').disabled = !account || !meta.rss_url;
+    results.hidden = true;
+    retry.hidden = true;
+    status.hidden = !account;
+    if(!account) return;
+    status.textContent = 'Loading university research…';
+    try {
+      const response = await searchResponse('/api/university', {account, sort:'date_desc'});
+      const data = await response.json();
+      if(version !== requestVersion) return;
+      dashboard = data;
+      if(!dashboard.published.length) {
+        status.textContent = 'No verified papers are available for this university.';
+        return;
+      }
+      updateYears();
+      renderFields();
+      status.textContent = `${count.format(dashboard.published.reduce((total, row) => total+row.papers, 0))} verified papers`;
+      results.hidden = false;
+    } catch {
+      if(version !== requestVersion) return;
+      status.textContent = 'University statistics are temporarily unavailable.';
+      retry.hidden = false;
+    }
+  }
+
+  university.append(...meta.universities.map(name => new Option(name, name)));
+  university.addEventListener('change', load);
+  date.addEventListener('change', updateYears);
+  year.addEventListener('change', renderMonths);
+  retry.addEventListener('click', load);
+  $('dashboard-papers').addEventListener('click', () => openPapers());
+  $('dashboard-rss').addEventListener('click', () => {
+    updateRss({account:university.value, countries:[], view:'all'});
+    $('rss-dialog').showModal();
+  });
+  $('dashboard-fields').addEventListener('click', event => {
+    const button = event.target.closest('button[data-product]');
+    if(button) openPapers({topic:button.closest('tr').dataset.field, product:button.dataset.product});
+  });
+}
+
 async function init() {
   let restored={};
   try {
@@ -203,6 +334,7 @@ async function init() {
   $('country-options').innerHTML=meta.countries.map(c=>`<label class="country-option"><input type="checkbox" value="${c.code}" ${countries.has(c.code)?'checked':''}><span>${esc(c.name)}</span></label>`).join('');
   $('country-options').querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{input.checked?countries.add(input.value):countries.delete(input.value); updateCountries(); changed();}));
   updateCountries();
+  initUniversityDashboard();
   const countryPicker=$('country-picker');
   document.addEventListener('pointerdown',event=>{
     if(countryPicker.open && !countryPicker.contains(event.target)) countryPicker.open=false;
