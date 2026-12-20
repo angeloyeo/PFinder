@@ -11,18 +11,17 @@
 <div id="selected-country-chips" class="selected-chips"></div><div id="discovery-filter" class="discovery-filter" hidden><span id="discovery-filter-label"></span> <button type="button" class="text-button" id="clear-discovery-filter">Clear</button></div><div class="results-bar"><div><strong id="result-count" aria-live="polite">Loading papers…</strong><span id="view-description">Verified use in accessible full text</span></div><span class="evidence-label"><span class="live-dot"></span>Evidence included</span></div><div id="search-error" role="alert" hidden></div><div id="papers"></div><div id="empty" class="empty" hidden><span>⌕</span><h2>No papers match this view</h2><p>Try another country, field, or publication period.<br>A country option does not guarantee that verified papers are available.</p></div><div class="pagination"><button class="button" id="previous">← Previous</button><span id="page-info"></span><button class="button" id="next">Next →</button></div></section>
 <section class="dashboard" id="university-dashboard" aria-labelledby="dashboard-title">
   <div class="dashboard-heading">
-    <div><h2 id="dashboard-title">University research</h2><p>Explore verified MATLAB and Simulink papers by university.</p></div>
+    <div><h2 id="dashboard-title">Prospect your account</h2><p>Explore verified MATLAB and Simulink papers by country or university.</p></div>
     <button class="button dashboard-rss" id="dashboard-rss" type="button" disabled>Subscribe via RSS</button>
   </div>
   <div class="dashboard-controls">
     <label>Country<select id="dashboard-country"><option value="">Select a country</option></select></label>
     <label>University<select id="dashboard-university" disabled><option value="">Choose a country first</option></select></label>
-    <label>Date basis<select id="dashboard-date" disabled><option value="published">Publication date</option><option value="discovered">PFinder discovery date</option></select></label>
     <label>Period<select id="dashboard-period" disabled>
-      <option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option>
+      <option value="all">All time</option><option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option>
     </select></label>
   </div>
-  <p id="dashboard-status" class="dashboard-status" role="status">Choose a country and university to see its research activity.</p>
+  <p id="dashboard-status" class="dashboard-status" role="status">Choose a country to see research activity across its universities.</p>
   <button class="button dashboard-retry" id="dashboard-retry" type="button" hidden>Retry</button>
   <div id="dashboard-results" hidden>
     <div class="dashboard-summary">
@@ -33,13 +32,12 @@
     </div>
     <div class="dashboard-grid">
       <section class="dashboard-card" aria-labelledby="dashboard-trend-title">
-        <div class="dashboard-card-heading"><h3 id="dashboard-trend-title">Monthly activity</h3><button class="text-button" id="dashboard-clear-month" type="button" hidden>Clear month</button></div>
+        <div class="dashboard-card-heading"><h3 id="dashboard-trend-title">Publication trend</h3><button class="text-button" id="dashboard-clear-month" type="button" hidden>Clear selection</button></div>
         <p id="dashboard-date-note"></p>
         <div class="dashboard-plot">
           <div class="dashboard-axis" id="dashboard-axis" aria-hidden="true"></div>
-          <ol class="dashboard-months" id="dashboard-months" aria-label="Select a month"></ol>
+          <ol class="dashboard-months" id="dashboard-months" aria-label="Select a time interval"></ol>
         </div>
-        <p class="dashboard-batch-note" id="dashboard-batch-note" hidden></p>
       </section>
       <section class="dashboard-card" aria-labelledby="dashboard-fields-title">
         <h3 id="dashboard-fields-title">Papers by research field</h3>

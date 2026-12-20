@@ -118,9 +118,9 @@ export async function handleRequest(request, env, now = new Date()) {
 
   try {
     if (url.pathname === '/api/university') {
-      const university = filters.account;
-      if (!university) return reply({error:'Select a university.'}, 400);
-      const queries = universityQueries(env.DB, university);
+      const {account:university, countries} = filters;
+      if ((!university && !countries.length) || countries.length > 1) return reply({error:'Select one country or university.'}, 400);
+      const queries = universityQueries(env.DB, filters);
       if (revision) queries.push(checkpoint(env.DB));
       const [published, discovered, fields, publishedFields, discoveredFields, state] = await env.DB.batch(queries);
       if (revision) assertRevision(state, revision);

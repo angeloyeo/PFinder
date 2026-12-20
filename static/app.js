@@ -197,7 +197,6 @@ function restore(f) {
 function initUniversityDashboard() {
   const country = $('dashboard-country');
   const university = $('dashboard-university');
-  const date = $('dashboard-date');
   const period = $('dashboard-period');
   const status = $('dashboard-status');
   const results = $('dashboard-results');
@@ -209,7 +208,7 @@ function initUniversityDashboard() {
   const shortMonth = new Intl.DateTimeFormat('en-US', {month:'short',timeZone:'UTC'});
   const fullMonth = new Intl.DateTimeFormat('en-US', {month:'long',year:'numeric',timeZone:'UTC'});
   const products = {papers:'',matlab:'MATLAB',simulink:'Simulink'};
-  let dashboard, requestVersion = 0, selectedMonth = '', selectedField = '', metric = 'papers';
+  let dashboard, requestVersion = 0, selectedInterval = '', selectedField = '', metric = 'papers';
   let activeMonths = [];
   const listedCountries = new Set(meta.countries.map(item => item.code));
   const universityCountries = name => (meta.university_countries?.[name] || []).filter(code => listedCountries.has(code));
@@ -218,6 +217,16 @@ function initUniversityDashboard() {
   const monthDate = key => new Date(key + '-01T00:00:00Z');
   const monthOffset = (date, offset) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth()+offset, 1));
   function currentMonths() {
+    if(period.value === 'all') {
+      const first = dashboard.published[0]?.month;
+      const last = dashboard.published.at(-1)?.month;
+      if(!first) return [monthKey(new Date())];
+      const months = [];
+      for(let month = monthDate(first); monthKey(month) <= last; month = monthOffset(month,1)) {
+        months.push(monthKey(month));
+      }
+      return months;
+    }
     if(period.value.startsWith('year-')) {
       const first = monthDate(period.value.slice(5) + '-01');
       return Array.from({length:12}, (_, index) => monthKey(monthOffset(first,index)));
@@ -232,19 +241,25 @@ function initUniversityDashboard() {
       const codes = universityCountries(name);
       return country.value === 'other' ? !codes.length : codes.includes(country.value);
     });
-    university.replaceChildren(new Option(country.value ? 'Select a university' : 'Choose a country first',''),
+    const placeholder = !country.value ? 'Choose a country first'
+      : country.value === 'other' ? 'Select a university' : 'All universities';
+    university.replaceChildren(new Option(placeholder,''),
       ...names.map(name => new Option(name,name)));
     university.disabled = !names.length;
-    if(names.length === 1) university.value = names[0];
     load();
   }
 
   function updatePeriods() {
     const previous = period.value;
-    const years = [...new Set(dashboard[date.value].map(row => row.month.slice(0,4)))].reverse();
-    period.replaceChildren(...[12,6,3].map(length => new Option(`Last ${length} months`,length)),
+    const years = [...new Set(dashboard.published.map(row => row.month.slice(0,4)))].reverse();
+    period.replaceChildren(new Option('All time','all'), ...[12,6,3].map(length => new Option(`Last ${length} months`,length)),
       ...years.map(year => new Option(year,`year-${year}`)));
     if([...period.options].some(option => option.value === previous)) period.value = previous;
+  }
+
+  function scope() {
+    const code = country.value;
+    return {account:university.value,countries:listedCountries.has(code) ? [code] : []};
   }
 
   function openPapers() {
@@ -252,46 +267,60 @@ function initUniversityDashboard() {
     const end = monthOffset(monthDate(activeMonths.at(-1)),1);
     end.setUTCDate(0);
     const to = end.toISOString().slice(0,10);
-    const window = date.value === 'published' ? {from,to} : {discovered_from:from,discovered_to:to};
-    restore({account:university.value, topic:selectedField, product:products[metric], ...window});
-    $('country-options').querySelectorAll('input').forEach(input => {input.checked=false;});
+    const {account, countries:selection} = scope();
+    const dates = period.value === 'all' && !selectedInterval ? {} : {from,to};
+    restore({countries:selection, topic:selectedField, product:products[metric], ...dates});
+    $('country-options').querySelectorAll('input').forEach(input => {input.checked=countries.has(input.value);});
     updateCountries();
+    $('account').value = account;
     changed();
     $('research').scrollIntoView({behavior:'smooth',block:'start'});
     $('query').focus({preventScroll:true});
   }
 
-  function renderMonths(months, rows) {
-    const peak = Math.max(1, ...months.map(key => rows.get(key)?.papers || 0));
+  function chartIntervals(months) {
+    if(months.length <= 12) {
+      return months.map(key => ({
+        key, months:[key], label:shortMonth.format(monthDate(key)), description:fullMonth.format(monthDate(key)),
+      }));
+    }
+    const byYear = new Map();
+    for(const month of months) {
+      const year = month.slice(0,4);
+      if(!byYear.has(year)) byYear.set(year,[]);
+      byYear.get(year).push(month);
+    }
+    return [...byYear].map(([year, keys]) => ({key:year,months:keys,label:year,description:year}));
+  }
+
+  function renderTrend(intervals, rows) {
+    const bars = intervals.map(interval => ({
+      ...interval, papers:interval.months.reduce((total,key) => total+(rows.get(key)?.papers || 0),0),
+    }));
+    const peak = Math.max(1, ...bars.map(bar => bar.papers));
     const step = 10 ** Math.floor(Math.log10(peak/4));
     const tick = Math.max(1, Math.ceil(peak/(4*step))*step);
     const ceiling = 4*tick;
     $('dashboard-axis').innerHTML = [4,3,2,1,0].map(unit => `<span>${count.format(unit*tick)}</span>`).join('');
-    monthList.style.setProperty('--months',months.length);
-    monthList.replaceChildren(...months.map(key => {
-      const row = rows.get(key);
-      const papers = row?.papers || 0;
-      const earliest = row?.earliest_batch || 0;
+    monthList.style.setProperty('--months',bars.length);
+    monthList.replaceChildren(...bars.map(({key, label, description, papers}) => {
       const item = document.createElement('li');
       const button = document.createElement('button');
-      const month = monthDate(key);
       button.type = 'button';
       button.className = 'dashboard-column';
-      button.dataset.month = key;
-      button.setAttribute('aria-pressed',String(selectedMonth === key));
-      button.setAttribute('aria-label',`${fullMonth.format(month)}, ${count.format(papers)} papers${earliest ? `, ${earliest} from the earliest batch` : ''}`);
-      button.innerHTML = `<span class="dashboard-column-track"><span class="dashboard-column-bar" style="height:${100*papers/ceiling}%">${earliest ? `<span class="dashboard-earliest" style="height:${100*earliest/papers}%"></span>` : ''}</span><span class="dashboard-chart-tooltip" aria-hidden="true">${count.format(papers)}</span></span><span class="dashboard-month-label" aria-hidden="true">${shortMonth.format(month)}</span>`;
+      button.dataset.interval = key;
+      button.setAttribute('aria-pressed',String(selectedInterval === key));
+      button.setAttribute('aria-label',`${description}, ${count.format(papers)} papers`);
+      button.innerHTML = `<span class="dashboard-column-track"><span class="dashboard-column-bar" style="height:${100*papers/ceiling}%"></span><span class="dashboard-chart-tooltip" aria-hidden="true">${count.format(papers)}</span></span><span class="dashboard-month-label" aria-hidden="true">${label}</span>`;
       item.append(button);
       return item;
     }));
-    $('dashboard-clear-month').hidden = !selectedMonth;
-    const note = $('dashboard-date-note');
-    note.textContent = selectedMonth ? `${fullMonth.format(monthDate(selectedMonth))} selected. Choose another bar to change the month.`
-      : 'Select a month to narrow the field breakdown.';
-    const batch = months.reduce((total,key) => total+(rows.get(key)?.earliest_batch || 0),0);
-    const batchNote = $('dashboard-batch-note');
-    batchNote.hidden = !batch;
-    batchNote.textContent = `The darker segment shows ${count.format(batch)} papers from the earliest recorded batch.`;
+    $('dashboard-clear-month').hidden = !selectedInterval;
+    const selected = intervals.find(interval => interval.key === selectedInterval);
+    const unit = intervals[0].key.length === 4 ? 'year' : 'month';
+    $('dashboard-date-note').textContent = selected
+      ? `${selected.description} selected. Choose another bar to change the ${unit}.`
+      : `Select a ${unit} to narrow the field breakdown.`;
   }
 
   function renderFields(fields) {
@@ -310,11 +339,12 @@ function initUniversityDashboard() {
 
   function render() {
     const months = currentMonths();
-    activeMonths = selectedMonth ? [selectedMonth] : months;
-    const rows = new Map(dashboard[date.value].map(row => [row.month,row]));
+    const intervals = chartIntervals(months);
+    activeMonths = intervals.find(interval => interval.key === selectedInterval)?.months || months;
+    const rows = new Map(dashboard.published.map(row => [row.month,row]));
     const active = new Set(activeMonths);
     const fields = new Map();
-    for(const row of dashboard.field_months[date.value]) {
+    for(const row of dashboard.field_months.published) {
       if(!active.has(row.month)) continue;
       const total = fields.get(row.field) || {field:row.field,papers:0,matlab:0,simulink:0};
       for(const key of Object.keys(products)) total[key] += row[key];
@@ -327,31 +357,34 @@ function initUniversityDashboard() {
     const to = fullMonth.format(monthDate(activeMonths.at(-1)));
     $('dashboard-period-label').textContent = from === to ? from : `${from} – ${to}`;
     $('dashboard-papers').disabled = !paperCount;
-    renderMonths(months,rows);
+    renderTrend(intervals,rows);
     renderFields([...fields.values()]);
   }
 
   function clearSelection() {
-    selectedMonth = selectedField = '';
+    selectedInterval = selectedField = '';
   }
 
   async function load() {
     const version = ++requestVersion;
-    const account = university.value;
-    results.hidden = retry.hidden = date.disabled = period.disabled = true;
-    $('dashboard-rss').disabled = !account || !meta.rss_url;
+    const selection = scope();
+    const ready = selection.account || selection.countries.length;
+    results.hidden = retry.hidden = period.disabled = true;
+    $('dashboard-rss').disabled = !ready || !meta.rss_url;
     status.hidden = false;
-    status.textContent = account ? 'Loading university research…' : 'Choose a country and university to see its research activity.';
-    if(!account) return;
+    status.textContent = ready ? 'Loading research activity…'
+      : country.value === 'other' ? 'Choose a university to see its research activity.'
+        : 'Choose a country to see research activity across its universities.';
+    if(!ready) return;
     try {
-      const response = await searchResponse('/api/university', {account,sort:'date_desc'});
+      const response = await searchResponse('/api/university', {...selection,sort:'date_desc'});
       const data = await response.json();
       if(version !== requestVersion) return;
       dashboard = data;
       clearSelection();
       updatePeriods();
       render();
-      results.hidden = date.disabled = period.disabled = false;
+      results.hidden = period.disabled = false;
       status.hidden = true;
     } catch {
       if(version !== requestVersion) return;
@@ -365,22 +398,21 @@ function initUniversityDashboard() {
   if(meta.universities.some(name => !universityCountries(name).length)) country.add(new Option('Other affiliations','other'));
   country.addEventListener('change',refillUniversityOptions);
   university.addEventListener('change',load);
-  date.addEventListener('change',() => {clearSelection(); updatePeriods(); render();});
   period.addEventListener('change',() => {clearSelection(); render();});
   retry.addEventListener('click',load);
   $('dashboard-clear-month').addEventListener('click',() => {clearSelection(); render(); monthList.querySelector('button').focus();});
   $('dashboard-papers').addEventListener('click',openPapers);
   $('dashboard-rss').addEventListener('click',() => {
-    updateRss({account:university.value,countries:[],view:'all'});
+    updateRss({...scope(),view:'all'});
     $('rss-dialog').showModal();
   });
   monthList.addEventListener('click',event => {
-    const button = event.target.closest('[data-month]');
+    const button = event.target.closest('[data-interval]');
     if(!button) return;
-    selectedMonth = selectedMonth === button.dataset.month ? '' : button.dataset.month;
+    selectedInterval = selectedInterval === button.dataset.interval ? '' : button.dataset.interval;
     selectedField = '';
     render();
-    monthList.querySelector(`[data-month="${button.dataset.month}"]`).focus({preventScroll:true});
+    monthList.querySelector(`[data-interval="${button.dataset.interval}"]`).focus({preventScroll:true});
   });
   metrics.addEventListener('click',event => {
     const button = event.target.closest('[data-metric]');

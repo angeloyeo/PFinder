@@ -32,7 +32,7 @@ The deployed Worker serves the imported snapshot from D1:
 
 - `GET /api/papers` returns matching rows, their total, and six results per page.
 - `GET /api/export.csv` exports the same matches in the browser's CSV format.
-- `GET /api/university` takes an `account` filter and returns monthly publication and discovery counts and field-level product counts.
+- `GET /api/university` takes a single `countries` entry, an `account` filter, or both and returns monthly publication and discovery counts and field-level product counts.
 - `GET /feed` returns matching papers first discovered in the last 90 days.
 
 Pass the existing filters as URL-encoded JSON in `filters`. The papers
