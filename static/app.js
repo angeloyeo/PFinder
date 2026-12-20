@@ -11,7 +11,7 @@ async function archive() {
   });
   return archivePromise;
 }
-const {matching, recentPublicationWindow} = globalThis.PFinderFilters;
+const {matching, recentPublicationWindow, csvLines} = globalThis.PFinderFilters;
 async function api(path, body) {
   const data=await archive();
   if(path==='api/metadata') return data.metadata;
@@ -21,26 +21,6 @@ async function api(path, body) {
     return {total:rows.length,page,page_size:6,papers:rows.slice((page-1)*6,page*6)};
   }
   throw new Error('This feature is not available.');
-}
-function exportCsv(rows) {
-  const columns=['doi','title','publication_date','journal','countries','universities','authors','fields','products','corresponding_author_names','corresponding_author_emails','quotes','evidence_urls','checked_date'];
-  const cell=value=>{
-    let text=Array.isArray(value)?value.join('; '):String(value || '');
-    if(/^[\s]*[=+@-]/.test(text)) text="'"+text;
-    return '"'+text.replace(/"/g,'""')+'"';
-  };
-  const lines=[columns.map(cell).join(',')];
-  for(const row of rows) {
-    const contacts=row.corresponding_authors || [];
-    const names=[...new Set([...(row.corresponding_names || []),...contacts.map(contact=>contact.name)].filter(Boolean))];
-    const pairs=names.flatMap(name=>{
-      const emails=[...new Set(contacts.filter(contact=>contact.name===name).map(contact=>contact.email || ''))];
-      return (emails.length?emails:['']).map(email=>({name,email}));
-    });
-    const values={...row,corresponding_author_names:pairs.map(pair=>pair.name),corresponding_author_emails:pairs.map(pair=>pair.email)};
-    lines.push(columns.map(key=>cell(values[key])).join(','));
-  }
-  return '\ufeff'+lines.join('\r\n')+'\r\n';
 }
 
 function toast(message) { $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),5000); }
@@ -212,7 +192,7 @@ async function init() {
     try {
       const data=await archive();
       const rows=matching(data.papers,filters());
-      const url=URL.createObjectURL(new Blob([exportCsv(rows)],{type:'text/csv;charset=utf-8'}));
+      const url=URL.createObjectURL(new Blob([[...csvLines(rows)].join('')],{type:'text/csv;charset=utf-8'}));
       const a=document.createElement('a'); a.href=url; a.download='pfinder-papers.csv'; document.body.append(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch(error) {toast(error.message);} finally {$('export').disabled=false;}

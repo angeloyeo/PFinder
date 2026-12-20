@@ -1,0 +1,13 @@
+{
+  "name": "pfinder-d1-preview",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pfinder-preview",
+      "database_id": "200d923a-1c8c-4eaf-ae0c-410cdd3d196a",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-const repo = 'angeloyeo/MATLABPaperFinder';
+const repo = 'angeloyeo/PFinder';
 const workflow = 'pages.yml';
 
 export function dailyWindow(time) {
@@ -44,7 +44,7 @@ export default {
       if(!env.GITHUB_TOKEN) return Response.json({ready:false,error:'Missing GitHub secret'},{status:503});
       try {
         const response=await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/runs?per_page=1`,{headers:{Authorization:`Bearer ${env.GITHUB_TOKEN}`,Accept:'application/vnd.github+json','User-Agent':'PFinder-Scheduler'},signal:AbortSignal.timeout(20000)});
-        return Response.json({ready:response.ok,github_status:response.status},{status:response.ok?200:503,headers:{'Cache-Control':'public, max-age=60'}});
+        return Response.json({ready:response.ok,repository:repo,workflow,github_status:response.status},{status:response.ok?200:503,headers:{'Cache-Control':'public, max-age=60'}});
       } catch {return Response.json({ready:false,error:'GitHub unavailable'},{status:503});}
     }
     return Response.json({service:'PFinder daily refresh scheduler',schedule:'04:00, 04:15, 04:30 KST',note:'HTTP requests do not trigger collection.'});

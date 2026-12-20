@@ -41,5 +41,26 @@ function matching(rows, f, today=new Date()) {
   });
 }
 
- globalThis.PFinderFilters = {matching, recentPublicationWindow};
+function* csvLines(rows, includeHeader = true) {
+  const columns=['doi','title','publication_date','journal','countries','universities','authors','fields','products','corresponding_author_names','corresponding_author_emails','quotes','evidence_urls','checked_date'];
+  const cell=value=>{
+    let text=Array.isArray(value)?value.join('; '):String(value || '');
+    if(/^[\s]*[=+@-]/.test(text)) text="'"+text;
+    return '"'+text.replace(/"/g,'""')+'"';
+  };
+  if(includeHeader) yield '\ufeff'+columns.map(cell).join(',')+'\r\n';
+  for(const row of rows) {
+    const contacts=row.corresponding_authors || [];
+    const names=[...new Set([...(row.corresponding_names || []),...contacts.map(contact=>contact.name)].filter(Boolean))];
+    const pairs=names.flatMap(name=>{
+      const emails=[...new Set(contacts.filter(contact=>contact.name===name).map(contact=>contact.email || ''))];
+      return (emails.length?emails:['']).map(email=>({name,email}));
+    });
+    const values={...row,corresponding_author_names:pairs.map(pair=>pair.name),corresponding_author_emails:pairs.map(pair=>pair.email)};
+    yield columns.map(key=>cell(values[key])).join(',')+'\r\n';
+  }
+
+}
+
+ globalThis.PFinderFilters = {matching, recentPublicationWindow, csvLines};
 })();

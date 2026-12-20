@@ -11,7 +11,7 @@ set `triggers.crons` to `["0 19 * * *", "15 19 * * *", "30 19 * * *"]`
 and deploy. These are 04:00, 04:15, 04:30 KST. Cloudflare sends scheduled refresh requests through the GitHub API. GitHub Actions runs the workflow via `workflow_dispatch`.
 
 Create a fine-grained GitHub personal access token for **only**
-`angeloyeo/MATLABPaperFinder`, with repository **Actions: Read and write**.
+`angeloyeo/PFinder`, with repository **Actions: Read and write**.
 Metadata read permission is automatic. Do not grant Contents write permission.
 Choose an expiration date and renew the Cloudflare secret before expiration.
 

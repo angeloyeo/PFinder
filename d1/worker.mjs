@@ -1,0 +1,139 @@
+import {syncRequest} from './sync.mjs';
+import {parseFilters, renderFeed} from '../rss/worker.mjs';
+import '../static/filters.js';
+
+const {recentPublicationWindow, csvLines} = globalThis.PFinderFilters;
+const sorts = new Map([
+  ['date_desc', 'p.publication_date DESC, s.original_doi DESC'],
+  ['date_asc', 'p.publication_date, s.original_doi'],
+  ['seen_desc', 'p.discovered_at DESC, s.original_doi DESC'],
+  ['title', 's.title_key, p.doi'],
+]);
+const source = 'FROM papers p JOIN paper_search s ON p.doi = s.doi';
+const pageSize = 6;
+const batchSize = 200;
+const pagesUrl = 'https://angeloyeo.github.io/PFinder/';
+
+function conditions(filters, today) {
+  const f = {...filters};
+  const clauses = [];
+  const values = [];
+  const add = (sql, ...params) => { clauses.push(sql); values.push(...params); };
+  if (f.view === 'recent') {
+    const recent = recentPublicationWindow(today);
+    f.from = [f.from, recent.from].sort().pop();
+    f.to = f.to && f.to < recent.to ? f.to : recent.to;
+  }
+  if (f.rolling_days) {
+    const cutoff = new Date(today);
+    cutoff.setUTCDate(cutoff.getUTCDate() - f.rolling_days);
+    f.from = [f.from, cutoff.toISOString().slice(0, 10)].sort().pop();
+  }
+  if (f.from) add('p.publication_date >= ?', f.from);
+  if (f.to) add('p.publication_date <= ?', f.to);
+  for (const [key, table, column] of [
+    ['topic', 'paper_fields', 'field'],
+    ['product', 'paper_products', 'product'],
+    ['account', 'paper_universities', 'university'],
+  ]) {
+    if (f[key]) add(`p.doi IN (SELECT doi FROM ${table} WHERE ${column} = ?)`, f[key]);
+  }
+  const rowCountries = "json_each(p.record_json, '$.countries')";
+  const selected = JSON.stringify(f.countries);
+  if (f.countries.length) {
+    add(`EXISTS (SELECT 1 FROM ${rowCountries} WHERE value IN (SELECT value FROM json_each(?)))`, selected);
+  }
+  for (const [key, field] of [['first', 'first_author_countries'], ['corresponding', 'corresponding_author_countries']]) {
+    if (!f[key]) continue;
+    const countries = f.countries.length ? 'json_each(?)' : rowCountries;
+    add(`EXISTS (SELECT 1 FROM json_each(p.record_json, '$.${field}') WHERE value IN (SELECT value FROM ${countries}))`,
+      ...(f.countries.length ? [selected] : []));
+  }
+  if (f.query) {
+    add('NOT EXISTS (SELECT 1 FROM json_each(?) WHERE instr(s.search_text, value) = 0)',
+      JSON.stringify(f.query.split(' ')));
+  }
+  return {where: clauses.length ? 'WHERE ' + clauses.join(' AND ') : '', values};
+}
+
+function searchPlan(db, filters, sort, now) {
+  const {where, values} = conditions(filters, now);
+  const order = sorts.get(sort);
+  return {
+    count: db.prepare(`SELECT count(*) AS total ${source} ${where}`).bind(...values),
+    page: (limit, offset) => db.prepare(
+      `SELECT p.record_json ${source} ${where} ORDER BY ${order} LIMIT ? OFFSET ?`
+    ).bind(...values, limit, offset),
+  };
+}
+
+async function* allMatches(plan) {
+  for (let offset = 0; ; offset += batchSize) {
+    const {results} = await plan.page(batchSize, offset).all();
+    yield* results.map(row => JSON.parse(row.record_json));
+    if (results.length < batchSize) return;
+  }
+}
+
+export async function handleRequest(request, env, now = new Date()) {
+  const url = new URL(request.url);
+  if (url.pathname === '/internal/sync') return syncRequest(request, env);
+  const headers = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'};
+  const reply = (data, status = 200) => Response.json(data, {headers, status});
+  if (request.method !== 'GET') return reply({error: 'Use GET.'}, 405);
+  if (!['/api/papers', '/api/export.csv', '/feed'].includes(url.pathname)) return reply({error: 'Not found.'}, 404);
+
+  let filters, sort, page;
+  try {
+    filters = parseFilters(url);
+    sort = url.searchParams.get('sort') ?? 'date_desc';
+    page = Number(url.searchParams.get('page') ?? '1');
+    if (!sorts.has(sort) || !Number.isInteger(page) || page < 1 || page > 1000000) throw new Error();
+  } catch {
+    return reply({error: 'Invalid search parameters.'}, 400);
+  }
+
+  try {
+    if (url.pathname === '/feed') {
+      const plan = searchPlan(env.DB, filters, 'seen_desc', now);
+      const papers = [];
+      const cutoff = now.getTime() - 90 * 86400000;
+      for await (const row of allMatches(plan)) {
+        const discovered = Date.parse(row.discovered_at);
+        if (discovered >= cutoff && discovered <= now.getTime()) papers.push(row);
+      }
+      url.search = '';
+      url.searchParams.set('filters', JSON.stringify(filters));
+      return new Response(renderFeed({papers}, filters, url, pagesUrl, now), {
+        headers: {...headers, 'Content-Type': 'application/rss+xml; charset=utf-8'},
+      });
+    }
+    const plan = searchPlan(env.DB, filters, sort, now);
+    if (url.pathname === '/api/export.csv') {
+      const encoder = new TextEncoder();
+      const matches = allMatches(plan);
+      const first = await matches.next();
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode([...csvLines(first.done ? [] : [first.value])].join('')));
+        },
+        async pull(controller) {
+          const next = await matches.next();
+          if (next.done) controller.close();
+          else controller.enqueue(encoder.encode([...csvLines([next.value], false)].join('')));
+        },
+        cancel() { return matches.return(); },
+      });
+      return new Response(stream, {headers: {...headers, 'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="pfinder-papers.csv"'}});
+    }
+    const [count, result] = await env.DB.batch([plan.count, plan.page(pageSize, (page - 1) * pageSize)]);
+    return reply({total: count.results[0].total, page, page_size: pageSize,
+      papers: result.results.map(row => JSON.parse(row.record_json))});
+  } catch (error) {
+    console.error('D1 query failed', error);
+    return reply({error: 'The preview archive is temporarily unavailable.'}, 503);
+  }
+}
+
+export default {fetch: (request, env) => handleRequest(request, env)};

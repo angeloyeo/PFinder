@@ -51,6 +51,8 @@ jobs:
         run: node --test rss/test/*.test.mjs
       - name: Test daily refresh fallback
         run: node --test scheduler/test/*.test.mjs
+      - name: Test D1 synchronization
+        run: node --test d1/test/*.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -90,6 +92,10 @@ jobs:
       - name: Verify published revision and data
         if: steps.refresh.outputs.needs_deploy == 'true'
         run: python -u tools/verify_pages.py
+      - name: Synchronize D1 preview
+        env:
+          D1_SYNC_TOKEN: ${{ secrets.D1_SYNC_TOKEN }}
+        run: python -u tools/sync_d1.py
       - name: Keep refreshed data for inspection
         if: always()
         uses: actions/upload-artifact@v4

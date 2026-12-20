@@ -27,6 +27,8 @@ test('dispatch includes data refresh and preserves normal backfill limits',async
     return calls.length===1?Response.json({workflow_runs:[],total_count:0}):new Response(null,{status:204});
   });
   assert.equal(result.action,'dispatch');
+  assert.equal(new URL(calls[0].url).pathname, '/repos/angeloyeo/PFinder/actions/workflows/pages.yml/runs');
+  assert.equal(new URL(calls[1].url).pathname, '/repos/angeloyeo/PFinder/actions/workflows/pages.yml/dispatches');
   assert.deepEqual(JSON.parse(calls[1].options.body),{ref:'main',inputs:{refresh_data:true,full_backfill:false}});
 });
 test('failed inspection never dispatches',async()=>{

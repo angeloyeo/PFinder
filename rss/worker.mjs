@@ -50,12 +50,12 @@ export function renderFeed(dataset, f, url, pagesUrl, now = new Date()) {
 export async function handleRequest(request, env, ctx, fetcher = fetch, cache = globalThis.caches?.default) {
   const url = new URL(request.url);
   if(!['GET','HEAD'].includes(request.method)) return new Response('Use GET or HEAD.', {status:405, headers:{Allow:'GET, HEAD'}});
-  if(url.pathname === '/') return new Response('PFinder RSS: use /feed?filters=<URL-encoded JSON>. Documentation: https://github.com/angeloyeo/MATLABPaperFinder/tree/main/rss');
+  if(url.pathname === '/') return new Response('PFinder RSS: use /feed?filters=<URL-encoded JSON>. Documentation: https://github.com/angeloyeo/PFinder/tree/main/rss');
   if(url.pathname !== '/feed') return new Response('Not found.', {status:404});
   let f;
   try { f = parseFilters(url); } catch { return new Response('Invalid subscription filters.', {status:400}); }
   url.search = ''; url.searchParams.set('filters', JSON.stringify(f));
-  const pages = (env.PAGES_URL || 'https://angeloyeo.github.io/MATLABPaperFinder').replace(/\/$/, '');
+  const pages = (env.PAGES_URL || 'https://angeloyeo.github.io/PFinder').replace(/\/$/, '');
   const source = new Request(pages + '/data/papers.json');
   try {
     let snapshot = await cache?.match(source);
