@@ -12,15 +12,49 @@ async function archive() {
   return archivePromise;
 }
 const {matching, recentPublicationWindow, csvLines} = globalThis.PFinderFilters;
-async function api(path, body) {
-  const data=await archive();
-  if(path==='api/metadata') return data.metadata;
-  const rows=matching(data.papers,body?.filters || {});
-  if(path==='api/papers') {
-    const page=body.page || 1;
-    return {total:rows.length,page,page_size:6,papers:rows.slice((page-1)*6,page*6)};
+const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
+
+async function searchResponse(path, filters, page) {
+  const {sort, ...selection} = filters;
+  const url = new URL(path, searchWorker);
+  url.searchParams.set('filters', JSON.stringify(selection));
+  url.searchParams.set('sort', sort);
+  url.searchParams.set('revision', meta.source_revision);
+  if(page !== undefined) url.searchParams.set('page', String(page));
+  const response = await fetch(url, {signal:AbortSignal.timeout(15000)});
+  if(!response.ok) throw new Error('Search service unavailable.');
+  return response;
+}
+
+async function searchPapers(filters, requestedPage) {
+  try {
+    const response = await searchResponse('/api/papers', filters, requestedPage);
+    return await response.json();
+  } catch {
+    const rows = matching((await archive()).papers, filters);
+    return {total:rows.length, page:requestedPage, page_size:6,
+      papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
   }
-  throw new Error('This feature is not available.');
+}
+
+async function searchMetadata() {
+  try {
+    const response = await fetch('data/metadata.json', {cache:'no-cache'});
+    if(!response.ok) throw new Error('Search metadata unavailable.');
+    return await response.json();
+  } catch {
+    return (await archive()).metadata;
+  }
+}
+
+async function exportPapers(filters) {
+  try {
+    const response = await searchResponse('/api/export.csv', filters);
+    return await response.blob();
+  } catch {
+    const rows = matching((await archive()).papers, filters);
+    return new Blob([...csvLines(rows)], {type:'text/csv;charset=utf-8'});
+  }
 }
 
 function toast(message) { $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),5000); }
@@ -98,7 +132,7 @@ async function search() {
   try {
     const f=filters();
     if(f.from && f.to && f.from>f.to) throw new Error('Publication date from must be on or before publication date to.');
-    const result=await api('api/papers',{filters:f,page});
+    const result=await searchPapers(f,page);
     if(version!==searchVersion) return;
     total=result.total; pageSize=result.page_size;
     updateRss(f);
@@ -158,7 +192,7 @@ async function init() {
     const target=document.getElementById(link.getAttribute('href').slice(1));
     if(target) {event.preventDefault(); target.scrollIntoView({behavior:'smooth'});}
   }));
-  meta=await api('api/metadata');
+  meta=await searchMetadata();
   const completed=new Date(meta.collection?.completed_at || '');
   $('last-refreshed').textContent=Number.isNaN(completed.getTime())?'Last refreshed: not available.':'Last refreshed: '+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(completed)+' KST';
   $('archive-date-coverage').textContent=meta.archive_publication_start?'Verified papers published: '+formatDate(meta.archive_publication_start)+' to '+formatDate(meta.archive_publication_end):'No verified publication dates available.';
@@ -190,9 +224,7 @@ async function init() {
   $('export').addEventListener('click',async()=>{
     $('export').disabled=true;
     try {
-      const data=await archive();
-      const rows=matching(data.papers,filters());
-      const url=URL.createObjectURL(new Blob([[...csvLines(rows)].join('')],{type:'text/csv;charset=utf-8'}));
+      const url=URL.createObjectURL(await exportPapers(filters()));
       const a=document.createElement('a'); a.href=url; a.download='pfinder-papers.csv'; document.body.append(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch(error) {toast(error.message);} finally {$('export').disabled=false;}

@@ -65,7 +65,7 @@ with sync_playwright() as p:
     assert 'corresponding_author_names' in exported[0]
     assert 'corresponding_author_emails' in exported[0]
     assert 'corresponding_contacts' not in exported[0]
-    example=page.evaluate("""() => exportCsv([{authors:['All Author','Second Author'],corresponding_names:['First Contact','No Email'],corresponding_authors:[{name:'First Contact',email:'first@example.org'}]}])""")
+    example=page.evaluate("""() => [...csvLines([{authors:['All Author','Second Author'],corresponding_names:['First Contact','No Email'],corresponding_authors:[{name:'First Contact',email:'first@example.org'}]}])].join('')""")
     import io
     example_row=next(csv.DictReader(io.StringIO(example.lstrip('\ufeff'))))
     assert example_row['authors']=='All Author; Second Author'

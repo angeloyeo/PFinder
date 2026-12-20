@@ -42,6 +42,7 @@ def build(output=None):
                    'total': len(rows), 'alerts_available': bool(rss_url), 'rss_url': rss_url, 'collection': state.get('collection', {}),
                    'source_revision': revision, 'dataset_sha256': state['dataset_sha256']}}
     (output / 'data/papers.json').write_text(json.dumps(dataset, ensure_ascii=False), encoding='utf-8')
+    (output / 'data/metadata.json').write_text(json.dumps(dataset['metadata'], ensure_ascii=False), encoding='utf-8')
     shutil.copy2(ROOT / 'data/collection.json', output / 'data/collection.json')
     (output / '.nojekyll').touch()
     print('Built GitHub Pages website with ' + str(len(rows)) + ' verified papers.')

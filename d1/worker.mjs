@@ -67,9 +67,27 @@ function searchPlan(db, filters, sort, now) {
   };
 }
 
-async function* allMatches(plan) {
+class SnapshotMismatch extends Error {}
+
+function checkpoint(db) {
+  return db.prepare('SELECT revision FROM sync_state WHERE id = 1');
+}
+
+function assertRevision(state, expected) {
+  if (state.results[0]?.revision !== expected) throw new SnapshotMismatch();
+}
+
+async function* allMatches(plan, db, revision) {
   for (let offset = 0; ; offset += batchSize) {
-    const {results} = await plan.page(batchSize, offset).all();
+    const query = plan.page(batchSize, offset);
+    let results;
+    if (revision) {
+      const [state, batch] = await db.batch([checkpoint(db), query]);
+      assertRevision(state, revision);
+      results = batch.results;
+    } else {
+      ({results} = await query.all());
+    }
     yield* results.map(row => JSON.parse(row.record_json));
     if (results.length < batchSize) return;
   }
@@ -83,11 +101,13 @@ export async function handleRequest(request, env, now = new Date()) {
   if (request.method !== 'GET') return reply({error: 'Use GET.'}, 405);
   if (!['/api/papers', '/api/export.csv', '/feed'].includes(url.pathname)) return reply({error: 'Not found.'}, 404);
 
+  const revision = url.searchParams.get('revision');
   let filters, sort, page;
   try {
     filters = parseFilters(url);
     sort = url.searchParams.get('sort') ?? 'date_desc';
     page = Number(url.searchParams.get('page') ?? '1');
+    if (revision !== null && !/^[a-f0-9]{40}$/.test(revision)) throw new Error();
     if (!sorts.has(sort) || !Number.isInteger(page) || page < 1 || page > 1000000) throw new Error();
   } catch {
     return reply({error: 'Invalid search parameters.'}, 400);
@@ -111,7 +131,7 @@ export async function handleRequest(request, env, now = new Date()) {
     const plan = searchPlan(env.DB, filters, sort, now);
     if (url.pathname === '/api/export.csv') {
       const encoder = new TextEncoder();
-      const matches = allMatches(plan);
+      const matches = allMatches(plan, env.DB, revision);
       const first = await matches.next();
       const stream = new ReadableStream({
         start(controller) {
@@ -127,10 +147,14 @@ export async function handleRequest(request, env, now = new Date()) {
       return new Response(stream, {headers: {...headers, 'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="pfinder-papers.csv"'}});
     }
-    const [count, result] = await env.DB.batch([plan.count, plan.page(pageSize, (page - 1) * pageSize)]);
+    const queries = [plan.count, plan.page(pageSize, (page - 1) * pageSize)];
+    if (revision) queries.push(checkpoint(env.DB));
+    const [count, result, state] = await env.DB.batch(queries);
+    if (revision) assertRevision(state, revision);
     return reply({total: count.results[0].total, page, page_size: pageSize,
       papers: result.results.map(row => JSON.parse(row.record_json))});
   } catch (error) {
+    if (error instanceof SnapshotMismatch) return reply({error:'The requested snapshot is not synchronized.'}, 409);
     console.error('D1 query failed', error);
     return reply({error: 'The preview archive is temporarily unavailable.'}, 503);
   }
