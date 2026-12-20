@@ -24,7 +24,9 @@ BATCH_SIZE = 20
 def request(token, method, payload=None):
     data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode()
     req = urllib.request.Request(ENDPOINT, data=data, method=method, headers={
-        "Authorization": f"Bearer {token}", "Content-Type": "application/json",
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "User-Agent": "PFinder-GitHub-Actions/1.0",
     })
     for attempt in range(3):
         try:
