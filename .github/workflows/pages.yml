@@ -32,7 +32,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      PAGES_URL: https://angeloyeo.github.io/MATLABPaperFinder
+      PAGES_URL: https://angeloyeo.github.io/PFinder
       REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data }}
       COLLECT_PROGRESS_FILE: .cache/collection-progress.json
       COLLECT_PUBLICATION_START: '2021-01-01'
