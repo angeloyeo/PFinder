@@ -1,8 +1,16 @@
-# PFinder — MATLAB Paper Finder
+# PFinder
 
-PFinder is a searchable archive of academic papers that explicitly mention MATLAB or Simulink and have publicly verifiable evidence of software use. This repository contains the website, paper collection tools, and published dataset.
+**Prospect professors with papers.**
 
-[Explore PFinder](https://angeloyeo.github.io/MATLABPaperFinder/)
+PFinder helps you discover research papers, learn about the people behind them, and identify potential collaborators. Start with papers that explicitly mention MATLAB or Simulink and provide publicly verifiable evidence of use.
+
+- **Papers** · Read the usage quotation and follow the link to the original paper.
+- **Professors and researchers** · Explore authors and university affiliations through their published work. Check university profiles to confirm current faculty roles.
+- **Prospects** · Find researchers with shared interests, check for publicly verified corresponding-author emails, and export matching papers for follow-up.
+
+This repository contains the website, paper collection tools, and published dataset.
+
+[Explore PFinder](https://angeloyeo.github.io/PFinder/)
 
 ## Features
 
@@ -22,4 +30,4 @@ PFinder searches OpenAlex and verifies software usage in accessible public artic
 
 The archive is not a complete list of papers that use MATLAB or Simulink, and its counts do not measure total usage in research. Papers may be missed when authors omit the software name, mentions are not indexed, full text is unavailable, or papers fall outside the collection limits. Coverage varies by country and publication period. Application areas are inferred from titles and abstracts.
 
-Questions or feedback: [Angelo Yeo](mailto:angeloyeo@gmail.com) or [open an issue](https://github.com/angeloyeo/MATLABPaperFinder/issues/new).
+Questions or feedback: [Angelo Yeo](mailto:angeloyeo@gmail.com) or [open an issue](https://github.com/angeloyeo/PFinder/issues/new).
