@@ -4,6 +4,7 @@ import hashlib
 import shutil
 import subprocess
 import sys
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -12,6 +13,25 @@ sys.path.insert(0, str(ROOT))
 from blacklight.snapshot import read
 from blacklight.filters import SEARCH_COUNTRIES, FIELDS
 
+
+def archive_distribution(rows):
+    published = Counter()
+    fields = defaultdict(Counter)
+    for row in rows:
+        month = row['publication_date'][:7]
+        published[month] += 1
+        for field in set(row['fields']):
+            counts = fields[month, field]
+            counts['papers'] += 1
+            counts['matlab'] += 'MATLAB' in row['products']
+            counts['simulink'] += 'Simulink' in row['products']
+    return {
+        'published': [{'month': month, 'papers': count} for month, count in sorted(published.items())],
+        'field_months': {'published': [
+            {'month': month, 'field': field, **counts}
+            for (month, field), counts in sorted(fields.items())
+        ]},
+    }
 
 def build(output=None):
     output = Path(output or ROOT / '_site')
@@ -43,6 +63,8 @@ def build(output=None):
                    'source_revision': revision, 'dataset_sha256': state['dataset_sha256']}}
     (output / 'data/papers.json').write_text(json.dumps(dataset, ensure_ascii=False), encoding='utf-8')
     (output / 'data/metadata.json').write_text(json.dumps(dataset['metadata'], ensure_ascii=False), encoding='utf-8')
+    summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
+    (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
     shutil.copy2(ROOT / 'data/collection.json', output / 'data/collection.json')
     (output / '.nojekyll').touch()
     print('Built GitHub Pages website with ' + str(len(rows)) + ' verified papers.')

@@ -2,9 +2,10 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function safeUrl(value) { try { const u = new URL(value); return ['https:', 'http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } }
 const csrf = document.querySelector('meta[name=csrf-token]').content;
-let meta, page = 1, view = 'all', countries = new Set(), total = 0, searchVersion = 0, pageSize = 6, debounce, toastTimer;
+let meta, page = 1, view = 'all', total = 0, searchVersion = 0, pageSize = 6, debounce, toastTimer;
 let archivePromise;
 let discoveryWindow = {};
+let paperScope;
 async function archive() {
   if(!archivePromise) archivePromise=fetch('data/papers.json',{cache:'no-cache'}).then(async response=>{
     if(!response.ok) throw new Error('The paper archive could not be loaded. Please try again.');
@@ -59,29 +60,15 @@ async function exportPapers(filters) {
 }
 
 function toast(message) { $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),5000); }
-function dateToIso(id) {
-  const input=$(id), value=input.value.trim();
-  input.setCustomValidity('');
-  if(!value) return '';
-  const match=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  if(match) {
-    const [,month,day,year]=match;
-    const iso=`${year}-${month}-${day}`;
-    const date=new Date(iso+'T00:00:00Z');
-    if(Number(year)>=1000 && !Number.isNaN(date.getTime()) && date.toISOString().slice(0,10)===iso) return iso;
-  }
-  input.setCustomValidity('Enter a valid date as MM/DD/YYYY.');
-  throw new Error('Enter a valid publication date as MM/DD/YYYY.');
-}
-function dateToInput(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value || '')?`${value.slice(5,7)}/${value.slice(8,10)}/${value.slice(0,4)}`:'';
-}
 function formatDate(value) {
   if(!value) return '';
   return new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
 }
 
-function filters() { return {...discoveryWindow, query:$('query').value, countries:[...countries].sort(), account:$('account').value, topic:$('topic').value, product:$('product').value, from:dateToIso('from'), to:dateToIso('to'), rolling_days:Number($('rolling-days').value), first:$('first').checked, corresponding:$('corresponding').checked, sort:$('sort').value, view}; }
+function filters() {
+  return {...paperScope, ...discoveryWindow, query:$('query').value, first:$('first').checked,
+    corresponding:$('corresponding').checked, sort:$('sort').value, view};
+}
 function countryName(code) { return meta.countries.find(c=>c.code===code)?.name || code; }
 function summary(f) {
   const values = [f.countries.length ? f.countries.map(countryName).join(', ') : 'All countries in the list', f.topic || 'All application areas'];
@@ -95,20 +82,6 @@ function summary(f) {
   if(f.corresponding) values.push('Corresponding author in selected countries');
   values.push(f.view==='recent' ? 'Published in the last 3 months' : 'All verified papers');
   return values.join(' · ');
-}
-function updateUniversities() {
-  const select=$('account'), previous=select.value;
-  const names=meta.universities.filter(name=>!countries.size ||
-    (meta.university_countries?.[name] || []).some(country=>countries.has(country)));
-  select.innerHTML='<option value="">'+(names.length?'All universities':'No universities in selected countries')+'</option>'+names.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
-  select.value=names.includes(previous)?previous:'';
-  select.disabled=names.length===0;
-}
-function updateCountries() {
-  updateUniversities();
-  $('country-summary').innerHTML = `${esc(countries.size ? `${countries.size} ${countries.size===1?'country':'countries'} selected` : 'All countries in the list')} <span>⌄</span>`;
-  $('selected-country-chips').innerHTML = [...countries].sort().map(code=>`<button type="button" data-code="${code}" aria-label="Remove ${esc(countryName(code))}">${esc(countryName(code))} ×</button>`).join('');
-  $('selected-country-chips').querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{countries.delete(button.dataset.code); const input=$('country-options').querySelector(`[value=${button.dataset.code}]`); if(input) input.checked=false; updateCountries(); changed();}));
 }
 function contactBlock(row) {
   const contacts=row.corresponding_authors || [];
@@ -127,6 +100,24 @@ function card(row, index) {
   const correspondence=contactBlock(row);
   return `<article class="paper"><div class="paper-top"><div><h2 class="paper-title">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">${esc(row.title)}</a>`:esc(row.title)}</h2><div class="paper-meta">${esc(formatDate(row.publication_date))} · ${esc(row.journal)}</div></div><span class="paper-number">${String(index).padStart(2,'0')}</span></div><div class="paper-chips">${(row.products || []).map(p=>`<span class="chip product">${esc(p)}</span>`).join('')}${(row.fields || []).map(p=>`<span class="chip">${esc(p)}</span>`).join('')}${(row.countries || []).map(p=>`<span class="chip">${esc(countryName(p))}</span>`).join('')}</div><div class="universities">${esc((row.universities || []).join(' · '))}</div><p class="authors">${esc((row.authors || []).join(', '))}</p>${correspondence}<blockquote class="quote"><span class="quote-label">VERIFIED USAGE CONTEXT</span>${esc(row.quotes)}</blockquote><div class="paper-links">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">Read paper ↗</a>`:''}${evidence.length?`<a href="${esc(evidence[0])}" target="_blank" rel="noopener noreferrer">View evidence ↗</a>`:''}<span class="verified">✓ Full-text usage verified</span></div><details><summary>Affiliations & verification details</summary><p>${esc(row.affiliations)}<br><br>Checked: ${esc(row.checked_date)} · ${esc(row.source)}<br>First-author university countries: ${esc((row.first_author_countries || []).map(countryName).join(', ') || 'Not established')}<br>Corresponding-author university countries: ${esc((row.corresponding_author_countries || []).map(countryName).join(', ') || 'Not established')}</p></details></article>`;
 }
+function showAppliedFilters(f) {
+  const labels = [
+    ...f.countries.map(countryName), f.account, f.topic, f.product,
+    f.from && f.to ? `Published ${formatDate(f.from)} to ${formatDate(f.to)}`
+      : f.from ? `Published from ${formatDate(f.from)}` : f.to ? `Published through ${formatDate(f.to)}` : '',
+    f.rolling_days ? `Last ${f.rolling_days} days` : '',
+    f.first ? 'First author' : '',
+    f.corresponding ? 'Corresponding author' : '',
+  ].filter(Boolean);
+  const applied = $('applied-filters');
+  applied.replaceChildren(...labels.map(label => {
+    const chip = document.createElement('span');
+    chip.textContent = label;
+    return chip;
+  }));
+  applied.hidden = !labels.length;
+}
+
 async function search() {
   const version=++searchVersion;
   $('search-error').hidden=true;
@@ -134,6 +125,7 @@ async function search() {
   try {
     const f=filters();
     if(f.from && f.to && f.from>f.to) throw new Error('Publication date from must be on or before publication date to.');
+    showAppliedFilters(f);
     const result=await searchPapers(f,page);
     if(version!==searchVersion) return;
     total=result.total; pageSize=result.page_size;
@@ -167,16 +159,15 @@ function updateRss(f) {
   $('rss-open').href=url.href;
   $('rss-date-note').hidden=!f.to;
 }
-function changed() { page=1; clearTimeout(debounce); debounce=setTimeout(search,200); }
-function setView(value) {
-  view=value;
-  document.querySelectorAll('.tab').forEach(button=>{button.classList.toggle('active',button.dataset.view===view); button.setAttribute('aria-selected',String(button.dataset.view===view));});
-}
-function setDiscoveryWindow(from, to) {
-  const valid = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+function changed() { page=1; searchVersion++; clearTimeout(debounce); debounce=setTimeout(search,200); }
+function validDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
-  from = valid(from) ? from : '';
-  to = valid(to) ? to : '';
+}
+
+function setDiscoveryWindow(from, to) {
+  from = validDate(from) ? from : '';
+  to = validDate(to) ? to : '';
   discoveryWindow = {};
   if(from) discoveryWindow.discovered_from = from;
   if(to) discoveryWindow.discovered_to = to;
@@ -185,14 +176,19 @@ function setDiscoveryWindow(from, to) {
 }
 function restore(f) {
   setDiscoveryWindow(f.discovered_from, f.discovered_to);
-  for(const id of ['query','account','topic','product','sort']) $(id).value=typeof f[id]==='string'?f[id]:(id==='sort'?'date_desc':'');
-  for(const id of ['from','to']) {$(id).value=dateToInput(f[id]); $(id).setCustomValidity('');}
-  for(const id of ['first','corresponding']) $(id).checked=f[id]===true;
-  $('rolling-days').value=String(f.rolling_days || 0);
-  if(!$('rolling-days').value) $('rolling-days').value='0';
-  countries=new Set((f.countries || []).filter(code=>meta.countries.some(c=>c.code===code)));
-  setView(['recent','latest'].includes(f.view)?'recent':'all');
+  const text = key => typeof f[key] === 'string' ? f[key] : '';
+  paperScope = {
+    countries:[...new Set((Array.isArray(f.countries) ? f.countries : []).filter(code => meta.countries.some(item => item.code === code)))].sort(),
+    account:text('account'), topic:text('topic'), product:text('product'),
+    from:validDate(f.from) ? f.from : '', to:validDate(f.to) ? f.to : '',
+    rolling_days:[30,90,365,730].includes(f.rolling_days) ? f.rolling_days : 0,
+  };
+  $('query').value = text('query');
+  $('sort').value = text('sort') || 'date_desc';
+  for(const id of ['first','corresponding']) $(id).checked = f[id] === true;
+  view = ['recent','latest'].includes(f.view) ? 'recent' : 'all';
 }
+
 function initUniversityDashboard() {
   const country = $('dashboard-country');
   const university = $('dashboard-university');
@@ -208,7 +204,7 @@ function initUniversityDashboard() {
   const fullMonth = new Intl.DateTimeFormat('en-US', {month:'long',year:'numeric',timeZone:'UTC'});
   const products = {papers:'',matlab:'MATLAB',simulink:'Simulink'};
   let dashboard, requestVersion = 0, selectedInterval = '', selectedField = '', metric = 'papers';
-  let activeMonths = [];
+  let activeMonths = [], archiveDistribution;
   const listedCountries = new Set(meta.countries.map(item => item.code));
   const universityCountries = name => (meta.university_countries?.[name] || []).filter(code => listedCountries.has(code));
 
@@ -235,17 +231,16 @@ function initUniversityDashboard() {
     return Array.from({length}, (_, index) => monthKey(monthOffset(current,index-length+1)));
   }
 
-  function refillUniversityOptions() {
+  function refillUniversityOptions(sync) {
     const names = meta.universities.filter(name => {
       const codes = universityCountries(name);
       return country.value === 'other' ? !codes.length : codes.includes(country.value);
     });
-    const placeholder = !country.value ? 'Choose a country first'
-      : country.value === 'other' ? 'Select a university' : 'All universities';
+    const placeholder = country.value === 'other' ? 'Select a university' : 'All universities';
     university.replaceChildren(new Option(placeholder,''),
       ...names.map(name => new Option(name,name)));
     university.disabled = !names.length;
-    load();
+    load(sync);
   }
 
   function updatePeriods() {
@@ -261,20 +256,21 @@ function initUniversityDashboard() {
     return {account:university.value,countries:listedCountries.has(code) ? [code] : []};
   }
 
-  function openPapers() {
-    const from = activeMonths[0] + '-01';
-    const end = monthOffset(monthDate(activeMonths.at(-1)),1);
-    end.setUTCDate(0);
-    const to = end.toISOString().slice(0,10);
+  function syncPaperFilters() {
     const {account, countries:selection} = scope();
-    const dates = period.value === 'all' && !selectedInterval ? {} : {from,to};
-    restore({countries:selection, topic:selectedField, product:products[metric], ...dates});
-    $('country-options').querySelectorAll('input').forEach(input => {input.checked=countries.has(input.value);});
-    updateCountries();
-    $('account').value = account;
+    let from = '', to = '';
+    if((period.value !== 'all' || selectedInterval) && activeMonths.length) {
+      from = activeMonths[0] + '-01';
+      const end = monthOffset(monthDate(activeMonths.at(-1)),1);
+      end.setUTCDate(0);
+      to = end.toISOString().slice(0,10);
+    }
+    const next = {countries:selection,account,topic:selectedField,product:products[metric],from,to,rolling_days:0};
+    if(JSON.stringify(next) === JSON.stringify(paperScope) && view === 'all' && !Object.keys(discoveryWindow).length) return;
+    paperScope = next;
+    view = 'all';
+    setDiscoveryWindow();
     changed();
-    $('research').scrollIntoView({behavior:'smooth',block:'start'});
-    $('query').focus({preventScroll:true});
   }
 
   function chartIntervals(months) {
@@ -336,7 +332,7 @@ function initUniversityDashboard() {
         : 'No papers match this period and product.';
   }
 
-  function render() {
+  function render(sync = true) {
     const months = currentMonths();
     const intervals = chartIntervals(months);
     activeMonths = intervals.find(interval => interval.key === selectedInterval)?.months || months;
@@ -355,34 +351,42 @@ function initUniversityDashboard() {
     const from = fullMonth.format(monthDate(activeMonths[0]));
     const to = fullMonth.format(monthDate(activeMonths.at(-1)));
     $('dashboard-period-label').textContent = from === to ? from : `${from} – ${to}`;
-    $('dashboard-papers').disabled = !paperCount;
     renderTrend(intervals,rows);
     renderFields([...fields.values()]);
+    if(sync) syncPaperFilters();
   }
 
   function clearSelection() {
     selectedInterval = selectedField = '';
   }
 
-  async function load() {
+  async function load(sync = true) {
     const version = ++requestVersion;
     const selection = scope();
-    const ready = selection.account || selection.countries.length;
+    const ready = country.value !== 'other' || Boolean(selection.account);
     results.hidden = retry.hidden = period.disabled = true;
     $('dashboard-rss').disabled = !ready || !meta.rss_url;
     status.hidden = false;
-    status.textContent = ready ? 'Loading research activity…'
-      : country.value === 'other' ? 'Choose a university to see its research activity.'
-        : 'Choose a country to see research activity across its universities.';
+    status.textContent = ready ? 'Loading research activity…' : 'Choose a university to see its research activity.';
     if(!ready) return;
     try {
-      const response = await searchResponse('/api/university', {...selection,sort:'date_desc'});
-      const data = await response.json();
+      let data;
+      if(!country.value) {
+        if(!archiveDistribution) {
+          const response = await fetch('data/dashboard.json', {cache:'no-cache', signal:AbortSignal.timeout(15000)});
+          if(!response.ok) throw new Error('Archive distribution unavailable.');
+          archiveDistribution = await response.json();
+        }
+        data = archiveDistribution;
+      } else {
+        const response = await searchResponse('/api/university', {...selection,sort:'date_desc'});
+        data = await response.json();
+      }
       if(version !== requestVersion) return;
       dashboard = data;
       clearSelection();
       updatePeriods();
-      render();
+      render(sync);
       results.hidden = period.disabled = false;
       status.hidden = true;
     } catch {
@@ -395,12 +399,11 @@ function initUniversityDashboard() {
   const availableCountries = new Set(meta.universities.flatMap(universityCountries));
   country.append(...meta.countries.filter(item => availableCountries.has(item.code)).map(item => new Option(item.name,item.code)));
   if(meta.universities.some(name => !universityCountries(name).length)) country.add(new Option('Other affiliations','other'));
-  country.addEventListener('change',refillUniversityOptions);
-  university.addEventListener('change',load);
+  country.addEventListener('change',() => refillUniversityOptions(true));
+  university.addEventListener('change',() => load());
   period.addEventListener('change',() => {clearSelection(); render();});
-  retry.addEventListener('click',load);
+  retry.addEventListener('click',() => load());
   $('dashboard-clear-month').addEventListener('click',() => {clearSelection(); render(); monthList.querySelector('button').focus();});
-  $('dashboard-papers').addEventListener('click',openPapers);
   $('dashboard-rss').addEventListener('click',() => {
     updateRss({...scope(),view:'all'});
     $('rss-dialog').showModal();
@@ -427,7 +430,14 @@ function initUniversityDashboard() {
     render();
     [...fieldList.querySelectorAll('button')].find(item => item.dataset.field === button.dataset.field)?.focus({preventScroll:true});
   });
-
+  refillUniversityOptions(false);
+  return () => {
+    country.value = '';
+    period.value = 'all';
+    metric = 'papers';
+    metrics.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.metric === metric)));
+    refillUniversityOptions(false);
+  };
 }
 
 async function init() {
@@ -447,29 +457,11 @@ async function init() {
   $('last-refreshed').textContent=Number.isNaN(completed.getTime())?'Last refreshed: not available.':'Last refreshed: '+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(completed)+' KST';
   $('archive-date-coverage').textContent=meta.archive_publication_start?'Verified papers published: '+formatDate(meta.archive_publication_start)+' to '+formatDate(meta.archive_publication_end):'No verified publication dates available.';
   $('coverage-note').textContent='Search countries: '+meta.countries.map(c=>c.name).join(', ')+'. Verified archive coverage: '+(meta.coverage.map(countryName).join(', ') || 'awaiting collection')+'.';
-  $('topic').innerHTML += meta.fields.map(v=>`<option>${esc(v)}</option>`).join('');
-  $('account').innerHTML += meta.universities.map(v=>`<option>${esc(v)}</option>`).join('');
   restore(restored);
-  $('country-options').innerHTML=meta.countries.map(c=>`<label class="country-option"><input type="checkbox" value="${c.code}" ${countries.has(c.code)?'checked':''}><span>${esc(c.name)}</span></label>`).join('');
-  $('country-options').querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{input.checked?countries.add(input.value):countries.delete(input.value); updateCountries(); changed();}));
-  updateCountries();
-  initUniversityDashboard();
-  const countryPicker=$('country-picker');
-  document.addEventListener('pointerdown',event=>{
-    if(countryPicker.open && !countryPicker.contains(event.target)) countryPicker.open=false;
-  });
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Escape' && countryPicker.open) {
-      const focusInside=countryPicker.contains(document.activeElement);
-      countryPicker.open=false;
-      if(focusInside) $('country-summary').focus();
-    }
-  });
-  $('country-search').addEventListener('input',()=>{const text=$('country-search').value.toLowerCase(); $('country-options').querySelectorAll('label').forEach(label=>label.hidden=!label.textContent.toLowerCase().includes(text) && !label.querySelector('input').value.toLowerCase().includes(text));});
-  $('clear-countries').addEventListener('click',()=>{countries.clear(); $('country-options').querySelectorAll('input').forEach(input=>input.checked=false); updateCountries(); changed();});
-  document.querySelectorAll('.tab').forEach(button=>{button.addEventListener('click',()=>{setView(button.dataset.view); changed();}); button.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault(); setView(view==='all'?'recent':'all'); document.querySelector(`.tab[data-view=${view}]`).focus(); changed();}});});
-  for(const id of ['query','account','topic','product','from','to','sort','rolling-days','first','corresponding']) $(id).addEventListener(id==='query'?'input':'change',changed);
-  $('reset').addEventListener('click',()=>{restore({sort:'date_desc'}); $('country-options').querySelectorAll('input').forEach(input=>input.checked=false); updateCountries(); changed();});
+  const resetDashboard = initUniversityDashboard();
+  for(const id of ['query','sort','first','corresponding']) $(id).addEventListener(id==='query'?'input':'change',changed);
+  $('reset').addEventListener('click',()=>{restore({}); resetDashboard(); changed();});
+  $('clear-discovery-filter').addEventListener('click',()=>{setDiscoveryWindow(); changed();});
   $('previous').addEventListener('click',()=>{page--; search();});
   $('next').addEventListener('click',()=>{page++; search();});
   $('export').addEventListener('click',async()=>{
