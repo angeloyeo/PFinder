@@ -2,6 +2,14 @@
   "backfill_cursor": 21,
   "backfill_publication_start": "2021-01-01",
   "collection": {
+    "backfill_batches": [
+      {
+        "end": "2021-03-31",
+        "label": "KR-2021-Q1",
+        "start": "2021-01-01",
+        "status": "complete"
+      }
+    ],
     "backfill_next_cursor": 21,
     "candidates": 3025,
     "completed_at": "2026-12-20T19:00:53.796737+00:00",
@@ -25,7 +33,7 @@
     "coverage_complete": false,
     "errors": [],
     "max_pages": 2,
-    "new": 14,
+    "new": 78,
     "publication_end": "2026-12-20",
     "publication_start": "2021-01-01",
     "searched_windows": [
@@ -115,7 +123,7 @@
       "2022-09-01/US/Simulink: search failed"
     ]
   },
-  "dataset_sha256": "1feebe49f7e374a2be725d0a9ee10e80c0f9559548e8d6bd93813a85162eb19e",
+  "dataset_sha256": "1c7c6ef63fc7c2effc2720d04815165171e227e75ffe21a1f5d9a5ee21e87457",
   "latest_dois": [
     "https://doi.org/10.3389/frsen.2022.839417",
     "https://doi.org/10.3389/fpls.2022.929672",
@@ -3686,6 +3694,9 @@
     "Dong-A University": [
       "KR"
     ],
+    "Dong-Eui University": [
+      "KR"
+    ],
     "Dongbang Culture University": [
       "KR"
     ],
@@ -3696,6 +3707,9 @@
       "CN"
     ],
     "Dongguk University": [
+      "KR"
+    ],
+    "Dongguk University WISE": [
       "KR"
     ],
     "Donghua University": [
@@ -5019,6 +5033,9 @@
     "Guangxi Normal University": [
       "CN"
     ],
+    "Guangxi Science & Technology Normal University": [
+      "CN"
+    ],
     "Guangxi University": [
       "CN"
     ],
@@ -5944,6 +5961,9 @@
       "VN"
     ],
     "Hue University of Agriculture and Forestry": [
+      "VN"
+    ],
+    "Hue University of Education": [
       "VN"
     ],
     "Huizhou University": [
@@ -7339,6 +7359,9 @@
     "Istanbul Commerce University": [
       "TR"
     ],
+    "Istanbul Foundation for Research and Education": [
+      "TR"
+    ],
     "Istanbul Medeniyet University": [
       "TR"
     ],
@@ -8472,6 +8495,9 @@
     "Korea Institute of Energy Technology": [
       "KR"
     ],
+    "Korea Institute of Materials Science": [
+      "KR"
+    ],
     "Korea Maritime and Ocean University": [
       "KR"
     ],
@@ -8479,6 +8505,9 @@
       "KR"
     ],
     "Korea National University of Transportation": [
+      "KR"
+    ],
+    "Korea Naval Academy": [
       "KR"
     ],
     "Korea University": [
@@ -9889,6 +9918,9 @@
     "Mokpo National University": [
       "KR"
     ],
+    "Mokwon University": [
+      "KR"
+    ],
     "Moldova State University": [
       "MD"
     ],
@@ -10940,6 +10972,9 @@
     "Ngee Ann Polytechnic": [
       "SG"
     ],
+    "Nha Trang University": [
+      "VN"
+    ],
     "Nicholls State University": [
       "US"
     ],
@@ -11782,6 +11817,9 @@
     "Pingdingshan University": [
       "CN"
     ],
+    "Pingxiang University": [
+      "CN"
+    ],
     "Pir Mehr Ali Shah Arid Agriculture University": [
       "PK"
     ],
@@ -11948,6 +11986,9 @@
       "IN"
     ],
     "Posts and Telecommunications Institute of Technology": [
+      "VN"
+    ],
+    "Posts and Telecommunications Institute of Technology - Ho Chi Minh City": [
       "VN"
     ],
     "Poznan University of Medical Sciences": [
@@ -13187,6 +13228,9 @@
     "Seoul Theological University": [
       "KR"
     ],
+    "Seoul Women's University": [
+      "KR"
+    ],
     "Serampore College": [
       "IN"
     ],
@@ -13649,6 +13693,9 @@
     "Shobhit University": [
       "IN"
     ],
+    "Shobhit University, Gangoh": [
+      "IN"
+    ],
     "Shonan Institute of Technology": [
       "JP"
     ],
@@ -13805,6 +13852,9 @@
     ],
     "Silesian University of Technology": [
       "PL"
+    ],
+    "Silla University": [
+      "KR"
     ],
     "Silpakorn University": [
       "TH"
@@ -14764,6 +14814,9 @@
     "Tashkent State Technical University named after Islam Karimov": [
       "UZ"
     ],
+    "Tashkent State Transport University": [
+      "UZ"
+    ],
     "Tashkent State University of Economics": [
       "UZ"
     ],
@@ -14948,6 +15001,9 @@
       "US"
     ],
     "Texas Tech University Health Sciences Center": [
+      "US"
+    ],
+    "Texas Woman's University": [
       "US"
     ],
     "Tezpur University": [
@@ -20140,6 +20196,9 @@
     "Vishwakarma University": [
       "IN"
     ],
+    "Vision College of Jeonju": [
+      "KR"
+    ],
     "Vision Eye Institute": [
       "AU"
     ],
@@ -20802,6 +20861,9 @@
     ],
     "York University": [
       "CA"
+    ],
+    "Youngsan University": [
+      "KR"
     ],
     "Youngstown State University": [
       "US"
