@@ -26,6 +26,8 @@ function matching(rows, f, today=new Date()) {
     if(f.product && !(row.products || []).includes(f.product)) return false;
     if(f.account && !row.universities.includes(f.account)) return false;
     if((from && row.publication_date<from) || (to && row.publication_date>to)) return false;
+    const discovered=(row.discovered_at || '').slice(0,10);
+    if((f.discovered_from && discovered<f.discovered_from) || (f.discovered_to && (!discovered || discovered>f.discovered_to))) return false;
     const roleCountries=selected.size?selected:new Set(row.countries);
     if(f.first && !row.first_author_countries.some(code=>roleCountries.has(code))) return false;
     if(f.corresponding && !row.corresponding_author_countries.some(code=>roleCountries.has(code))) return false;

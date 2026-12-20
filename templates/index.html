@@ -8,36 +8,50 @@
 <div class="filters"><div class="filter-grid"><label class="wide">Search<input id="query" type="search" placeholder="Title, author, institution, or usage context" maxlength="250"></label><div class="country-field"><label>Countries of university affiliation</label><details id="country-picker"><summary id="country-summary">All countries <span>⌄</span></summary><div class="country-popover"><input id="country-search" type="search" placeholder="Find a country" aria-label="Find a country"><div class="country-actions"><button id="clear-countries" type="button">Clear selection</button><span>Multiple selections</span></div><div id="country-options"></div></div></details></div><label>Application area<select id="topic"><option value="">All application areas</option></select></label></div>
 <div class="filter-grid secondary"><label class="wide">University / account<select id="account"><option value="">All universities</option></select></label><label>Publication date from<input id="from" type="text" inputmode="numeric" placeholder="MM/DD/YYYY" maxlength="10" aria-label="Publication date from, MM/DD/YYYY"></label><label>Publication date to<input id="to" type="text" inputmode="numeric" placeholder="MM/DD/YYYY" maxlength="10" aria-label="Publication date to, MM/DD/YYYY"></label><label>Product<select id="product"><option value="">All products</option><option value="MATLAB">MATLAB</option><option value="Simulink">Simulink</option></select></label><label>Sort by<select id="sort"><option value="date_desc">Newest publication</option><option value="date_asc">Oldest publication</option><option value="seen_desc">Recently discovered</option><option value="title">Title A–Z</option></select></label></div>
 <div class="filter-extra"><label class="check"><input id="first" type="checkbox">First author in selected countries</label><label class="check"><input id="corresponding" type="checkbox">Corresponding author in selected countries</label><label class="rolling">Rolling publication window<select id="rolling-days"><option value="0">Use dates above</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option><option value="730">Last 2 years</option></select></label><button class="text-button" id="reset">Reset filters</button></div></div>
-<div id="selected-country-chips" class="selected-chips"></div><div class="results-bar"><div><strong id="result-count" aria-live="polite">Loading papers…</strong><span id="view-description">Verified use in accessible full text</span></div><span class="evidence-label"><span class="live-dot"></span>Evidence included</span></div><div id="search-error" role="alert" hidden></div><div id="papers"></div><div id="empty" class="empty" hidden><span>⌕</span><h2>No papers match this view</h2><p>Try another country, field, or publication period.<br>A country option does not guarantee that verified papers are available.</p></div><div class="pagination"><button class="button" id="previous">← Previous</button><span id="page-info"></span><button class="button" id="next">Next →</button></div></section>
+<div id="selected-country-chips" class="selected-chips"></div><div id="discovery-filter" class="discovery-filter" hidden><span id="discovery-filter-label"></span> <button type="button" class="text-button" id="clear-discovery-filter">Clear</button></div><div class="results-bar"><div><strong id="result-count" aria-live="polite">Loading papers…</strong><span id="view-description">Verified use in accessible full text</span></div><span class="evidence-label"><span class="live-dot"></span>Evidence included</span></div><div id="search-error" role="alert" hidden></div><div id="papers"></div><div id="empty" class="empty" hidden><span>⌕</span><h2>No papers match this view</h2><p>Try another country, field, or publication period.<br>A country option does not guarantee that verified papers are available.</p></div><div class="pagination"><button class="button" id="previous">← Previous</button><span id="page-info"></span><button class="button" id="next">Next →</button></div></section>
 <section class="dashboard" id="university-dashboard" aria-labelledby="dashboard-title">
-  <h2 id="dashboard-title">University research</h2>
-  <p>Explore papers with verified MATLAB or Simulink use by university affiliation.</p>
-  <div class="dashboard-actions">
-    <label>University<select id="dashboard-university"><option value="">Select a university</option></select></label>
-    <button class="button" id="dashboard-papers" type="button" disabled>View papers</button>
-    <button class="button" id="dashboard-rss" type="button" disabled>Subscribe via RSS</button>
+  <div class="dashboard-heading">
+    <div><h2 id="dashboard-title">University research</h2><p>Explore verified MATLAB and Simulink papers by university.</p></div>
+    <button class="button dashboard-rss" id="dashboard-rss" type="button" disabled>Subscribe via RSS</button>
   </div>
-  <p id="dashboard-status" role="status" hidden></p>
-  <button class="button" id="dashboard-retry" type="button" hidden>Retry</button>
-  <div class="dashboard-grid" id="dashboard-results" hidden>
-    <section class="dashboard-card" aria-labelledby="dashboard-trend-title">
-      <h3 id="dashboard-trend-title">Monthly paper counts</h3>
-      <div class="dashboard-chart-controls">
-        <label>Date<select id="dashboard-date"><option value="published">Publication date</option><option value="discovered">PFinder discovery date</option></select></label>
-        <label>Year<select id="dashboard-year"></select></label>
-      </div>
-      <p id="dashboard-date-note"></p>
-      <ol class="dashboard-months" id="dashboard-months"></ol>
-    </section>
-    <section class="dashboard-card" aria-labelledby="dashboard-fields-title">
-      <h3 id="dashboard-fields-title">Research fields</h3>
-      <p>Ranked by MATLAB paper count. Percentages use all verified papers in each field at this university. A paper can use both products and appear in several fields.</p>
-      <table class="dashboard-fields">
-        <thead><tr><th scope="col">Field</th><th scope="col">Papers</th><th scope="col">MATLAB</th><th scope="col">Simulink</th></tr></thead>
-        <tbody id="dashboard-fields"></tbody>
-      </table>
-      <p id="dashboard-no-fields" hidden>No research fields are available for this selection.</p>
-    </section>
+  <div class="dashboard-controls">
+    <label>Country<select id="dashboard-country"><option value="">Select a country</option></select></label>
+    <label>University<select id="dashboard-university" disabled><option value="">Choose a country first</option></select></label>
+    <label>Date basis<select id="dashboard-date" disabled><option value="published">Publication date</option><option value="discovered">PFinder discovery date</option></select></label>
+    <label>Period<select id="dashboard-period" disabled>
+      <option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option>
+    </select></label>
+  </div>
+  <p id="dashboard-status" class="dashboard-status" role="status">Choose a country and university to see its research activity.</p>
+  <button class="button dashboard-retry" id="dashboard-retry" type="button" hidden>Retry</button>
+  <div id="dashboard-results" hidden>
+    <div class="dashboard-summary">
+      <div><span>Verified papers</span><strong id="dashboard-paper-count"></strong></div>
+      <div><span>Research fields</span><strong id="dashboard-field-count"></strong></div>
+      <div><span>Period shown</span><strong id="dashboard-period-label"></strong></div>
+      <button class="button primary" id="dashboard-papers" type="button">View matching papers</button>
+    </div>
+    <div class="dashboard-grid">
+      <section class="dashboard-card" aria-labelledby="dashboard-trend-title">
+        <div class="dashboard-card-heading"><h3 id="dashboard-trend-title">Monthly activity</h3><button class="text-button" id="dashboard-clear-month" type="button" hidden>Clear month</button></div>
+        <p id="dashboard-date-note"></p>
+        <div class="dashboard-plot">
+          <div class="dashboard-axis" id="dashboard-axis" aria-hidden="true"></div>
+          <ol class="dashboard-months" id="dashboard-months" aria-label="Select a month"></ol>
+        </div>
+        <p class="dashboard-batch-note" id="dashboard-batch-note" hidden></p>
+      </section>
+      <section class="dashboard-card" aria-labelledby="dashboard-fields-title">
+        <h3 id="dashboard-fields-title">Papers by research field</h3>
+        <div class="dashboard-metrics" id="dashboard-metrics" role="group" aria-label="Research field metric">
+          <button type="button" data-metric="papers" aria-pressed="true">All papers</button>
+          <button type="button" data-metric="matlab" aria-pressed="false">MATLAB</button>
+          <button type="button" data-metric="simulink" aria-pressed="false">Simulink</button>
+        </div>
+        <ol class="dashboard-fields" id="dashboard-fields" aria-label="Select a research field"></ol>
+        <p id="dashboard-field-note"></p>
+      </section>
+    </div>
   </div>
 </section>
 <section class="guide" id="about"><div class="guide-heading"><h2>From papers to research prospects</h2><p>Use the published work to find researchers whose interests align with yours.</p></div><div class="guide-grid"><article><img src="static/filter-illustration.svg" alt="Country choices combined with an application area and a publication period" loading="lazy"><h3>Papers</h3><p>Choose a product, countries, a university, an application area and a publication period. The university list shows schools in your selected countries. Use the author-role filters when you want a first or corresponding author from the selected countries.</p></article><article><img src="static/evidence-illustration.svg" alt="A methods paragraph highlighted next to its quotation, source and author contact" loading="lazy"><h3>Professors and researchers</h3><p>Read the MATLAB or Simulink usage quotation, then follow the source link to explore the authors and their affiliations. Check university profiles to confirm current faculty roles.</p></article><article><img src="static/digest-illustration.svg" alt="A calendar illustrating recurring archive updates" loading="lazy"><h3>Prospects</h3><p>Look for potential collaborators based on shared research interests. Check for a publicly verified corresponding-author email and export matching papers as CSV for follow-up.</p></article></div><div class="source-note"><h3>How the list is put together</h3><p>PFinder searches OpenAlex and checks accessible article text, with additional metadata from Europe PMC. The requested publication window is not a complete inventory: older papers are added through recurring backfill searches. Country refers to a university affiliation. Application areas are inferred from titles and abstracts. Some publishers restrict full-text access, so the list covers the papers we can verify.</p><p><strong>Scope and limitations.</strong> PFinder searches for papers that explicitly mention MATLAB or Simulink and includes them only when accessible public full text provides evidence of use. This archive is not a complete list of papers that use MATLAB or Simulink, and its counts do not measure total usage in research. Papers may be missed when authors do not name the software, the mention is not indexed, or the full text is unavailable or blocked. Country, publication-date, search-page and verification limits also restrict coverage.</p><p id="coverage-note"></p></div></section><section class="tools-section" aria-labelledby="tools-heading"><h2 id="tools-heading">Simple ways to work with papers.</h2><p>Go from a broad question to a focused list you can revisit.</p><div class="tool-grid"><a class="tool-card" href="#research"><h3>Search &amp; filter</h3><p>Choose a country, university, topic or publication period.</p><span>Find papers →</span></a><a class="tool-card" href="#papers"><h3>Usage evidence</h3><p>Read the quoted passage and open the original source.</p><span>Read the evidence →</span></a><a class="tool-card" href="#papers"><h3>Author contacts</h3><p>See corresponding-author names and publicly verified emails.</p><span>View contacts →</span></a><button class="tool-card" type="button" data-action="export"><h3>CSV export</h3><p>Download the papers that match your current filters.</p><span>Export this view →</span></button><article class="tool-card"><h3>RSS updates</h3><p>Use RSS updates to subscribe to your current filters once the RSS service is connected.</p><span>Subscribe from the search results</span></article><a class="tool-card" href="#research"><h3>Share PFinder</h3><p>Share the website with colleagues to explore verified papers.</p><span>Explore papers →</span></a></div></section><section class="faq-section" id="faq"><h2>Frequently asked questions</h2><details><summary>Which countries can I search?</summary><p>Australia, China, France, Germany, India, Italy, Japan, New Zealand, Singapore, South Korea, Spain, Thailand, the United Kingdom and the United States. Country is based on university affiliation in the paper metadata.</p></details><details><summary>How is MATLAB or Simulink usage verified?</summary><p>PFinder searches for explicit mentions of MATLAB or Simulink, then checks accessible public full text for evidence that the software was used. A mention alone is not enough: each included paper has a usage quotation and source link.</p></details><details><summary>Does PFinder include every paper that uses MATLAB or Simulink?</summary><p>No. The archive includes only papers with explicit software mentions and publicly verifiable usage evidence within the search scope. Papers that omit the software name, have unindexed mentions or inaccessible full text, or fall outside the collection limits may be missing. The results and counts must not be interpreted as all MATLAB or Simulink usage in research.</p></details><details><summary>What does the publication date range mean?</summary><p>It shows the earliest and latest publication dates of verified papers currently in the archive. It does not imply complete coverage of that period.</p></details><details><summary>Why is an author's email sometimes missing?</summary><p>An email is displayed when a public article source clearly associates it with the corresponding author. If that association cannot be verified, PFinder shows the author name and the verification status.</p></details><details><summary>How do RSS updates work?</summary><p>Choose your filters and select RSS updates. Copy the subscription URL into your RSS reader. Items are ordered by when PFinder first discovered them, so an older publication can appear as a new item. Your first subscription may include existing papers. The feed keeps matching papers discovered in the last 90 days; reader polling controls when updates appear.</p></details></section></main><footer><a class="brand" href="./">PFinder</a><div><a href="#research">Search papers</a><a href="#about">How it works</a><a href="#faq">FAQ</a></div><span>Research discovery through MATLAB &amp; Simulink papers</span></footer></div>

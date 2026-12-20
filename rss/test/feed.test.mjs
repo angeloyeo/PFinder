@@ -69,3 +69,12 @@ test('invalid requests are rejected before upstream access', async () => {
   assert.equal((await handleRequest(new Request(feedUrl,{method:'POST'}),{}, {},fetcher,null)).status,405);
   assert.equal((await handleRequest(new Request('https://rss.example/absent'),{}, {},fetcher,null)).status,404);
 });
+
+test('discovery ranges are inclusive and independent of publication dates', () => {
+  const {matching} = globalThis.PFinderFilters;
+  const selected = filters({discovered_from:'2026-12-16',discovered_to:'2026-12-16'});
+  assert.deepEqual(matching([row], selected, now), [row]);
+  assert.equal(matching([row], filters({discovered_to:'2026-12-15'}), now).length, 0);
+  assert.equal(matching([{...row,discovered_at:''}], filters({discovered_to:'2026-12-16'}), now).length, 0);
+  assert.throws(() => filters({discovered_from:'2026-12-17',discovered_to:'2026-12-16'}));
+});

@@ -32,6 +32,8 @@ function conditions(filters, today) {
   }
   if (f.from) add('p.publication_date >= ?', f.from);
   if (f.to) add('p.publication_date <= ?', f.to);
+  if (f.discovered_from) add('p.discovered_at >= ?', f.discovered_from);
+  if (f.discovered_to) add("p.discovered_at <> '' AND substr(p.discovered_at, 1, 10) <= ?", f.discovered_to);
   for (const [key, table, column] of [
     ['topic', 'paper_fields', 'field'],
     ['product', 'paper_products', 'product'],
@@ -120,9 +122,10 @@ export async function handleRequest(request, env, now = new Date()) {
       if (!university) return reply({error:'Select a university.'}, 400);
       const queries = universityQueries(env.DB, university);
       if (revision) queries.push(checkpoint(env.DB));
-      const [published, discovered, fields, state] = await env.DB.batch(queries);
+      const [published, discovered, fields, publishedFields, discoveredFields, state] = await env.DB.batch(queries);
       if (revision) assertRevision(state, revision);
-      return reply({university, published:published.results, discovered:discovered.results, fields:fields.results});
+      return reply({university, published:published.results, discovered:discovered.results, fields:fields.results,
+        field_months:{published:publishedFields.results, discovered:discoveredFields.results}});
     }
     if (url.pathname === '/feed') {
       const plan = searchPlan(env.DB, filters, 'seen_desc', now);
