@@ -430,6 +430,8 @@ function initUniversityDashboard() {
     render();
     [...fieldList.querySelectorAll('button')].find(item => item.dataset.field === button.dataset.field)?.focus({preventScroll:true});
   });
+  country.value = '';
+  period.value = 'all';
   refillUniversityOptions(false);
   return () => {
     country.value = '';
@@ -444,8 +446,12 @@ async function init() {
   let restored={};
   try {
     const previous=new URLSearchParams(location.search).get('filters');
-    restored=JSON.parse(previous || sessionStorage.getItem('pfinder-filters') || '{}');
-    if(!restored || typeof restored!=='object' || Array.isArray(restored)) restored={};
+    const saved=JSON.parse(previous || sessionStorage.getItem('pfinder-filters') || '{}');
+    if(saved && typeof saved==='object' && !Array.isArray(saved)) {
+      // The dashboard starts at All countries and All time on each page load.
+      const {query, sort, first, corresponding} = saved;
+      restored = previous ? saved : {query, sort, first, corresponding};
+    }
   } catch {}
   history.replaceState(null,'',location.pathname);
   document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',event=>{
