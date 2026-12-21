@@ -19,7 +19,13 @@ PATTERNS = {
     'Aerospace & Defense': r'\b(?:aerospace|aircraft|UAV|unmanned aerial|drone|flight|aviation|satellite|spacecraft|rocket|aerodynamic\w*|missile|defen[cs]e|military|electronic warfare)\b',
     'Automotive': r'\b(?:automotive|vehicle\w*|automobile\w*|electric vehicle\w*|powertrain|ADAS|driving|car.following)\b',
 }
-FIELDS = sorted(PATTERNS, key=str.casefold)
+TITLE_TOPICS = {
+    'Neuroscience': r'\b(?:brain|neuroscien\w*|neuroimag\w*|neurons?|hippocamp\w*|cortical|parkinson\w*|alzheimer\w*|seizures?|synap\w*)\b',
+    'Clinical Medicine & Rehabilitation': r'\b(?:patients?|clinical|rehabilitat\w*|surgical|surgery|radiotherap\w*|dosimetr\w*|gait|clinical outcomes?)\b',
+    'Bioengineering': r'\b(?:bioengineer\w*|biomaterial\w*|biofabricat\w*|organoids?|organ.on.a.chip|tissue engineering|bioelectronic\w*|microfluidic\w*|biosensor\w*)\b',
+    'Energy & Power': r'\b(?:batter(?:y|ies)|cathodes?|anodes?|electrolytes?|photovoltaic\w*|solar cells?|fuel cells?|power grids?|energy storage|microgrids?|power electronics|grid.connected inverters?)\b',
+}
+FIELDS = sorted(PATTERNS.keys() | TITLE_TOPICS.keys(), key=str.casefold)
 LEGACY_FIELDS = {'Aerospace': 'Aerospace & Defense', 'Defense': 'Aerospace & Defense',
                  'AI': 'AI & Statistics', 'Data Science': 'AI & Statistics', 'Medical': ''}
 
@@ -37,5 +43,11 @@ def normalize_fields(row):
     if any(field not in FIELDS for field in fields):
         # Old records lack abstracts. Reclassify from the available title and usage evidence.
         inferred = classify_text(row.get('title', '') + ' ' + row.get('quotes', ''))
-        return [field for field in FIELDS if field in fields or field in inferred]
+        fields = [field for field in FIELDS if field in fields or field in inferred]
+    if fields:
+        return fields
+    title = row.get('title', '')
+    for field, pattern in TITLE_TOPICS.items():
+        if re.search(pattern, title, re.I):
+            return [field]
     return fields
