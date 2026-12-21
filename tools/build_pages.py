@@ -1,5 +1,7 @@
 """Build the static search website from the validated CSV snapshot."""
 import json
+import os
+import re
 import hashlib
 import shutil
 import subprocess
@@ -33,6 +35,54 @@ def archive_distribution(rows):
         ]},
     }
 
+def researcher_papers(rows, cache_dir):
+    """Project verified papers and their OpenAlex author affiliations."""
+    eligible = {row['doi'].lower(): row for row in rows}
+    authorships = json.loads((ROOT / "data/researcher-authorships.json").read_text(encoding="utf-8"))
+    works = {}
+    if cache_dir:
+        for path in sorted(Path(cache_dir).glob('*.json')):
+            try:
+                cached = json.loads(path.read_text(encoding='utf-8'))
+                if not cached.get('url', '').startswith('https://api.openalex.org/works'):
+                    continue
+                body = json.loads(cached['body'])
+                for work in body.get('results', [body]):
+                    doi = (work.get('doi') or '').lower()
+                    if doi in eligible and work.get('authorships'):
+                        works[doi] = work
+            except (KeyError, ValueError, OSError):
+                continue
+    for doi, work in works.items():
+        row = eligible[doi]
+        authors = []
+        for authorship in work['authorships']:
+            author = authorship.get('author', {})
+            identity = author.get('id') or ''
+            name = author.get('display_name') or ''
+            if not re.fullmatch(r'https://openalex.org/A[0-9]+', identity) or not name:
+                continue
+            affiliations = [(institution['display_name'], institution['country_code'])
+                            for institution in authorship.get('institutions', [])
+                            if institution.get('type') == 'education'
+                            and institution.get('display_name') in row['universities']
+                            and institution.get('country_code') in row['countries']]
+            if affiliations:
+                authors.append([identity, name, sorted(set(affiliations))])
+        if authors:
+            authorships[doi] = authors
+    papers = []
+    for doi, row in eligible.items():
+        authors = [[identity, name, [[university, country] for university, country in affiliations
+                    if university in row['universities'] and country in row['countries']]]
+                   for identity, name, affiliations in authorships.get(doi, [])]
+        authors = [author for author in authors if author[2]]
+        if authors:
+            papers.append([row['publication_date'], row['doi'], row['title'], authors, row['fields'], row['products']])
+    papers.sort(key=lambda paper: (paper[0], paper[1]), reverse=True)
+    return {'eligible_papers': len(eligible), 'papers': papers}
+
+
 def build(output=None):
     output = Path(output or ROOT / '_site')
     rows, state = read(ROOT / 'data')
@@ -49,7 +99,8 @@ def build(output=None):
     def asset_url(endpoint, filename):
         version = hashlib.sha256((ROOT / 'static' / filename).read_bytes()).hexdigest()[:16]
         return 'static/' + filename + '?v=' + version
-    html = environment.get_template('index.html').render(csrf_token='', url_for=asset_url)
+    researchers = researcher_papers(rows, os.environ.get('PFINDER_RESEARCHER_CACHE'))
+    html = environment.get_template('index.html').render(csrf_token='', url_for=asset_url, researcher_preview=bool(researchers['papers']))
     (output / 'index.html').write_text(html, encoding='utf-8')
     revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dataset = {'papers': rows, 'latest_dois': state.get('latest_dois', []),
@@ -65,6 +116,9 @@ def build(output=None):
     (output / 'data/metadata.json').write_text(json.dumps(dataset['metadata'], ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
+    (output / 'data/researchers.json').write_text(
+        json.dumps(researchers, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f"Researcher data covers {len(researchers['papers'])} of {researchers['eligible_papers']} verified papers.")
     shutil.copy2(ROOT / 'data/collection.json', output / 'data/collection.json')
     (output / '.nojekyll').touch()
     print('Built GitHub Pages website with ' + str(len(rows)) + ' verified papers.')
