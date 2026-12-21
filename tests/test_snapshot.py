@@ -64,7 +64,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn('github.com/angeloyeo/PFinder/issues/new', html)
         dataset = json.loads((site / 'data/papers.json').read_text(encoding='utf-8'))
         self.assertEqual(len(dataset['papers']), len(self.rows))
-        self.assertEqual(len(dataset['metadata']['fields']), 16)
+        self.assertEqual(len(dataset['metadata']['fields']), 20)
         self.assertTrue(dataset['metadata']['alerts_available'])
         self.assertIn('static/filters.js?v=', html)
         self.assertIn('id="rss-dialog"', html)
