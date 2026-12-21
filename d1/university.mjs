@@ -11,9 +11,12 @@ export function universityQueries(db, {account, countries}) {
   }
   const selection = scope.join(' AND ');
   const monthly = (date, withEarliestBatch = false) => db.prepare(`
-    SELECT substr(p.${date}, 1, 7) AS month, count(*) AS papers
+    SELECT substr(p.${date}, 1, 7) AS month, count(*) AS papers,
+           count(m.doi) AS matlab, count(s.doi) AS simulink
       ${withEarliestBatch ? ", sum(p.discovered_at = (SELECT min(discovered_at) FROM papers WHERE discovered_at <> '')) AS earliest_batch" : ''}
     FROM papers p
+    LEFT JOIN paper_products m ON m.doi = p.doi AND m.product = 'MATLAB'
+    LEFT JOIN paper_products s ON s.doi = p.doi AND s.product = 'Simulink'
     WHERE ${selection} AND p.${date} <> ''
     GROUP BY month ORDER BY month
   `).bind(...values);

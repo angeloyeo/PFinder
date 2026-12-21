@@ -17,18 +17,20 @@ from blacklight.filters import SEARCH_COUNTRIES, FIELDS
 
 
 def archive_distribution(rows):
-    published = Counter()
+    published = defaultdict(Counter)
     fields = defaultdict(Counter)
     for row in rows:
         month = row['publication_date'][:7]
-        published[month] += 1
+        published[month]['papers'] += 1
+        published[month]['matlab'] += 'MATLAB' in row['products']
+        published[month]['simulink'] += 'Simulink' in row['products']
         for field in set(row['fields']):
             counts = fields[month, field]
             counts['papers'] += 1
             counts['matlab'] += 'MATLAB' in row['products']
             counts['simulink'] += 'Simulink' in row['products']
     return {
-        'published': [{'month': month, 'papers': count} for month, count in sorted(published.items())],
+        'published': [{'month': month, **counts} for month, counts in sorted(published.items())],
         'field_months': {'published': [
             {'month': month, 'field': field, **counts}
             for (month, field), counts in sorted(fields.items())
