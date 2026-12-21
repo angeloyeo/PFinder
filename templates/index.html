@@ -57,10 +57,6 @@
         <label class="researcher-filter">Chart group<select id="researcher-group-filter"></select></label>
         <div class="researcher-group-navigation" id="researcher-group-navigation" hidden>
           <button type="button" class="button" id="researcher-groups-back">← Back to all groups</button>
-          <button type="button" class="button" id="researcher-coauthor-back" hidden>← Zoom out</button>
-          <button type="button" class="button" id="researcher-group-prev">Previous</button>
-          <span id="researcher-group-page" role="status"></span>
-          <button type="button" class="button" id="researcher-group-next">Next</button>
         </div>
         <label class="researcher-filter" hidden>Zoom into a coauthor group<select id="researcher-coauthor-filter"></select></label>
         <div id="researcher-field-key" class="researcher-field-key" hidden>
@@ -68,20 +64,28 @@
           <ul id="researcher-field-key-items" aria-label="Research field colors"></ul>
         </div>
         <div class="researcher-chart-stage">
+        <div class="researcher-chart-panel">
+        <div id="researcher-group-page" role="status" hidden></div>
+        <div class="researcher-chart-frame">
+        <button type="button" class="button researcher-page-arrow" id="researcher-group-prev" aria-label="Previous page" aria-controls="researcher-network-plot" hidden>‹</button>
         <div class="researcher-network-plot" id="researcher-network-plot" role="group" aria-label="Researchers grouped by research field">
           <canvas id="researcher-network-lines" width="760" height="760" aria-hidden="true"></canvas>
           <div id="researcher-network-nodes"></div>
           <div id="researcher-field-labels"></div>
         </div>
+        <button type="button" class="button researcher-page-arrow" id="researcher-group-next" aria-label="Next page" aria-controls="researcher-network-plot" hidden>›</button>
+        </div>
+        </div>
         <div class="researcher-chart-inspector">
           <div class="researcher-network-tip researcher-inspector-empty"><strong>Chart details</strong><span>Hover over a large circle for a group summary, or a small circle for the researcher’s affiliation and latest matching paper. Click a researcher to keep their details here.</span></div>
           <div id="researcher-group-tip" class="researcher-network-tip" role="tooltip" hidden></div>
           <div id="researcher-network-tip" class="researcher-network-tip" hidden></div>
+          <button type="button" class="button" id="researcher-coauthor-back" hidden>← Zoom out</button>
+          <div id="researcher-zoom-out-hint" role="status" hidden>Press Esc or double-click the empty background to zoom out.</div>
         </div>
         </div>
         <p id="researcher-network-detail" aria-live="polite"></p>
         <div id="researcher-zoom-hint" role="status" hidden></div>
-        <div id="researcher-zoom-out-hint" role="status" hidden>Press Esc or double-click the empty background to zoom out.</div>
         <details class="researcher-browse" id="researcher-legend">
           <summary id="researcher-legend-heading">Research field legend</summary>
           <ul id="researcher-network-legend" aria-label="Research fields"></ul>

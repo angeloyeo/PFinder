@@ -313,6 +313,10 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   $('researcher-legend').open = false;
   $('researcher-legend').hidden = Boolean(focusedGroup);
   const coauthorCloseup = camera && !camera.out;
+  plot.classList.toggle('researcher-plot-pannable',Boolean(coauthorCloseup));
+  $('researcher-zoom-out-hint').textContent = coauthorCloseup
+    ? 'Drag to pan. Press Esc or double-click the empty background to zoom out.'
+    : 'Press Esc or double-click the empty background to zoom out.';
   const fieldKeyContainer = $('researcher-field-key');
   fieldKeyContainer.hidden = !focusedGroup;
   fieldKeyContainer.style.minHeight = '';
@@ -1056,28 +1060,33 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   paint();
   if (camera) {
     const group = hierarchy.children[0];
-    const focus = nodes.filter(node => camera.ids.has(node.id));
+    const neighbors = coauthors.get(camera.selectedId);
+    const focus = neighbors
+      ? nodes.filter(node => node.id === camera.selectedId || neighbors.has(node.id))
+      : nodes.filter(node => camera.ids.has(node.id));
     if (focus.length) {
       const left = d3.min(focus,node => node.x-node.r);
       const right = d3.max(focus,node => node.x+node.r);
       const top = d3.min(focus,node => node.y-node.r);
       const bottom = d3.max(focus,node => node.y+node.r);
-      const scale = Math.max(1,Math.min(4,width/(right-left+72),height/(bottom-top+72)));
+      const scale = Math.max(1.25,Math.min(5,width*.72/(right-left),height*.72/(bottom-top)));
       const original = geometry.get(group);
       const close = {
-        x:width/2+(original.x-(left+right)/2)*scale,
-        y:height/2+(original.y-(top+bottom)/2)*scale,
+        x:width/2+(original.x-(left+right)/2)*scale+(camera.panX || 0),
+        y:height/2+(original.y-(top+bottom)/2)*scale+(camera.panY || 0),
         r:original.r*scale
       };
       const from = camera.out ? close : original;
       const to = camera.out ? original : close;
-      if (!camera.out) {
+      function updateCameraTabStops() {
+        const view = geometry.get(group);
         for (const node of nodes) {
-          const x = close.x+(node.x-original.x)*scale;
-          const y = close.y+(node.y-original.y)*scale;
-          if (x < 0 || x > width || y < 0 || y > height) node.button.tabIndex = -1;
+          const x = view.x+(node.x-original.x)*scale;
+          const y = view.y+(node.y-original.y)*scale;
+          node.button.tabIndex = x < 0 || x > width || y < 0 || y > height ? -1 : 0;
         }
       }
+      let cameraMoving = true;
       const start = performance.now();
       function moveCamera(now) {
         const progress = reducedMotion ? 1 : Math.max(0,Math.min(1,(now-start)/440));
@@ -1089,6 +1098,13 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
         });
         paint();
         if (progress < 1) frame = requestAnimationFrame(moveCamera);
+        else {
+          cameraMoving = false;
+          if (!camera.out) {
+            updateCameraTabStops();
+            updateCoauthorFocus();
+          }
+        }
       }
       moveCamera(start);
       const selected = nodes.find(node => node.id === camera.selectedId);
@@ -1098,6 +1114,44 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
         show(selected);
       }
       if (selected || coauthorCloseup) updateCoauthorFocus();
+      if (!camera.out) {
+        let drag;
+        let suppressClick = false;
+        plot.addEventListener('pointerdown',event => {
+          if (!event.isPrimary || event.button !== 0 || cameraMoving) return;
+          suppressClick = false;
+          const rect = plot.getBoundingClientRect();
+          drag = {id:event.pointerId,x:event.clientX,y:event.clientY,sx:width/rect.width,sy:height/rect.height};
+        },{signal});
+        plot.addEventListener('pointermove',event => {
+          if (drag?.id !== event.pointerId) return;
+          const dx = event.clientX-drag.x, dy = event.clientY-drag.y;
+          if (!suppressClick && Math.hypot(dx,dy) < 5) return;
+          if (!suppressClick) plot.setPointerCapture(event.pointerId);
+          suppressClick = true;
+          const view = geometry.get(group);
+          view.x += dx*drag.sx;
+          view.y += dy*drag.sy;
+          camera.panX = (camera.panX || 0)+dx*drag.sx;
+          camera.panY = (camera.panY || 0)+dy*drag.sy;
+          drag.x = event.clientX;
+          drag.y = event.clientY;
+          paint();
+        },{signal});
+        for (const type of ['pointerup','pointercancel','lostpointercapture','pointerleave']) {
+          plot.addEventListener(type,event => {
+            if (drag?.id !== event.pointerId || (type === 'pointerleave' && plot.hasPointerCapture(event.pointerId))) return;
+            drag = undefined;
+            if (suppressClick) updateCameraTabStops();
+          },{signal});
+        }
+        for (const type of ['click','dblclick']) {
+          plot.addEventListener(type,event => {
+            if (!suppressClick || !event.detail) return;
+            event.stopImmediatePropagation();
+          },{capture:true,signal});
+        }
+      }
     }
   }
   const enteringResearcher = nodes.find(node => node.id === zoomFrom?.researcherId);
@@ -1404,9 +1458,14 @@ function initRecentResearchers(onFieldChange) {
     const start = groupPage*pageSize;
     const chartMatches = group ? members.slice(start,start+pageSize) : members;
     navigation.hidden = !group;
+    previousPage.hidden = nextPage.hidden = !group || coauthorZoom || pages < 2;
+    pageStatus.hidden = !group || coauthorZoom || pages === 0;
     previousPage.disabled = coauthorZoom || groupPage === 0;
     nextPage.disabled = coauthorZoom || groupPage+1 >= pages;
-    if (group) pageStatus.textContent = `${start+1}–${start+chartMatches.length} of ${members.length.toLocaleString()} researchers`;
+    if (!pageStatus.hidden) {
+      const range = `${(start+1).toLocaleString()}–${(start+chartMatches.length).toLocaleString()} of ${members.length.toLocaleString()} researchers`;
+      pageStatus.textContent = pages > 1 ? `${range} · Page ${groupPage+1} of ${pages}` : range;
+    }
     const coauthorActions = new Map();
     if (group && !coauthorZoom) {
       coauthorGroups.forEach((members,index) => {
