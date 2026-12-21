@@ -1,0 +1,49 @@
+name: Synchronize D1
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_at:
+        description: Optional ISO 8601 start time with timezone
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - name: Wait until the requested time
+        env:
+          RUN_AT: ${{ inputs.run_at }}
+        run: |
+          if [ -z "$RUN_AT" ]; then exit 0; fi
+          target=$(date -d "$RUN_AT" +%s)
+          delay=$((target - $(date +%s)))
+          if [ "$delay" -gt 3600 ]; then
+            echo "Start time must be within the next hour."
+            exit 1
+          fi
+          if [ "$delay" -gt 0 ]; then sleep "$delay"; fi
+  sync:
+    needs: wait
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: pfinder-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - name: Synchronize D1
+        env:
+          D1_SYNC_TOKEN: ${{ secrets.D1_SYNC_TOKEN }}
+        run: python -u tools/sync_d1.py
