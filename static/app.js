@@ -315,7 +315,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   const coauthorCloseup = camera && !camera.out;
   plot.classList.toggle('researcher-plot-pannable',Boolean(coauthorCloseup));
   $('researcher-zoom-out-hint').textContent = coauthorCloseup
-    ? 'Drag to pan. Press Esc or double-click the empty background to zoom out.'
+    ? 'Double-click a researcher or a coauthor link to zoom further. Drag to pan. Press Esc or double-click the empty background to zoom out.'
     : 'Press Esc or double-click the empty background to zoom out.';
   const fieldKeyContainer = $('researcher-field-key');
   fieldKeyContainer.hidden = !focusedGroup;
@@ -575,6 +575,51 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   }
   let pathsForSelection;
   let edgePaths = [];
+  function coauthorLinkAt(event) {
+    const bounds = canvas.getBoundingClientRect();
+    const group = hierarchy.children[0];
+    const view = geometry.get(group);
+    const scale = view.r/group.r;
+    const point = node => {
+      const cluster = clusterById.get(node.id);
+      const x = cluster ? cluster.x+cluster.dx+(node.x-cluster.x)*cluster.scale : node.x;
+      const y = cluster ? cluster.y+cluster.dy+(node.y-cluster.y)*cluster.scale : node.y;
+      return [
+        (view.x+(x-group.x-16)*scale)*bounds.width/width+bounds.left,
+        (view.y+(y-group.y-16)*scale)*bounds.height/height+bounds.top
+      ];
+    };
+    let closest;
+    let best = Infinity;
+    for (const {source,target,weight} of links) {
+      const [ax,ay] = point(source);
+      const [bx,by] = point(target);
+      const dx = bx-ax, dy = by-ay;
+      const lengthSquared = dx*dx+dy*dy;
+      if (!lengthSquared) continue;
+      const t = ((event.clientX-ax)*dx+(event.clientY-ay)*dy)/lengthSquared;
+      if (t < 0 || t > 1) continue;
+      const distance = Math.hypot(event.clientX-ax-t*dx,event.clientY-ay-t*dy);
+      const emphasized = source === pinned || target === pinned;
+      const tolerance = (emphasized ? 7 : 4)+Math.min(2,Math.log2(weight)*.625);
+      const score = distance/tolerance+(emphasized ? 0 : 1);
+      if (distance <= tolerance && score < best) {
+        best = score;
+        closest = emphasized ? pinned : t < .5 ? source : target;
+      }
+    }
+    return closest;
+  }
+  if (focusedGroup && links.length) {
+    plot.addEventListener('dblclick',event => {
+      if (event.target.closest('button') || event.defaultPrevented) return;
+      const node = coauthorLinkAt(event);
+      if (!node) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openCoauthorGroup?.get(node.id)?.();
+    },{capture:true,signal});
+  }
   function coauthorPaths() {
     if (pathsForSelection === pinned) return edgePaths;
     pathsForSelection = pinned;
@@ -924,7 +969,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
       show(node);
       if (openGroup) expand(group);
       if (!openGroup) updateCoauthorFocus();
-      if (zoomCoauthors) showResearcherZoomHint('Double-click a researcher in this group to zoom in.',event);
+      if (zoomCoauthors && !coauthorCloseup) showResearcherZoomHint('Double-click a researcher in this group to zoom in.',event);
     });
     (clusterById.get(node.id)?.layer || groupLayers.get(group)).append(button);
   }
@@ -1045,6 +1090,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   }
   document.addEventListener('click',event => {
     if (event.target.closest('.researcher-network-node, .researcher-field-label, #researcher-network-legend button, #researcher-network-detail a, #researcher-network-tip')) return;
+    if (focusedGroup && links.length && plot.contains(event.target) && coauthorLinkAt(event)) return;
     if (!coauthorCloseup && plot.contains(event.target)) {
       clearTimeout(researcherHintTimer);
       $('researcher-zoom-hint').hidden = true;
@@ -1069,14 +1115,15 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
       const right = d3.max(focus,node => node.x+node.r);
       const top = d3.min(focus,node => node.y-node.r);
       const bottom = d3.max(focus,node => node.y+node.r);
-      const scale = Math.max(1.25,Math.min(5,width*.72/(right-left),height*.72/(bottom-top)));
+      const fitScale = Math.min(5,width*.72/(right-left),height*.72/(bottom-top));
+      const scale = Math.min(12,Math.max(camera.minimumScale ?? 1.25,fitScale));
       const original = geometry.get(group);
       const close = {
         x:width/2+(original.x-(left+right)/2)*scale+(camera.panX || 0),
         y:height/2+(original.y-(top+bottom)/2)*scale+(camera.panY || 0),
         r:original.r*scale
       };
-      const from = camera.out ? close : original;
+      const from = camera.from || (camera.out ? close : original);
       const to = camera.out ? original : close;
       function updateCameraTabStops() {
         const view = geometry.get(group);
@@ -1096,6 +1143,8 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
           y:from.y+(to.y-from.y)*blend,
           r:from.r+(to.r-from.r)*blend
         });
+        camera.view = geometry.get(group);
+        camera.scale = camera.view.r/original.r;
         paint();
         if (progress < 1) frame = requestAnimationFrame(moveCamera);
         else {
@@ -1467,7 +1516,11 @@ function initRecentResearchers(onFieldChange) {
       pageStatus.textContent = pages > 1 ? `${range} · Page ${groupPage+1} of ${pages}` : range;
     }
     const coauthorActions = new Map();
-    if (group && !coauthorZoom) {
+    if (group && coauthorZoom) {
+      for (const member of chartMatches) {
+        coauthorActions.set(member.id,() => zoomCoauthors(member.id,true));
+      }
+    } else if (group) {
       coauthorGroups.forEach((members,index) => {
         for (const member of members) coauthorActions.set(member.id,() => {
           coauthorFilter.value = String(index);
@@ -1491,11 +1544,16 @@ function initRecentResearchers(onFieldChange) {
     if (grouping === 'field') onFieldChange(groupFilter.value);
   }
   let activeCamera;
-  function zoomCoauthors(selectedId) {
+  function zoomCoauthors(selectedId, deeper = false) {
     const members = coauthorFilter.value ? coauthorGroups[Number(coauthorFilter.value)] : undefined;
     const previous = activeCamera;
     activeCamera = members ? {ids:new Set(members.map(member => member.id)),selectedId} : undefined;
-    drawPacking(false,undefined,activeCamera || (previous && {...previous,out:true}));
+    if (activeCamera && deeper && previous?.view) {
+      activeCamera.minimumScale = previous.scale*1.5;
+      activeCamera.from = previous.view;
+    }
+    drawPacking(false,undefined,activeCamera || (previous && {...previous,out:true,from:previous.view}));
+    if (activeCamera) delete activeCamera.from;
   }
   coauthorFilter.addEventListener('change',() => zoomCoauthors());
   function leaveCoauthorGroup() {
