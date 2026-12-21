@@ -54,6 +54,13 @@
           <button type="button" data-grouping="account" aria-pressed="false">Account</button>
         </div>
         <p id="researcher-grouping-description"></p>
+        <label class="researcher-filter">Chart group<select id="researcher-group-filter"></select></label>
+        <div class="researcher-group-navigation" id="researcher-group-navigation" hidden>
+          <button type="button" class="button" id="researcher-groups-back">← Back to all groups</button>
+          <button type="button" class="button" id="researcher-group-prev">Previous</button>
+          <span id="researcher-group-page" role="status"></span>
+          <button type="button" class="button" id="researcher-group-next">Next</button>
+        </div>
         <div class="researcher-chart-stage">
         <div class="researcher-network-plot" id="researcher-network-plot" role="group" aria-label="Researchers grouped by research field">
           <canvas id="researcher-network-lines" width="760" height="760" aria-hidden="true"></canvas>
@@ -61,6 +68,7 @@
           <div id="researcher-field-labels"></div>
         </div>
         <div class="researcher-chart-inspector">
+          <div class="researcher-network-tip researcher-inspector-empty"><strong>Chart details</strong><span>Hover over a large circle for a group summary, or a small circle for the researcher’s affiliation and latest matching paper. Click a researcher to keep their details here.</span></div>
           <div id="researcher-group-tip" class="researcher-network-tip" role="tooltip" hidden></div>
           <div id="researcher-network-tip" class="researcher-network-tip" aria-hidden="true" hidden></div>
         </div>
@@ -73,6 +81,8 @@
       </div>
       <details id="dashboard-researchers-browse" class="researcher-browse" hidden>
         <summary>Browse all matching researchers</summary>
+        <label class="researcher-filter">Name or university<input id="researcher-search" type="search"></label>
+        <p id="researcher-search-status" role="status"></p>
         <ul id="dashboard-researchers-list"></ul>
         <button class="button" id="dashboard-researchers-more" type="button" hidden>Show more researchers</button>
       </details>

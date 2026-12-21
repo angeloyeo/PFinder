@@ -237,7 +237,7 @@ function spreadPackedResearchers(group) {
   children.forEach((child,index) => Object.assign(child,best[index]));
 }
 
-function renderResearcherPacking(researchers, paperAuthors, signal, grouping, animate) {
+function renderResearcherPacking(researchers, paperAuthors, signal, grouping, animate, openGroup, zoomFrom) {
   const network = $('researcher-network');
   network.hidden = !researchers.length;
   if (network.hidden) return;
@@ -248,19 +248,26 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     if (!byField.has(researcher.field)) byField.set(researcher.field,[]);
     byField.get(researcher.field).push(researcher);
   }
-  const limit = 240;
-  const selected = [...byField.values()].flatMap(group => group.slice(0,6)).slice(0,limit);
+  const limit = matchMedia('(max-width:760px)').matches ? 96 : 240;
+  const fieldSamples = [...byField.values()];
+  const selected = [];
+  for (let rank = 0; rank < 6 && selected.length < limit; rank++) {
+    for (const sample of fieldSamples) {
+      if (sample[rank]) selected.push(sample[rank]);
+      if (selected.length === limit) break;
+    }
+  }
   const included = new Set(selected.map(researcher => researcher.id));
   selected.push(...ranked.filter(researcher => !included.has(researcher.id)).slice(0,limit-selected.length));
   const byAccount = grouping === 'account';
   const nodeLayer = $('researcher-network-nodes');
   const duration = 680;
-  const motion = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = animate && !zoomFrom && !reducedMotion;
   const previous = new Map();
   if (motion) {
-    for (const button of nodeLayer.children) {
-      const {left,top,width,height,backgroundColor} = getComputedStyle(button);
-      previous.set(button.dataset.researcher,{left,top,width,height,backgroundColor});
+    for (const button of nodeLayer.querySelectorAll('.researcher-network-node')) {
+      previous.set(button.dataset.researcher,button.getBoundingClientRect());
     }
   }
   const canvas = $('researcher-network-lines');
@@ -274,7 +281,6 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   const palette = new Map(fields.map(field => [field,indexColor(catalog.indexOf(field))]));
   const context = canvas.getContext('2d');
   const plot = $('researcher-network-plot');
-  plot.classList.toggle('researcher-account-plot',byAccount && fields.length > 40);
   plot.setAttribute('aria-label',byAccount ? 'Researchers grouped by university' : 'Researchers grouped by research field');
   $('researcher-legend').open = false;
   $('researcher-legend-heading').textContent = byAccount ? 'University legend' : 'Research field legend';
@@ -283,6 +289,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     ? 'Researchers are grouped by university affiliation on their latest matching paper. Circle area represents the number of matching papers.'
     : 'Researchers are grouped by research field. Circle area represents the number of matching papers.';
   let active = null;
+  let highlightedGroup;
   let pinned = null;
   const tip = $('researcher-network-tip');
   tip.hidden = true;
@@ -296,6 +303,16 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
       sharedPapers.get(id).set(doi,title);
       for (const other of displayed) if (other !== id) coauthors.get(id).add(other);
     }
+  }
+  const links = [];
+  if (!openGroup) {
+    const indexById = new Map(nodes.map((node,index) => [node.id,index]));
+    nodes.forEach((node,index) => {
+      for (const id of coauthors.get(node.id)) {
+        const other = indexById.get(id);
+        if (other > index) links.push([node,nodes[other]]);
+      }
+    });
   }
 
   const grouped = d3.group(nodes,node => node.group);
@@ -313,6 +330,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   }
 
   function showGroupTip(group) {
+    highlightGroup(group.data.name);
     const {name,children} = group.data;
     const title = document.createElement('strong');
     title.textContent = name;
@@ -324,18 +342,31 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     const summary = document.createElement('span');
     summary.textContent = `${byAccount ? 'Top research fields' : 'Top university affiliations'}: ${breakdown.slice(0,3).map(([label,count]) => `${label} (${count})`).join(' · ')}`;
     groupTip.replaceChildren(title,counts,summary);
+    if (openGroup) {
+      const hint = document.createElement('span');
+      hint.textContent = 'Click to zoom in and explore researchers.';
+      groupTip.append(hint);
+    }
     groupTip.hidden = false;
     tip.hidden = true;
 
   }
 
   const fieldLabels = $('researcher-field-labels');
+  function exploreGroup(group) {
+    const {x,y,r} = geometry.get(group);
+    openGroup(group.data.name,{
+      x: x/width,
+      y: y/height,
+      scale: r/((width-32)/2)
+    });
+  }
   fieldLabels.replaceChildren(...hierarchy.children.map(group => {
     const label = document.createElement('button');
     label.type = 'button';
     label.className = 'researcher-field-label';
     label.textContent = group.data.name;
-    label.setAttribute('aria-label',`About ${group.data.name}`);
+    label.setAttribute('aria-label',`${openGroup ? 'Explore' : 'About'} ${group.data.name}`);
     if (byAccount) {
       label.classList.add('researcher-account-label');
       label.style.width = `${Math.min(160,group.r*1.8)/width*100}%`;
@@ -344,12 +375,10 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     label.style.top = `${(group.y-group.r+16)/height*100}%`;
     label.style.setProperty('--field-color',palette.get(group.data.name));
     label.dataset.group = group.data.name;
-    for (const event of ['pointerenter','focus','click']) {
+    for (const event of ['pointerenter','focus']) {
       label.addEventListener(event,() => showGroupTip(group));
     }
-    for (const event of ['pointerleave','blur']) {
-      label.addEventListener(event,() => { groupTip.hidden = true; });
-    }
+    label.addEventListener('click',() => openGroup ? exploreGroup(group) : showGroupTip(group));
     return label;
   }));
   for (const leaf of hierarchy.leaves()) {
@@ -357,46 +386,146 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   }
 
   let labelConnectors = [];
+  let frame;
+  let expandedGroup;
+  const geometry = new Map(hierarchy.children.map(group => [group,{x:group.x+16,y:group.y+16,r:group.r}]));
+  const groupByName = new Map(hierarchy.children.map(group => [group.data.name,group]));
+  const groupLayers = new Map();
+  signal.addEventListener('abort',() => cancelAnimationFrame(frame),{once:true});
   function paint() {
     context.clearRect(0,0,width,height);
     for (const group of hierarchy.children) {
       const color = palette.get(group.data.name);
       context.beginPath();
-      context.arc(group.x+16,group.y+16,group.r,0,2*Math.PI);
+      const {x,y,r} = geometry.get(group);
+      context.arc(x,y,r,0,2*Math.PI);
       context.fillStyle = color;
-      context.globalAlpha = 0.1;
+      const highlighted = highlightedGroup === group.data.name;
+      context.globalAlpha = highlighted ? 0.16 : 0.1;
       context.fill();
-      context.globalAlpha = 0.5;
+      context.globalAlpha = highlighted ? 1 : 0.5;
       context.strokeStyle = color;
-      context.lineWidth = 1;
+      context.lineWidth = highlighted ? 3 : 1;
       context.stroke();
       context.globalAlpha = 1;
     }
     context.strokeStyle = '#8898a6';
     context.lineWidth = 0.7;
     context.beginPath();
-    for (const {fromX,fromY,toX,toY} of labelConnectors) {
-      context.moveTo(fromX,fromY);
+    for (const {group,fromX,fromY,toX,toY} of labelConnectors) {
+      const {x,y,r} = geometry.get(group);
+      context.moveTo(x+(fromX-group.x-16)*r/group.r,y+(fromY-group.y-16)*r/group.r);
       context.lineTo(toX,toY);
     }
     context.stroke();
-    for (const node of nodes) {
-      node.button.style.left = `${node.x/width*100}%`;
-      node.button.style.top = `${node.y/height*100}%`;
-      node.button.classList.toggle('network-muted',Boolean(active && active.group !== node.group));
+    if (links.length) {
+      const group = hierarchy.children[0];
+      const {x,y,r} = geometry.get(group);
+      const scale = r/group.r;
+      context.save();
+      context.translate(x,y);
+      context.scale(scale,scale);
+      context.translate(-group.x-16,-group.y-16);
+      for (const emphasized of pinned ? [false,true] : [false]) {
+        context.strokeStyle = emphasized ? '#254d69' : '#627788';
+        context.globalAlpha = emphasized ? .95 : pinned ? .09 : .38;
+        context.lineWidth = (emphasized ? 2.6 : 1.35)/scale;
+        context.beginPath();
+        for (const [source,target] of links) {
+          if (Boolean(pinned && (source === pinned || target === pinned)) !== emphasized) continue;
+          context.moveTo(source.x,source.y);
+          context.lineTo(target.x,target.y);
+        }
+        context.stroke();
+      }
+      context.restore();
+    }
+    for (const [group,layer] of groupLayers) {
+      const {x,y,r} = geometry.get(group);
+      const dx = x-group.x-16, dy = y-group.y-16;
+      const transform = dx || dy || r !== group.r
+        ? `translate(${dx/group.r*50}%, ${dy/group.r*50}%) scale(${r/group.r})` : '';
+      if (layer.style.transform !== transform) layer.style.transform = transform;
     }
 
   }
 
+  function highlightGroup(name) {
+    if (highlightedGroup === name) return;
+    highlightedGroup = name;
+    paint();
+  }
+
+  function expand(group) {
+    if (reducedMotion || expandedGroup === group) return;
+    expandedGroup = group;
+    cancelAnimationFrame(frame);
+    const start = performance.now();
+    const from = new Map(geometry);
+    const clamp = (value,r,extent) => Math.max(r+2,Math.min(extent-r-2,value));
+    const radius = group && Math.min(group.r*1.28,width/2-4);
+    const cx = group && clamp(group.x+16,radius,width);
+    const cy = group && clamp(group.y+16,radius,height);
+    const targets = hierarchy.children.map(item => {
+      if (item === group) return [item,{x:cx,y:cy,r:radius}];
+      let x = item.x+16, y = item.y+16, r = item.r;
+      if (group) {
+        const dx = x-cx, dy = y-cy;
+        const distance = Math.hypot(dx,dy);
+        const pressure = Math.max(0,1-(distance-item.r)/(radius*2.8));
+        r *= 1-Math.min(.26,pressure*.24);
+        const push = Math.max(0,radius+r+5-distance)+pressure*8;
+        if (distance) {
+          x = clamp(x+dx/distance*push,r,width);
+          y = clamp(y+dy/distance*push,r,height);
+        }
+      }
+      return [item,{x,y,r}];
+    });
+    function step(now) {
+      const elapsed = now-start;
+      const progress = Math.min(1,elapsed/160);
+      const blend = 1-(1-progress)**3;
+      const breath = elapsed < 120
+        ? .028*Math.sin(elapsed/120*Math.PI/2)
+        : .014*(1+Math.cos((elapsed-120)/2400*2*Math.PI));
+      for (const [item,target] of targets) {
+        const initial = from.get(item);
+        const pulse = item === group ? target.r*breath : 0;
+        geometry.set(item,{
+          x:initial.x+(target.x-initial.x)*blend,
+          y:initial.y+(target.y-initial.y)*blend,
+          r:initial.r+(target.r-initial.r)*blend+pulse
+        });
+      }
+      paint();
+      if (progress < 1 || group) frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+  }
+
   const detail = $('researcher-network-detail');
-  const overview = `Showing ${nodes.length} of ${researchers.length.toLocaleString()} researchers, across ${fields.length} ${byAccount ? 'universities' : 'research fields'}.`;
+  const overview = openGroup
+    ? `${nodes.length.toLocaleString()} of ${researchers.length.toLocaleString()} researchers on the chart. Select a group to explore.`
+    : 'Circle area represents the number of matching papers. Lines connect researchers who coauthored a matching paper.';
   detail.textContent = overview;
+  function updateCoauthorFocus() {
+    const selected = !openGroup && pinned;
+    for (const node of nodes) {
+      const related = selected && (node === pinned || coauthors.get(pinned.id).has(node.id));
+      node.button.classList.toggle('researcher-related',Boolean(related));
+      node.button.classList.toggle('researcher-unrelated',Boolean(selected && !related));
+    }
+    paint();
+  }
   function clearSelection() {
     pinned = active = null;
     tip.hidden = true;
+    groupTip.hidden = true;
     detail.textContent = overview;
     for (const node of nodes) node.button.setAttribute('aria-pressed','false');
-    paint();
+    highlightGroup(undefined);
+    updateCoauthorFocus();
   }
   function show(node) {
     groupTip.hidden = true;
@@ -414,7 +543,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     collaboration.textContent = count ? `${count} ${count === 1 ? 'coauthor' : 'coauthors'} shown` : 'No coauthors shown';
     tip.replaceChildren(name,affiliation,context,latest,collaboration);
     tip.hidden = false;
-    paint();
+    highlightGroup(node.group);
     const title = document.createElement('strong');
     title.textContent = node.name;
     const link = document.createElement('a');
@@ -440,11 +569,22 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
       detail.append(shared);
     }
   }
-  nodeLayer.replaceChildren(...nodes.map(node => {
+  for (const group of hierarchy.children) {
+    const layer = document.createElement('div');
+    layer.className = 'researcher-network-group';
+    layer.style.left = `${(group.x+16-group.r)/width*100}%`;
+    layer.style.top = `${(group.y+16-group.r)/height*100}%`;
+    layer.style.width = layer.style.height = `${group.r*2/width*100}%`;
+    groupLayers.set(group,layer);
+  }
+  for (const node of nodes) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'researcher-network-node';
-    button.style.width = button.style.height = `${node.r*2/width*100}%`;
+    const group = groupByName.get(node.group);
+    button.style.width = button.style.height = `${node.r/group.r*100}%`;
+    button.style.left = `${50+(node.x-group.x-16)/group.r*50}%`;
+    button.style.top = `${50+(node.y-group.y-16)/group.r*50}%`;
     button.style.backgroundColor = palette.get(node.group);
     button.dataset.researcher = node.id;
     node.button = button;
@@ -460,18 +600,81 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
       pinned = node;
       button.setAttribute('aria-pressed','true');
       show(node);
+      if (!openGroup) updateCoauthorFocus();
     });
-    for (const event of ['pointerleave','blur']) button.addEventListener(event,() => {
-      if (active === node) {
-        if (pinned) show(pinned);
-        else clearSelection();
-      }
-    });
-    return button;
-  }));
+    groupLayers.get(group).append(button);
+  }
+  nodeLayer.replaceChildren(...groupLayers.values());
   plot.addEventListener('pointerleave',() => {
-    if (!pinned && active) clearSelection();
+    expand();
+    if (pinned) show(pinned);
+    else clearSelection();
   },{signal});
+  function groupAt(event) {
+    if (event.target.closest('button')) return;
+    const bounds = canvas.getBoundingClientRect();
+    const x = (event.clientX-bounds.left)*width/bounds.width;
+    const y = (event.clientY-bounds.top)*height/bounds.height;
+    const contains = item => {
+      const circle = geometry.get(item);
+      return Math.hypot(x-circle.x,y-circle.y) <= circle.r;
+    };
+    return expandedGroup && contains(expandedGroup) ? expandedGroup : hierarchy.children.find(contains);
+  }
+  plot.style.cursor = '';
+  {
+    let hoveredGroup;
+    let magnified = new Set();
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    function magnifyNearby(event, group) {
+      const nearby = new Set();
+      if (event?.pointerType === 'mouse' && group && !reduceMotion.matches) {
+        const bounds = canvas.getBoundingClientRect();
+        const circle = geometry.get(group);
+        const scale = circle.r/group.r;
+        for (const node of group.data.children) {
+          const x = bounds.left+(circle.x+(node.x-group.x-16)*scale)/width*bounds.width;
+          const y = bounds.top+(circle.y+(node.y-group.y-16)*scale)/height*bounds.height;
+          const distance = Math.max(0,Math.hypot(event.clientX-x,event.clientY-y)-node.r*scale/width*bounds.width);
+          if (distance >= 35) continue;
+          node.button.style.setProperty('--bubble-scale',String(1+.35*(1-distance/35)**2));
+          nearby.add(node);
+        }
+      }
+      for (const node of magnified) {
+        if (!nearby.has(node)) node.button.style.removeProperty('--bubble-scale');
+      }
+      magnified = nearby;
+    }
+    function updateHover(event) {
+      const label = event.target.closest('.researcher-field-label');
+      const researcher = event.target.closest('.researcher-network-node');
+      const group = label ? groupByName.get(label.dataset.group)
+        : researcher ? groupByName.get(groupById.get(researcher.dataset.researcher)) : groupAt(event);
+      plot.style.cursor = openGroup && group && !researcher ? 'zoom-in' : '';
+      magnifyNearby(event,group);
+      if (group === hoveredGroup) return;
+      hoveredGroup = group;
+      expand(event.pointerType === 'mouse' ? group : undefined);
+      if (group) {
+        if (!tip.hidden && active?.group === group.data.name) highlightGroup(group.data.name);
+        else showGroupTip(group);
+      }
+      else if (pinned) show(pinned);
+      else clearSelection();
+    }
+    plot.addEventListener('pointerenter',updateHover,{signal});
+    plot.addEventListener('pointermove',updateHover,{signal});
+    plot.addEventListener('pointerleave',() => {
+      magnifyNearby();
+      hoveredGroup = undefined;
+      plot.style.cursor = '';
+    },{signal});
+    if (openGroup) plot.addEventListener('click',event => {
+      const group = groupAt(event);
+      if (group) exploreGroup(group);
+    },{signal});
+  }
   document.addEventListener('click',event => {
     if (event.target.closest('.researcher-network-node, .researcher-field-label, #researcher-network-legend button, #researcher-network-detail a')) return;
     groupTip.hidden = true;
@@ -483,22 +686,35 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     if (active) clearSelection();
   },{signal});
   paint();
+  if (zoomFrom && !reducedMotion) {
+    const {x,y,scale} = zoomFrom;
+    const zoom = plot.animate([
+      {transform:`translate(${(x-.5)*100}%, ${(y-.5)*100}%) scale(${scale})`,opacity:.8,easing:'cubic-bezier(.16,.84,.25,1)'},
+      {transform:'scale(1.035)',opacity:1,offset:.78,easing:'ease-out'},
+      {transform:'none',opacity:1}
+    ],{duration:620});
+    signal.addEventListener('abort',() => zoom.cancel(),{once:true});
+  }
   if (motion) {
     const options = {duration,easing:'cubic-bezier(.22,.72,.25,1)'};
-    const targets = nodes.map(node => {
-      const {left,top,width,height,backgroundColor} = getComputedStyle(node.button);
-      return {left,top,width,height,backgroundColor};
-    });
+    const targets = nodes.map(node => node.button.getBoundingClientRect());
     nodes.forEach((node,index) => {
       const old = previous.get(node.id);
-      if (old) node.button.animate([old,targets[index]],options);
+      const next = targets[index];
+      if (!old || !next.width) return;
+      const dx = old.x+old.width/2-next.x-next.width/2;
+      const dy = old.y+old.height/2-next.y-next.height/2;
+      node.button.animate([
+        {transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${old.width/next.width})`},
+        {transform:'translate(-50%,-50%)'}
+      ],options);
     });
     for (const layer of [canvas,fieldLabels]) {
       layer.getAnimations().forEach(animation => animation.cancel());
       layer.animate([{opacity:0},{opacity:1}],options);
     }
   }
-  const groupByName = new Map(hierarchy.children.map(group => [group.data.name,group]));
+  const groupById = new Map(nodes.map(node => [String(node.id),node.group]));
   const groupNumbers = new Map(hierarchy.children.map((group,index) => [group.data.name,index+1]));
   const legendNumbers = new Map();
   $('researcher-network-legend').replaceChildren(...[...palette].map(([name,color]) => {
@@ -516,9 +732,6 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     button.append(swatch,number,name);
     for (const event of ['pointerenter','focus','click']) {
       button.addEventListener(event,() => showGroupTip(groupByName.get(name)));
-    }
-    for (const event of ['pointerleave','blur']) {
-      button.addEventListener(event,() => { groupTip.hidden = true; });
     }
     item.append(button);
     return item;
@@ -607,6 +820,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
       const distance = Math.hypot(dx,dy);
       if (distance > radius+label.offsetHeight+5) {
         labelConnectors.push({
+          group,
           fromX:(x+dx*radius/distance)/plotWidth*width,
           fromY:(y+dy*radius/distance)/plotHeight*height,
           toX:(x+dx)/plotWidth*width,
@@ -616,10 +830,26 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     }
     paint();
   }
-  placeLabels();
-  const resizeObserver = new ResizeObserver(placeLabels);
+  let pendingLabels;
+  if (motion) {
+    fieldLabels.style.visibility = 'hidden';
+    pendingLabels = setTimeout(() => {
+      pendingLabels = undefined;
+      placeLabels();
+      fieldLabels.style.visibility = '';
+    },duration);
+  } else {
+    fieldLabels.style.visibility = '';
+    placeLabels();
+  }
+  const resizeObserver = new ResizeObserver(() => {
+    if (!pendingLabels) placeLabels();
+  });
   resizeObserver.observe(plot);
-  signal.addEventListener('abort',() => resizeObserver.disconnect(),{once:true});
+  signal.addEventListener('abort',() => {
+    clearTimeout(pendingLabels);
+    resizeObserver.disconnect();
+  },{once:true});
 }
 
 function initRecentResearchers() {
@@ -637,11 +867,63 @@ function initRecentResearchers() {
   let grouping = 'field';
   let paperAuthors = [];
   const groupingControls = $('researcher-grouping');
-  function drawPacking(animate = false) {
+  const groupFilter = $('researcher-group-filter');
+  const navigation = $('researcher-group-navigation');
+  const previousPage = $('researcher-group-prev');
+  const nextPage = $('researcher-group-next');
+  const pageStatus = $('researcher-group-page');
+  let groupPage = 0;
+  const search = $('researcher-search');
+  const searchStatus = $('researcher-search-status');
+  const groupName = researcher => grouping === 'account' ? researcher.institutions[0] : researcher.field;
+  function updateGroups() {
+    groupPage = 0;
+    const counts = new Map();
+    for (const researcher of matches) {
+      const name = groupName(researcher);
+      counts.set(name,(counts.get(name) || 0)+1);
+    }
+    const all = grouping === 'account' ? 'All universities' : 'All research fields';
+    groupFilter.replaceChildren(new Option(all,''), ...[...counts.keys()]
+      .sort((a,b) => a.localeCompare(b))
+      .map(name => new Option(`${name} (${counts.get(name).toLocaleString()})`,name)));
+  }
+  function drawPacking(animate = false, zoomFrom) {
     packingController?.abort();
     packingController = new AbortController();
-    renderResearcherPacking(matches,paperAuthors,packingController.signal,grouping,animate);
+    const group = groupFilter.value;
+    const pageSize = matchMedia('(max-width:760px)').matches ? 96 : 240;
+    const members = group ? matches.filter(researcher => groupName(researcher) === group)
+      .sort((a,b) => b.paperCount-a.paperCount || a.name.localeCompare(b.name)) : matches;
+    const pages = Math.ceil(members.length/pageSize);
+    groupPage = Math.max(0,Math.min(groupPage,pages-1));
+    const start = groupPage*pageSize;
+    const chartMatches = group ? members.slice(start,start+pageSize) : members;
+    navigation.hidden = !group;
+    previousPage.disabled = groupPage === 0;
+    nextPage.disabled = groupPage+1 >= pages;
+    if (group) pageStatus.textContent = `${start+1}–${start+chartMatches.length} of ${members.length.toLocaleString()} researchers`;
+    renderResearcherPacking(chartMatches,paperAuthors,packingController.signal,grouping,animate,group ? null : (name,origin) => {
+      groupFilter.value = name;
+      changeGroup(true,origin);
+      $('researcher-groups-back').focus({preventScroll:true});
+    },zoomFrom);
   }
+  function changeGroup(animate = false, zoomFrom) {
+    groupPage = 0;
+    drawPacking(animate,zoomFrom);
+  }
+  groupFilter.addEventListener('change',() => changeGroup(true));
+  $('researcher-groups-back').addEventListener('click',() => {
+    groupFilter.value = '';
+    changeGroup(true);
+    groupFilter.focus();
+  });
+  previousPage.addEventListener('click',() => { groupPage--; drawPacking(); });
+  nextPage.addEventListener('click',() => { groupPage++; drawPacking(); });
+  matchMedia('(max-width:760px)').addEventListener('change',() => {
+    if (matches.length) changeGroup();
+  });
   groupingControls.addEventListener('click',event => {
     const button = event.target.closest('[data-grouping]');
     if (!button || grouping === button.dataset.grouping) return;
@@ -649,16 +931,27 @@ function initRecentResearchers() {
     for (const option of groupingControls.querySelectorAll('button')) {
       option.setAttribute('aria-pressed',String(option === button));
     }
-    drawPacking(true);
+    const wasOverview = !groupFilter.value;
+    updateGroups();
+    drawPacking(wasOverview);
   });
 
   function render() {
-    list.innerHTML = matches.slice(0, visible).map(({name, institutions, published, doi, title}) =>
+    const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+    const query = normalize(search.value.trim());
+    const results = query ? matches.filter(({name,institutions}) =>
+      [name,...institutions].some(value => normalize(value).includes(query))) : matches;
+    list.innerHTML = results.slice(0, visible).map(({name, institutions, published, doi, title}) =>
       `<li><strong>${esc(name)}</strong><span>${esc(institutions.join(' · '))}</span><a href="${esc(safeUrl(doi))}" target="_blank" rel="noopener noreferrer">${esc(title)}</a><time datetime="${esc(published)}">${esc(formatDate(published))}</time></li>`
     ).join('');
-    more.hidden = visible >= matches.length;
+    searchStatus.textContent = results.length ? `${results.length.toLocaleString()} matching researchers` : 'No matching researchers.';
+    more.hidden = visible >= results.length;
   }
 
+  search.addEventListener('input',() => {
+    visible = pageSize;
+    render();
+  });
   more.addEventListener('click', () => {
     const firstNew = visible;
     visible += pageSize;
@@ -671,6 +964,7 @@ function initRecentResearchers() {
     packingController?.abort();
     visible = pageSize;
     matches = [];
+    search.value = '';
     list.replaceChildren();
     browse.hidden = true;
     browse.open = false;
@@ -712,6 +1006,7 @@ function initRecentResearchers() {
           researcher.fields.get(b)-researcher.fields.get(a) || a.localeCompare(b))[0] || 'Unclassified';
       }
       paperAuthors = matchedPapers;
+      updateGroups();
       drawPacking();
       browse.hidden = !matches.length;
       status.textContent = matches.length
