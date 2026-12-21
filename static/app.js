@@ -264,6 +264,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   const duration = 680;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const motion = animate && !zoomFrom && !reducedMotion;
+  let transitioning = false;
   const previous = new Map();
   if (motion) {
     for (const button of nodeLayer.querySelectorAll('.researcher-network-node')) {
@@ -647,6 +648,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
       magnified = nearby;
     }
     function updateHover(event) {
+      if (transitioning) return;
       const label = event.target.closest('.researcher-field-label');
       const researcher = event.target.closest('.researcher-network-node');
       const group = label ? groupByName.get(label.dataset.group)
@@ -698,21 +700,22 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   if (motion) {
     const options = {duration,easing:'cubic-bezier(.22,.72,.25,1)'};
     const targets = nodes.map(node => node.button.getBoundingClientRect());
+    const animations = [];
     nodes.forEach((node,index) => {
       const old = previous.get(node.id);
       const next = targets[index];
       if (!old || !next.width) return;
       const dx = old.x+old.width/2-next.x-next.width/2;
       const dy = old.y+old.height/2-next.y-next.height/2;
-      node.button.animate([
+      animations.push(node.button.animate([
         {transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${old.width/next.width})`},
         {transform:'translate(-50%,-50%)'}
-      ],options);
+      ],options));
     });
-    for (const layer of [canvas,fieldLabels]) {
-      layer.getAnimations().forEach(animation => animation.cancel());
-      layer.animate([{opacity:0},{opacity:1}],options);
-    }
+    transitioning = animations.length > 0;
+    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      transitioning = false;
+    });
   }
   const groupById = new Map(nodes.map(node => [String(node.id),node.group]));
   const groupNumbers = new Map(hierarchy.children.map((group,index) => [group.data.name,index+1]));
@@ -737,10 +740,13 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     return item;
   }));
 
+  let labelWidth, labelHeight;
   function placeLabels() {
     const plotWidth = plot.clientWidth;
     const plotHeight = plot.clientHeight;
-    if (!plotWidth || !plotHeight) return;
+    if (!plotWidth || !plotHeight || (plotWidth === labelWidth && plotHeight === labelHeight)) return;
+    labelWidth = plotWidth;
+    labelHeight = plotHeight;
     const rectangles = [];
     labelConnectors = [];
     const bounds = nodes.map(node => ({
@@ -830,24 +836,10 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     }
     paint();
   }
-  let pendingLabels;
-  if (motion) {
-    fieldLabels.style.visibility = 'hidden';
-    pendingLabels = setTimeout(() => {
-      pendingLabels = undefined;
-      placeLabels();
-      fieldLabels.style.visibility = '';
-    },duration);
-  } else {
-    fieldLabels.style.visibility = '';
-    placeLabels();
-  }
-  const resizeObserver = new ResizeObserver(() => {
-    if (!pendingLabels) placeLabels();
-  });
+  placeLabels();
+  const resizeObserver = new ResizeObserver(placeLabels);
   resizeObserver.observe(plot);
   signal.addEventListener('abort',() => {
-    clearTimeout(pendingLabels);
     resizeObserver.disconnect();
   },{once:true});
 }
