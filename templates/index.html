@@ -3,7 +3,11 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='pfinder-icon.svg') }}"><link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}"><link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}"><link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}"><title>PFinder · Research discovery</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script defer src="{{ url_for('static', filename='filters.js') }}"></script>{% if researcher_preview %}<script defer src="{{ url_for('static', filename='vendor/d3-7.9.0.min.js') }}"></script>{% endif %}<script defer src="{{ url_for('static', filename='app.js') }}"></script></head>
 <body><div class="shell"><header><a class="brand" href="./" aria-label="PFinder home"><span class="brand-symbol">P</span> PFinder</a><nav aria-label="Main navigation"><a href="#research">Search</a><a href="#university-dashboard">Universities</a><a href="#about">How it works</a><a href="#faq">FAQ</a></nav><p class="header-help">Need help or have feedback?<br>Contact <a href="mailto:angeloyeo@gmail.com">Angelo Yeo</a> or <a href="https://github.com/angeloyeo/PFinder/issues/new" target="_blank" rel="noopener noreferrer">open an issue</a>.</p></header>
-<main><section class="intro" aria-label="Research discovery"><div class="intro-copy"><h1>Find papers that<br>mention MATLAB<br>or Simulink.</h1><p><strong>Prospect professors with papers.</strong><br>Follow the papers to the researchers and universities behind the work.</p></div></section>
+<main><section class="intro" aria-label="Research discovery">
+  <div class="intro-copy"><h1>Find papers that<br>mention MATLAB<br>or Simulink.</h1><p><strong>Prospect professors with papers.</strong><br>Follow the papers to the researchers and universities behind the work.</p></div>
+  <img class="intro-illustration" src="{{ url_for('static', filename='paper-detective.png') }}"
+    width="1536" height="1024" alt="A young detective sorts through papers at a desk and finds MATLAB highlighted on a page.">
+</section>
 <section class="search-status" aria-label="Archived publication dates and last refresh"><div class="last-search"><p id="archive-date-coverage">Loading publication dates…</p><p id="last-refreshed">Loading last refresh time…</p></div></section>
 <section class="dashboard" id="university-dashboard" aria-labelledby="dashboard-title">
   <div class="dashboard-heading">
@@ -26,9 +30,9 @@
     </div>
     <section class="dashboard-card publication-charts" aria-labelledby="publication-charts-title">
     <h3 class="researcher-section-heading" id="publication-charts-title">
-      <button type="button" class="section-toggle" aria-expanded="true" aria-controls="dashboard-charts">Publication charts</button>
+      <button type="button" class="section-toggle" aria-expanded="false" aria-controls="dashboard-charts">Publication charts</button>
     </h3>
-    <div class="dashboard-grid dashboard-section-body" id="dashboard-charts">
+    <div class="dashboard-grid dashboard-section-body" id="dashboard-charts" hidden>
       <section aria-labelledby="dashboard-trend-title">
         <div class="dashboard-card-heading"><h4 id="dashboard-trend-title">Publication trend</h4><button class="text-button" id="dashboard-clear-month" type="button" hidden>Clear selection</button></div>
         <p id="dashboard-date-note"></p>
@@ -52,9 +56,9 @@
     {% if researcher_preview %}
     <section class="dashboard-card dashboard-researchers" aria-labelledby="dashboard-researchers-title">
       <h3 class="researcher-section-heading" id="dashboard-researchers-title">
-        <button type="button" class="section-toggle" id="researcher-section-toggle" aria-expanded="true" aria-controls="researcher-section-body">Researchers</button>
+        <button type="button" class="section-toggle" id="researcher-section-toggle" aria-expanded="false" aria-controls="researcher-section-body">Researchers</button>
       </h3>
-      <div class="dashboard-section-body" id="researcher-section-body">
+      <div class="dashboard-section-body" id="researcher-section-body" hidden>
       <p id="dashboard-researchers-status" role="status"></p>
       <div id="researcher-network" hidden>
         <div class="dashboard-metrics researcher-grouping" id="researcher-grouping" role="group" aria-label="Group researchers by">
@@ -121,7 +125,7 @@
 </section>
 <section class="workspace" id="research" aria-label="Paper search"><div class="view-bar"><h2 class="papers-heading">Archived papers</h2><div class="view-actions"><button class="button" id="export"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="3" width="13" height="18" rx="2" fill="#21a366"/><path d="M12 8h6M12 12h6M12 16h6" stroke="#fff" stroke-width="1.2" opacity=".8"/><rect x="2" y="6" width="12" height="12" rx="1.5" fill="#107c41"/><path d="m6 9 4 6m0-6-4 6" stroke="#fff" stroke-width="1.8"/></svg>Export to CSV</button><button class="button rss-button" id="rss-updates" type="button" disabled title="Subscribe to papers matching your current filters">{{ rss_button_content() }}</button></div></div>
 <div class="filters">
-  <div class="search-controls"><label class="wide">Search<input id="query" type="search" placeholder="Title, author, institution, or usage context" maxlength="250"></label><label>Sort by<select id="sort"><option value="date_desc">Newest publication</option><option value="date_asc">Oldest publication</option><option value="seen_desc">Recently added to PFinder</option><option value="title">Title A–Z</option></select></label></div>
+  <div class="search-controls"><label class="wide">Search within results<input id="query" type="search" placeholder="Title, author, institution, or usage context" maxlength="250"></label><label>Sort by<select id="sort"><option value="date_desc">Newest publication</option><option value="date_asc">Oldest publication</option><option value="seen_desc">Recently added to PFinder</option><option value="title">Title A–Z</option></select></label></div>
   <div class="search-actions" id="semantic-controls" hidden>
     <label><input id="semantic-mode" type="checkbox"> Natural language search</label>
     <button class="button" id="semantic-submit" type="button" hidden>Search by meaning</button>

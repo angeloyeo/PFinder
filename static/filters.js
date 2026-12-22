@@ -20,6 +20,27 @@ function publicationWindow(f, today=new Date()) {
   }
   return {from,to};
 }
+function semanticConstraints(filters, countries) {
+  const query = filters.query.normalize('NFKC');
+  const namedCountries = countries.filter(({code,name})=>{
+    if (code === 'KR' && /\b(?:Republic of Korea|Korean)\b|대한민국|한국/i.test(query)) return true;
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return new RegExp(`\\b${escaped}\\b`,'i').test(query);
+  }).map(({code})=>code);
+  const products = ['MATLAB','Simulink'].filter(product=>new RegExp(`\\b${product}\\b`,'i').test(query));
+  const product = products.length === 1 ? products[0] : '';
+  const conflicts = [];
+  if (namedCountries.length && filters.countries.length &&
+      !namedCountries.some(code=>filters.countries.includes(code))) conflicts.push('Country');
+  if (product && filters.product && product !== filters.product) conflicts.push('Product');
+  return {...filters,
+    countries:filters.countries.length
+      ? filters.countries.filter(code=>!namedCountries.length || namedCountries.includes(code))
+      : namedCountries,
+    product:filters.product || product,
+    conflicts,
+  };
+}
 function matching(rows, f, today=new Date()) {
   const selected=new Set(f.countries || []);
   const tokens=(f.query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -68,5 +89,5 @@ function* csvLines(rows, includeHeader = true) {
 
 }
 
- globalThis.PFinderFilters = {matching, recentPublicationWindow, publicationWindow, csvLines};
+ globalThis.PFinderFilters = {matching, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines};
 })();

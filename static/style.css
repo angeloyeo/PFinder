@@ -21,9 +21,10 @@ header nav a { color:#333; font-size:14px; }
 .button:hover { background:#f4f4f5; text-decoration:none; }
 .button.primary { border-color:#111; background:#111; color:white; }
 .button.primary:hover { background:#333; }
-.intro { padding:34px 0 38px; }
+.intro { padding:34px 0 38px; display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); align-items:center; gap:clamp(24px,5vw,72px); }
 .intro h1 { font-size:53px; line-height:1.08; font-weight:750; letter-spacing:-2.4px; margin:0 0 24px; }
 .intro-copy>p { font-size:16px; color:var(--muted); line-height:1.8; margin:0; max-width:620px; }
+.intro-illustration { display:block; justify-self:center; width:min(100%,410px); height:auto; transform:scale(1.12); transform-origin:right center; }
 h2 { font-size:31px; line-height:1.25; letter-spacing:-1px; margin:0; }
 .search-status { display:flex; align-items:center; gap:35px; margin:0; padding:18px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 .last-search { flex:1; }
@@ -48,6 +49,9 @@ h2 { font-size:31px; line-height:1.25; letter-spacing:-1px; margin:0; }
 .advanced-filter-body { clear:both; }
 .search-scope { display:flex; flex-wrap:wrap; gap:7px; padding:12px 22px 0; }
 .search-scope span { border:1px solid #ddd; background:#f6f6f7; color:#444; border-radius:4px; font-size:12px; padding:4px 9px; }
+.inferred-filters { display:flex; flex-wrap:wrap; align-items:center; gap:7px; flex-basis:100%; color:#244d64; }
+.inferred-filters strong { font-size:13px; margin-right:3px; }
+.inferred-filters span { border-color:#bed6e1; background:#eef6f9; color:inherit; }
 @media (max-width:520px) { .search-controls { grid-template-columns:1fr; gap:10px; } }
 label { display:block; font-size:13px; color:#444; font-weight:500; }
 input:not([type=checkbox]),select { width:100%; min-height:43px; background:white; border:1px solid #d3d3d7; border-radius:4px; padding:10px; color:#222; font-size:14px; }
@@ -159,6 +163,8 @@ dialog::backdrop { background:#0006; }
   footer { flex-wrap:wrap; }
 }
 @media (max-width:760px) {
+  .intro { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .intro-illustration { width:min(100%,340px); transform:none; }
   .shell { padding:0 18px; }
   header { height:75px; gap:20px; }
   header nav { gap:14px; margin-left:auto; }

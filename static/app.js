@@ -14,7 +14,7 @@ async function archive() {
   });
   return archivePromise;
 }
-const {matching, recentPublicationWindow, publicationWindow, csvLines} = globalThis.PFinderFilters;
+const {matching, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
 let semanticQuery = '', semanticRequest;
 const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
 const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
@@ -65,7 +65,7 @@ async function searchMetadata() {
 
 async function exportPapers(filters) {
   if (semanticQuery) {
-    return new Blob([...csvLines(await semanticPapers(filters))], {type:'text/csv;charset=utf-8'});
+    return new Blob([...csvLines(await semanticPapers(semanticConstraints(filters,meta.countries)))], {type:'text/csv;charset=utf-8'});
   }
   if (filters.researcherGroup) {
     return new Blob([...csvLines(await matchingResearcherPapers(filters))], {type:'text/csv;charset=utf-8'});
@@ -80,6 +80,9 @@ async function exportPapers(filters) {
 }
 
 async function semanticPapers(filters) {
+  if (filters.conflicts?.length) {
+    throw new Error(`Your search conflicts with the selected ${filters.conflicts.join(' and ')} filter. Change the filter in Prospect your account or edit your search.`);
+  }
   const {papers} = await archive();
   const selection = {...filters, query:''};
   const rows = filters.researcherGroup
@@ -163,7 +166,11 @@ function card(row, index) {
   const correspondence=contactBlock(row);
   return `<article class="paper"><div class="paper-top"><div><h2 class="paper-title">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">${esc(row.title)}</a>`:esc(row.title)}</h2><div class="paper-meta">${esc(formatDate(row.publication_date))} · ${esc(row.journal)}</div></div><span class="paper-number">${String(index).padStart(2,'0')}</span></div><div class="paper-chips">${(row.products || []).map(p=>`<span class="chip product">${esc(p)}</span>`).join('')}${(row.fields || []).map(p=>`<span class="chip">${esc(p)}</span>`).join('')}${(row.countries || []).map(p=>`<span class="chip">${esc(countryName(p))}</span>`).join('')}</div><div class="universities">${esc((row.universities || []).join(' · '))}</div><p class="authors">${esc((row.authors || []).join(', '))}</p>${correspondence}<blockquote class="quote"><span class="quote-label">MATLAB OR SIMULINK MENTION</span>${esc(row.quotes)}</blockquote><div class="paper-links">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">Read paper ↗</a>`:''}${evidence.length?`<a href="${esc(evidence[0])}" target="_blank" rel="noopener noreferrer">View source excerpt ↗</a>`:''}</div><details><summary>Affiliations & source details</summary><p>${esc(row.affiliations)}<br><br>Source accessed: ${esc(row.checked_date)} · ${esc(row.source)}<br>First-author university countries: ${esc((row.first_author_countries || []).map(countryName).join(', ') || 'Not established')}<br>Corresponding-author university countries: ${esc((row.corresponding_author_countries || []).map(countryName).join(', ') || 'Not established')}</p></details></article>`;
 }
-function showAppliedFilters(f) {
+function showAppliedFilters(f, selection) {
+  const inferred = [
+    ...(!f.countries.length ? selection.countries.map(code=>`Country · ${countryName(code)}`) : []),
+    !f.product && selection.product ? `Product · ${selection.product}` : '',
+  ].filter(Boolean);
   const labels = [
     ...f.countries.map(countryName), f.account, f.topic, f.product, f.researcherGroup?.label,
     f.from && f.to ? `Published ${formatDate(f.from)} to ${formatDate(f.to)}`
@@ -173,12 +180,21 @@ function showAppliedFilters(f) {
     f.corresponding ? 'Corresponding author' : '',
   ].filter(Boolean);
   const applied = $('applied-filters');
-  applied.replaceChildren(...labels.map(label => {
+  const chip = label => {
     const chip = document.createElement('span');
     chip.textContent = label;
     return chip;
-  }));
-  applied.hidden = !labels.length;
+  };
+  applied.replaceChildren(...labels.map(chip));
+  if (inferred.length) {
+    const group = document.createElement('div');
+    group.className = 'inferred-filters';
+    const heading = document.createElement('strong');
+    heading.textContent = 'Filters from your search';
+    group.append(heading, ...inferred.map(chip));
+    applied.append(group);
+  }
+  applied.hidden = !labels.length && !inferred.length;
 }
 
 async function search() {
@@ -188,9 +204,10 @@ async function search() {
   try {
     const f=filters();
     if(f.from && f.to && f.from>f.to) throw new Error('Publication date from must be on or before publication date to.');
-    showAppliedFilters(f);
-    const result=await searchPapers(f,page);
+    const selection=semanticQuery ? semanticConstraints(f,meta.countries) : f;
+    const result=await searchPapers(selection,page);
     if(version!==searchVersion) return;
+    showAppliedFilters(f,selection);
     total=result.total; pageSize=result.page_size;
     updateRss(f);
     $('papers').innerHTML=result.papers.map((row,i)=>card(row,(page-1)*pageSize+i+1)).join('');
@@ -210,6 +227,7 @@ async function search() {
     $('rss-updates').disabled=true;
     $('search-error').textContent=error.message;
     $('search-error').hidden=false;
+    $('applied-filters').hidden=true;
     $('result-count').textContent='Search could not be completed';
     $('papers').innerHTML=''; $('empty').hidden=true;
   }
@@ -251,7 +269,8 @@ function restore(f) {
     rolling_days:[30,90,365,730].includes(f.rolling_days) ? f.rolling_days : 0,
   };
   $('query').value = text('query');
-  $('semantic-mode').checked = Boolean(meta.semantic_url && f.semantic === true);
+  $('semantic-mode').checked = Boolean(meta.semantic_url &&
+    (f.semantic === true || (f.semantic === undefined && !text('query'))));
   semanticQuery = $('semantic-mode').checked ? $('query').value.trim() : '';
   updateSearchMode();
   $('sort').value = text('sort') || 'date_desc';
@@ -263,7 +282,7 @@ function updateSearchMode() {
   const semantic = $('semantic-mode').checked;
   $('semantic-submit').hidden = !semantic;
   $('sort').disabled = semantic;
-  $('query').placeholder = semantic ? 'Describe the research you want to find'
+  $('query').placeholder = semantic ? 'Studies that simulate battery cooling in electric vehicles'
     : 'Title, author, institution, or usage context';
 }
 
@@ -2154,6 +2173,27 @@ function initUniversityDashboard() {
     return {account:university.value,countries:listedCountries.has(code) ? [code] : []};
   }
 
+  async function dashboardFromArchive(selection) {
+    const rows = matching((await archive()).papers, selection);
+    const published = new Map(), fields = new Map();
+    function tally(bucket,key,labels,row) {
+      if (!bucket.has(key)) bucket.set(key,{...labels,papers:0,matlab:0,simulink:0});
+      const counts = bucket.get(key);
+      counts.papers++;
+      counts.matlab += Number(row.products.includes('MATLAB'));
+      counts.simulink += Number(row.products.includes('Simulink'));
+    }
+    for (const row of rows) {
+      const month = row.publication_date.slice(0,7);
+      tally(published,month,{month},row);
+      for (const field of new Set(row.fields)) {
+        tally(fields,JSON.stringify([month,field]),{month,field},row);
+      }
+    }
+    return {published:[...published.values()].sort((a,b)=>a.month.localeCompare(b.month)),
+      field_months:{published:[...fields.values()]}};
+  }
+
   function applyDashboardFilters(sync, refreshResearchers) {
     const {account, countries:selection} = scope();
     let from = '', to = '';
@@ -2270,6 +2310,14 @@ function initUniversityDashboard() {
     const version = ++requestVersion;
     const selection = scope();
     const ready = country.value !== 'other' || Boolean(selection.account);
+    if (sync && (paperScope.account !== selection.account ||
+        paperScope.countries.join(',') !== selection.countries.join(','))) {
+      paperScope = {...paperScope,...selection,topic:''};
+      researcherPaperScope = undefined;
+      view = 'all';
+      setDiscoveryWindow();
+      changed();
+    }
     results.hidden = retry.hidden = period.disabled = true;
     status.hidden = false;
     status.textContent = ready ? 'Loading research activity…' : 'Choose a university to see its research activity.';
@@ -2284,8 +2332,12 @@ function initUniversityDashboard() {
         }
         data = archiveDistribution;
       } else {
-        const response = await searchResponse('/api/university', {...selection,sort:'date_desc'});
-        data = await response.json();
+        try {
+          const response = await searchResponse('/api/university', {...selection,sort:'date_desc'});
+          data = await response.json();
+        } catch {
+          data = await dashboardFromArchive(selection);
+        }
         if (data.published.some(row => !Number.isInteger(row.matlab) || !Number.isInteger(row.simulink))) {
           const monthly = new Map(data.published.map(row => [row.month,{...row,matlab:0,simulink:0}]));
           for (const row of (await archive()).papers) {
@@ -2387,18 +2439,17 @@ async function init() {
   const resetDashboard = initUniversityDashboard();
   for(const id of ['sort','first','corresponding']) $(id).addEventListener('change',changed);
   $('query').addEventListener('input',()=>{if (!$('semantic-mode').checked) changed();});
-  function submitSemanticSearch() {
-    semanticQuery = $('query').value.trim();
+  function submitSearch() {
+    semanticQuery = $('semantic-mode').checked ? $('query').value.trim() : '';
     changed();
   }
   $('semantic-mode').addEventListener('change',()=>{
     updateSearchMode();
-    if ($('semantic-mode').checked) submitSemanticSearch();
-    else { semanticQuery = ''; changed(); }
+    submitSearch();
   });
-  $('semantic-submit').addEventListener('click',submitSemanticSearch);
+  $('semantic-submit').addEventListener('click',submitSearch);
   $('query').addEventListener('keydown',event=>{
-    if (event.key === 'Enter' && !event.isComposing && $('semantic-mode').checked) submitSemanticSearch();
+    if (event.key === 'Enter' && !event.isComposing && $('semantic-mode').checked) submitSearch();
   });
   $('reset').addEventListener('click',()=>{restore({}); resetDashboard(); changed();});
   $('clear-discovery-filter').addEventListener('click',()=>{setDiscoveryWindow(); changed();});
