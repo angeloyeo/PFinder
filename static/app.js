@@ -199,6 +199,7 @@ function showAppliedFilters(f, selection) {
 
 async function search() {
   const version=++searchVersion;
+  updatePagination(false);
   $('search-error').hidden=true;
   $('result-count').textContent='Finding papers…';
   try {
@@ -217,9 +218,7 @@ async function search() {
       : `${total.toLocaleString()} ${total===1?'paper':'papers'} in this view`;
     $('view-description').hidden = view !== 'recent';
     $('view-description').textContent = view === 'recent' ? 'Published '+formatDate(recentPublicationWindow().from)+' to '+formatDate(recentPublicationWindow().to) : '';
-    $('page-info').textContent=`Page ${page} of ${Math.max(1,Math.ceil(total/pageSize))}`;
-    $('previous').disabled=page<=1;
-    $('next').disabled=page*pageSize>=total;
+    updatePagination(true);
     const {researcherGroup, ...savedFilters} = f;
     try {sessionStorage.setItem('pfinder-filters',JSON.stringify({...savedFilters, semantic:$('semantic-mode').checked}));} catch {}
   } catch(error) {
@@ -230,6 +229,14 @@ async function search() {
     $('applied-filters').hidden=true;
     $('result-count').textContent='Search could not be completed';
     $('papers').innerHTML=''; $('empty').hidden=true;
+  }
+}
+
+function updatePagination(ready) {
+  for (const suffix of ['', '-top']) {
+    $(`page-info${suffix}`).textContent = ready ? `Page ${page} of ${Math.max(1,Math.ceil(total/pageSize))}` : '';
+    $(`previous${suffix}`).disabled = !ready || page <= 1;
+    $(`next${suffix}`).disabled = !ready || page * pageSize >= total;
   }
 }
 function updateRss(f) {
@@ -2453,8 +2460,10 @@ async function init() {
   });
   $('reset').addEventListener('click',()=>{restore({}); resetDashboard(); changed();});
   $('clear-discovery-filter').addEventListener('click',()=>{setDiscoveryWindow(); changed();});
-  $('previous').addEventListener('click',()=>{page--; search();});
-  $('next').addEventListener('click',()=>{page++; search();});
+  for (const suffix of ['', '-top']) {
+    $(`previous${suffix}`).addEventListener('click',()=>{page--; search();});
+    $(`next${suffix}`).addEventListener('click',()=>{page++; search();});
+  }
   $('export').addEventListener('click',async()=>{
     $('export').disabled=true;
     try {

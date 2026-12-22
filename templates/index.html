@@ -139,7 +139,21 @@
     </div>
   </details>
 </div>
-<div id="applied-filters" class="search-scope selected-chips" role="group" aria-label="Applied filters" hidden></div><div id="discovery-filter" class="discovery-filter" hidden><span id="discovery-filter-label"></span> <button type="button" class="text-button" id="clear-discovery-filter">Clear</button></div><div class="results-bar"><div><strong id="result-count" aria-live="polite">Loading papers…</strong><span id="view-description" hidden></span></div></div><div id="search-error" role="alert" hidden></div><div id="papers"></div><div id="empty" class="empty" hidden><span>⌕</span><h2>No papers match this view</h2><p>Try a different search term or reset the filters.</p></div><div class="pagination"><button class="button" id="previous">← Previous</button><span id="page-info"></span><button class="button" id="next">Next →</button></div></section>
+<div id="applied-filters" class="search-scope selected-chips" role="group" aria-label="Applied filters" hidden></div><div id="discovery-filter" class="discovery-filter" hidden><span id="discovery-filter-label"></span> <button type="button" class="text-button" id="clear-discovery-filter">Clear</button></div>
+<div class="results-bar">
+  <div><strong id="result-count" aria-live="polite">Loading papers…</strong><span id="view-description" hidden></span></div>
+  <div class="pagination pagination-top" role="group" aria-label="Pagination above results">
+    <button class="button" id="previous-top" type="button" disabled>← Previous</button>
+    <span id="page-info-top"></span>
+    <button class="button" id="next-top" type="button" disabled>Next →</button>
+  </div>
+</div>
+<div id="search-error" role="alert" hidden></div><div id="papers"></div><div id="empty" class="empty" hidden><span>⌕</span><h2>No papers match this view</h2><p>Try a different search term or reset the filters.</p></div>
+<div class="pagination" role="group" aria-label="Pagination below results">
+  <button class="button" id="previous" type="button" disabled>← Previous</button>
+  <span id="page-info"></span>
+  <button class="button" id="next" type="button" disabled>Next →</button>
+</div></section>
 <section class="guide" id="about">
   <div class="guide-heading"><h2>How PFinder works</h2></div>
   <div class="source-note">
