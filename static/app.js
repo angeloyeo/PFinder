@@ -91,7 +91,8 @@ async function semanticPapers(filters) {
     ? [...new Set(rows.map(row=>[...row.countries].sort().join(',')))].sort()
     : [];
   const body = JSON.stringify({query:filters.query, product:filters.product,
-    ...publicationWindow(filters), countrySets:JSON.stringify(countrySets).length <= 1000 ? countrySets : []});
+    ...publicationWindow(filters), countrySets:countrySets.length <= 512 && JSON.stringify(countrySets).length <= 9000
+      ? countrySets : []});
   if (semanticRequest?.body !== body) {
     const promise = fetch(new URL('/search',meta.semantic_url), {
       method:'POST', headers:{'Content-Type':'application/json'}, body,

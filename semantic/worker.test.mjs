@@ -37,5 +37,21 @@ test('rate limited, cross-origin and oversized requests do not embed text', asyn
   const allowed = {SEARCH_LIMIT:{limit:async()=>({success:true})}};
   assert.equal((await worker.fetch(request({query:'matlab'}),restricted)).status,429);
   assert.equal((await worker.fetch(request({query:'matlab'},'https://other.example'),allowed)).status,403);
-  assert.equal((await worker.fetch(request({query:'x'.repeat(3000)}),allowed)).status,413);
+  assert.equal((await worker.fetch(request({query:'x'.repeat(13000)}),allowed)).status,413);
+});
+
+test('country combinations are split and ranked across Vectorize queries', async () => {
+  const countrySets = Array.from({length:33}, (_, index)=>`KR,${index < 26 ? 'A' : 'B'}${String.fromCharCode(65 + index % 26)}`);
+  const requested = [];
+  const response = await worker.fetch(request({query:'control', countrySets}), {
+    SEARCH_LIMIT:{limit:async()=>({success:true})},
+    AI:{run:async()=>({data:[Array(1024).fill(0.1)]})},
+    PAPERS:{query:async (_,options)=>{
+      const group = options.filter.countries.$in;
+      requested.push(group);
+      return {matches:[{score:1/group.length, metadata:{doi:`doi-${group.length}`}}]};
+    }},
+  });
+  assert.deepEqual(requested.flat(),countrySets);
+  assert.deepEqual(await response.json(),{matches:['doi-1','doi-32']});
 });

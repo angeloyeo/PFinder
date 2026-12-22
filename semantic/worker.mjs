@@ -34,7 +34,7 @@ export default {
         const {done, value} = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > 2048) {
+        if (size > 12000) {
           await reader.cancel();
           return json({error:'Search request is too large.'}, 413);
         }
@@ -55,16 +55,22 @@ export default {
         if (from) filter.published.$gte = from;
         if (to) filter.published.$lte = to;
       }
-      const countries = Array.isArray(body.countrySets)
+      const countries = Array.isArray(body.countrySets) && body.countrySets.length <= 512
         ? body.countrySets.filter(value => typeof value === 'string' && /^[A-Z]{2}(,[A-Z]{2}){0,13}$/.test(value))
         : [];
-      if (countries.length && JSON.stringify(countries).length <= 1400) filter.countries = {$in:countries};
       const embedding = (await env.AI.run(MODEL, {text:[query]})).data?.[0];
       if (embedding?.length !== DIMENSIONS) throw new Error('Unexpected embedding dimensions.');
       const options = {topK:50, returnMetadata:'all'};
-      if (Object.keys(filter).length) options.filter = filter;
-      const {matches} = await env.PAPERS.query(embedding, options);
-      return json({matches:matches.map(({metadata}) => metadata?.doi).filter(Boolean)});
+      const groups = [];
+      for (let offset = 0; offset < countries.length; offset += 32) {
+        groups.push({...filter, countries:{$in:countries.slice(offset, offset + 32)}});
+      }
+      if (!groups.length) groups.push(filter);
+      const results = await Promise.all(groups.map(group=>env.PAPERS.query(embedding,
+        Object.keys(group).length ? {...options,filter:group} : options)));
+      const matches = results.flatMap(result=>result.matches).sort((a,b)=>b.score-a.score);
+      const dois = new Set(matches.map(({metadata})=>metadata?.doi).filter(Boolean));
+      return json({matches:[...dois].slice(0,options.topK)});
     } catch {
       return json({error:'Natural language search is temporarily unavailable.'}, 503);
     }
