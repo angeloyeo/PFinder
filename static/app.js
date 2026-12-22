@@ -98,16 +98,16 @@ function summary(f) {
   if(f.rolling_days) values.push(`Rolling publication window: last ${f.rolling_days} days`);
   if(f.first) values.push('First author in selected countries');
   if(f.corresponding) values.push('Corresponding author in selected countries');
-  values.push(f.view==='recent' ? 'Published in the last 3 months' : 'All verified papers');
+  values.push(f.view==='recent' ? 'Published in the last 3 months' : 'All archived papers');
   return values.join(' · ');
 }
 function contactBlock(row) {
   const contacts=row.corresponding_authors || [];
   const names=[...new Set([...(row.corresponding_names || []),...contacts.map(c=>c.name).filter(Boolean)])];
-  if(!names.length) return '<div class="correspondence"><h3>Corresponding author</h3><div class="contact"><span class="unavailable">Name and email have not been verified in accessible sources.</span></div></div>';
+  if(!names.length) return '<div class="correspondence"><h3>Corresponding author</h3><div class="contact"><span class="unavailable">No corresponding-author contact details available in the archived sources.</span></div></div>';
   const lines=names.map(name=>{
     const owned=contacts.filter(c=>c.name===name && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email));
-    if(!owned.length) return `<div class="contact"><strong>${esc(name)}</strong><span class="unavailable">Email not verified in accessible sources</span></div>`;
+    if(!owned.length) return `<div class="contact"><strong>${esc(name)}</strong><span class="unavailable">No email available in the archived sources</span></div>`;
     return owned.map(c=>{const source=safeUrl(c.source_url); return `<div class="contact"><strong>${esc(name)}</strong><a href="mailto:${encodeURIComponent(c.email)}">${esc(c.email)}</a>${source?`<a class="contact-source" href="${esc(source)}" target="_blank" rel="noopener noreferrer">Email source ↗</a>`:''}</div>`;}).join('');
   }).join('');
   return `<div class="correspondence"><h3>Corresponding ${names.length>1?'authors':'author'}</h3>${lines}</div>`;
@@ -116,7 +116,7 @@ function card(row, index) {
   const doi=safeUrl(row.doi);
   const evidence=(row.evidence_urls || []).map(safeUrl).filter(Boolean);
   const correspondence=contactBlock(row);
-  return `<article class="paper"><div class="paper-top"><div><h2 class="paper-title">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">${esc(row.title)}</a>`:esc(row.title)}</h2><div class="paper-meta">${esc(formatDate(row.publication_date))} · ${esc(row.journal)}</div></div><span class="paper-number">${String(index).padStart(2,'0')}</span></div><div class="paper-chips">${(row.products || []).map(p=>`<span class="chip product">${esc(p)}</span>`).join('')}${(row.fields || []).map(p=>`<span class="chip">${esc(p)}</span>`).join('')}${(row.countries || []).map(p=>`<span class="chip">${esc(countryName(p))}</span>`).join('')}</div><div class="universities">${esc((row.universities || []).join(' · '))}</div><p class="authors">${esc((row.authors || []).join(', '))}</p>${correspondence}<blockquote class="quote"><span class="quote-label">VERIFIED USAGE CONTEXT</span>${esc(row.quotes)}</blockquote><div class="paper-links">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">Read paper ↗</a>`:''}${evidence.length?`<a href="${esc(evidence[0])}" target="_blank" rel="noopener noreferrer">View evidence ↗</a>`:''}<span class="verified">✓ Full-text usage verified</span></div><details><summary>Affiliations & verification details</summary><p>${esc(row.affiliations)}<br><br>Checked: ${esc(row.checked_date)} · ${esc(row.source)}<br>First-author university countries: ${esc((row.first_author_countries || []).map(countryName).join(', ') || 'Not established')}<br>Corresponding-author university countries: ${esc((row.corresponding_author_countries || []).map(countryName).join(', ') || 'Not established')}</p></details></article>`;
+  return `<article class="paper"><div class="paper-top"><div><h2 class="paper-title">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">${esc(row.title)}</a>`:esc(row.title)}</h2><div class="paper-meta">${esc(formatDate(row.publication_date))} · ${esc(row.journal)}</div></div><span class="paper-number">${String(index).padStart(2,'0')}</span></div><div class="paper-chips">${(row.products || []).map(p=>`<span class="chip product">${esc(p)}</span>`).join('')}${(row.fields || []).map(p=>`<span class="chip">${esc(p)}</span>`).join('')}${(row.countries || []).map(p=>`<span class="chip">${esc(countryName(p))}</span>`).join('')}</div><div class="universities">${esc((row.universities || []).join(' · '))}</div><p class="authors">${esc((row.authors || []).join(', '))}</p>${correspondence}<blockquote class="quote"><span class="quote-label">MATLAB OR SIMULINK MENTION</span>${esc(row.quotes)}</blockquote><div class="paper-links">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">Read paper ↗</a>`:''}${evidence.length?`<a href="${esc(evidence[0])}" target="_blank" rel="noopener noreferrer">View source excerpt ↗</a>`:''}</div><details><summary>Affiliations & source details</summary><p>${esc(row.affiliations)}<br><br>Source accessed: ${esc(row.checked_date)} · ${esc(row.source)}<br>First-author university countries: ${esc((row.first_author_countries || []).map(countryName).join(', ') || 'Not established')}<br>Corresponding-author university countries: ${esc((row.corresponding_author_countries || []).map(countryName).join(', ') || 'Not established')}</p></details></article>`;
 }
 function showAppliedFilters(f) {
   const labels = [
@@ -1819,7 +1819,7 @@ function initRecentResearchers(onGroupChange) {
     const scoped = groupMembers(groupFilter.value);
     browse.hidden = !scoped.length;
     status.textContent = scoped.length
-      ? `${scoped.length.toLocaleString()} ${scoped.length === 1 ? 'researcher' : 'researchers'} · ${researcherDateRange} · Verified papers with OpenAlex author IDs`
+      ? `${scoped.length.toLocaleString()} ${scoped.length === 1 ? 'researcher' : 'researchers'} · ${researcherDateRange} · Archived papers with OpenAlex author IDs`
       : `No linked OpenAlex authorship records for this selection · ${researcherDateRange}`;
     const results = query ? scoped.filter(({name,institutions}) =>
       [name,...institutions].some(value => normalize(value).includes(query))) : scoped;
@@ -2215,7 +2215,7 @@ async function init() {
   meta=await searchMetadata();
   const completed=new Date(meta.collection?.completed_at || '');
   $('last-refreshed').textContent=Number.isNaN(completed.getTime())?'Last refreshed: not available.':'Last refreshed: '+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(completed)+' KST';
-  $('archive-date-coverage').textContent=meta.archive_publication_start?'Verified papers published: '+formatDate(meta.archive_publication_start)+' to '+formatDate(meta.archive_publication_end):'No verified publication dates available.';
+  $('archive-date-coverage').textContent=meta.archive_publication_start?'Archived papers published: '+formatDate(meta.archive_publication_start)+' to '+formatDate(meta.archive_publication_end):'No publication dates available in the archive.';
   restore(restored);
   const resetDashboard = initUniversityDashboard();
   for(const id of ['query','sort','first','corresponding']) $(id).addEventListener(id==='query'?'input':'change',changed);

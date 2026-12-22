@@ -2,11 +2,11 @@
 
 **Prospect professors with papers.**
 
-PFinder helps you discover research papers, learn about the people behind them, and identify potential collaborators. Start with papers that explicitly mention MATLAB or Simulink and provide publicly verifiable evidence of use.
+PFinder helps you discover research papers, learn about the people behind them, and identify potential collaborators. Start with papers that explicitly mention MATLAB or Simulink in publicly accessible article text.
 
 - **Papers** · Read the usage quotation and follow the link to the original paper.
 - **Professors and researchers** · Explore authors and university affiliations through their published work. Check university profiles to confirm current faculty roles.
-- **Prospects** · Find researchers with shared interests, check for publicly verified corresponding-author emails, and export matching papers for follow-up.
+- **Prospects** · Find researchers with shared interests, find corresponding-author emails listed in public sources, and export matching papers for follow-up.
 
 This repository contains the website, paper collection tools, and published dataset.
 
@@ -19,7 +19,7 @@ This repository contains the website, paper collection tools, and published data
 - Explore papers from Australia, China, France, Germany, India, Italy, Japan, New Zealand, Singapore, South Korea, Spain, Thailand, the United Kingdom, and the United States.
 - Select countries to narrow the university list to schools in those countries.
 - Read usage quotations and follow links to the original sources.
-- View corresponding-author contact information when publicly verified.
+- View corresponding-author contact information when listed in public sources.
 - Export matching papers as CSV.
 - Explore university dashboards with monthly publication and discovery counts, product use by research field, and a university RSS subscription.
 
@@ -27,7 +27,7 @@ The archive is updated through recurring literature searches targeting papers pu
 
 ## Sources and limitations
 
-PFinder searches OpenAlex and verifies software usage in accessible public article text, with additional metadata from Europe PMC.
+PFinder archives publicly available paper metadata from sources including OpenAlex and Europe PMC, along with excerpts that mention MATLAB or Simulink. PFinder does not independently verify software use or research findings.
 
 The archive is not a complete list of papers that use MATLAB or Simulink, and its counts do not measure total usage in research. Papers may be missed when authors omit the software name, mentions are not indexed, full text is unavailable, or papers fall outside the collection limits. Coverage varies by country and publication period. Application areas are inferred from titles and abstracts.
 
