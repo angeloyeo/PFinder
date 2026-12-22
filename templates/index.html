@@ -46,7 +46,11 @@
     </div>
     {% if researcher_preview %}
     <section class="dashboard-card dashboard-researchers" aria-labelledby="dashboard-researchers-title">
-      <h3 id="dashboard-researchers-title">Researchers</h3>
+      <div class="researcher-section-heading">
+        <h3 id="dashboard-researchers-title">Researchers</h3>
+        <button type="button" id="researcher-section-toggle" aria-label="Collapse Researchers" aria-expanded="true" aria-controls="researcher-section-body"></button>
+      </div>
+      <div id="researcher-section-body">
       <p id="dashboard-researchers-status" role="status"></p>
       <div id="researcher-network" hidden>
         <div class="dashboard-metrics researcher-grouping" id="researcher-grouping" role="group" aria-label="Group researchers by">
@@ -64,8 +68,16 @@
           <ul id="researcher-field-key-items" aria-label="Research field colors"></ul>
         </div>
         <div class="researcher-chart-stage">
+        <div class="researcher-chart-search">
+          <input id="researcher-chart-query" type="search" aria-label="Find a researcher" placeholder="Find a researcher…" autocomplete="off" aria-controls="researcher-chart-results">
+          <button type="button" class="button" id="researcher-chart-clear" hidden>Clear highlights</button>
+          <div id="researcher-chart-search-status" role="status"></div>
+          <ul id="researcher-chart-results" hidden></ul>
+          <ul id="researcher-chart-marked" aria-label="Highlighted researchers" hidden></ul>
+        </div>
         <div class="researcher-chart-panel">
         <div id="researcher-group-page" role="status" hidden></div>
+        <div id="researcher-chart-title" hidden></div>
         <div class="researcher-chart-frame">
         <button type="button" class="button researcher-page-arrow" id="researcher-group-prev" aria-label="Previous page" aria-controls="researcher-network-plot" hidden>‹</button>
         <div class="researcher-network-plot" id="researcher-network-plot" role="group" aria-label="Researchers grouped by research field">
@@ -98,6 +110,7 @@
         <ul id="dashboard-researchers-list"></ul>
         <button class="button" id="dashboard-researchers-more" type="button" hidden>Show more researchers</button>
       </details>
+      </div>
     </section>
     {% endif %}
   </div>
