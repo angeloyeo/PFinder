@@ -14,7 +14,8 @@ async function archive() {
   });
   return archivePromise;
 }
-const {matching, recentPublicationWindow, csvLines} = globalThis.PFinderFilters;
+const {matching, recentPublicationWindow, publicationWindow, csvLines} = globalThis.PFinderFilters;
+let semanticQuery = '', semanticRequest;
 const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
 const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 
@@ -32,6 +33,11 @@ async function searchResponse(path, filters, page) {
 }
 
 async function searchPapers(filters, requestedPage) {
+  if (semanticQuery) {
+    const rows = await semanticPapers(filters);
+    return {total:rows.length, page:requestedPage, page_size:6,
+      papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
+  }
   if (filters.researcherGroup) {
     const rows = await matchingResearcherPapers(filters);
     return {total:rows.length, page:requestedPage, page_size:6,
@@ -58,6 +64,9 @@ async function searchMetadata() {
 }
 
 async function exportPapers(filters) {
+  if (semanticQuery) {
+    return new Blob([...csvLines(await semanticPapers(filters))], {type:'text/csv;charset=utf-8'});
+  }
   if (filters.researcherGroup) {
     return new Blob([...csvLines(await matchingResearcherPapers(filters))], {type:'text/csv;charset=utf-8'});
   }
@@ -68,6 +77,40 @@ async function exportPapers(filters) {
     const rows = matching((await archive()).papers, filters);
     return new Blob([...csvLines(rows)], {type:'text/csv;charset=utf-8'});
   }
+}
+
+async function semanticPapers(filters) {
+  const {papers} = await archive();
+  const selection = {...filters, query:''};
+  const rows = filters.researcherGroup
+    ? await matchingResearcherPapers(selection)
+    : matching(papers, selection);
+  if (!rows.length) return [];
+  const eligible = new Map(rows.map(row=>[row.doi.toLowerCase(),row]));
+  const countrySets = filters.countries.length
+    ? [...new Set(rows.map(row=>[...row.countries].sort().join(',')))].sort()
+    : [];
+  const body = JSON.stringify({query:filters.query, product:filters.product,
+    ...publicationWindow(filters), countrySets:countrySets.length <= 512 && JSON.stringify(countrySets).length <= 9000
+      ? countrySets : []});
+  if (semanticRequest?.body !== body) {
+    const promise = fetch(new URL('/search',meta.semantic_url), {
+      method:'POST', headers:{'Content-Type':'application/json'}, body,
+      signal:AbortSignal.timeout(15000),
+    }).then(async response=>{
+      const result = await response.json();
+      if (!response.ok || !Array.isArray(result.matches)) {
+        throw new Error(result.error || 'Natural language search is temporarily unavailable.');
+      }
+      return result.matches;
+    }).catch(error=>{
+      if (semanticRequest?.promise === promise) semanticRequest = undefined;
+      throw error;
+    });
+    semanticRequest = {body,promise};
+  }
+  const matches = await semanticRequest.promise;
+  return [...new Set(matches)].filter(doi=>eligible.has(doi)).map(doi=>eligible.get(doi));
 }
 
 async function matchingResearcherPapers(filters) {
@@ -86,7 +129,7 @@ function formatDate(value) {
 }
 
 function filters() {
-  return {...paperScope, ...discoveryWindow, researcherGroup:researcherPaperScope, query:$('query').value, first:$('first').checked,
+  return {...paperScope, ...discoveryWindow, researcherGroup:researcherPaperScope, query:$('semantic-mode').checked ? semanticQuery : $('query').value, first:$('first').checked,
     corresponding:$('corresponding').checked, sort:$('sort').value, view};
 }
 function countryName(code) { return meta.countries.find(c=>c.code===code)?.name || code; }
@@ -152,14 +195,16 @@ async function search() {
     updateRss(f);
     $('papers').innerHTML=result.papers.map((row,i)=>card(row,(page-1)*pageSize+i+1)).join('');
     $('empty').hidden=total>0;
-    $('result-count').textContent=`${total.toLocaleString()} ${total===1?'paper':'papers'} in this view`;
+    $('result-count').textContent=semanticQuery
+      ? `${total.toLocaleString()} ${total===1?'paper':'papers'} ranked by relevance`
+      : `${total.toLocaleString()} ${total===1?'paper':'papers'} in this view`;
     $('view-description').hidden = view !== 'recent';
     $('view-description').textContent = view === 'recent' ? 'Published '+formatDate(recentPublicationWindow().from)+' to '+formatDate(recentPublicationWindow().to) : '';
     $('page-info').textContent=`Page ${page} of ${Math.max(1,Math.ceil(total/pageSize))}`;
     $('previous').disabled=page<=1;
     $('next').disabled=page*pageSize>=total;
     const {researcherGroup, ...savedFilters} = f;
-    try {sessionStorage.setItem('pfinder-filters',JSON.stringify(savedFilters));} catch {}
+    try {sessionStorage.setItem('pfinder-filters',JSON.stringify({...savedFilters, semantic:$('semantic-mode').checked}));} catch {}
   } catch(error) {
     if(version!==searchVersion) return;
     $('rss-updates').disabled=true;
@@ -171,8 +216,8 @@ async function search() {
 }
 function updateRss(f) {
   if(f.from && f.to && f.from>f.to) throw new Error('Publication date from must be on or before publication date to.');
-  $('rss-updates').disabled=!meta.rss_url;
-  if(!meta.rss_url) return;
+  $('rss-updates').disabled=!meta.rss_url || Boolean(semanticQuery);
+  if(!meta.rss_url || semanticQuery) return;
   const {sort, researcherGroup, ...subscription}=f;
   const url=new URL('/feed',meta.rss_url);
   url.searchParams.set('filters',JSON.stringify(subscription));
@@ -206,9 +251,20 @@ function restore(f) {
     rolling_days:[30,90,365,730].includes(f.rolling_days) ? f.rolling_days : 0,
   };
   $('query').value = text('query');
+  $('semantic-mode').checked = Boolean(meta.semantic_url && f.semantic === true);
+  semanticQuery = $('semantic-mode').checked ? $('query').value.trim() : '';
+  updateSearchMode();
   $('sort').value = text('sort') || 'date_desc';
   for(const id of ['first','corresponding']) $(id).checked = f[id] === true;
   view = ['recent','latest'].includes(f.view) ? 'recent' : 'all';
+}
+
+function updateSearchMode() {
+  const semantic = $('semantic-mode').checked;
+  $('semantic-submit').hidden = !semantic;
+  $('sort').disabled = semantic;
+  $('query').placeholder = semantic ? 'Describe the research you want to find'
+    : 'Title, author, institution, or usage context';
 }
 
 function spreadPackedResearchers(group) {
@@ -2313,8 +2369,8 @@ async function init() {
     const saved=JSON.parse(previous || sessionStorage.getItem('pfinder-filters') || '{}');
     if(saved && typeof saved==='object' && !Array.isArray(saved)) {
       // The dashboard starts at All countries and All time on each page load.
-      const {query, sort, first, corresponding} = saved;
-      restored = previous ? saved : {query, sort, first, corresponding};
+      const {query, sort, first, corresponding, semantic} = saved;
+      restored = previous ? saved : {query, sort, first, corresponding, semantic};
     }
   } catch {}
   history.replaceState(null,'',location.pathname);
@@ -2323,12 +2379,27 @@ async function init() {
     if(target) {event.preventDefault(); target.scrollIntoView({behavior:'smooth'});}
   }));
   meta=await searchMetadata();
+  $('semantic-controls').hidden = !meta.semantic_url;
   const completed=new Date(meta.collection?.completed_at || '');
   $('last-refreshed').textContent=Number.isNaN(completed.getTime())?'Last refreshed: not available.':'Last refreshed: '+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(completed)+' KST';
   $('archive-date-coverage').textContent=meta.archive_publication_start?'Archived papers published: '+formatDate(meta.archive_publication_start)+' to '+formatDate(meta.archive_publication_end):'No publication dates available in the archive.';
   restore(restored);
   const resetDashboard = initUniversityDashboard();
-  for(const id of ['query','sort','first','corresponding']) $(id).addEventListener(id==='query'?'input':'change',changed);
+  for(const id of ['sort','first','corresponding']) $(id).addEventListener('change',changed);
+  $('query').addEventListener('input',()=>{if (!$('semantic-mode').checked) changed();});
+  function submitSemanticSearch() {
+    semanticQuery = $('query').value.trim();
+    changed();
+  }
+  $('semantic-mode').addEventListener('change',()=>{
+    updateSearchMode();
+    if ($('semantic-mode').checked) submitSemanticSearch();
+    else { semanticQuery = ''; changed(); }
+  });
+  $('semantic-submit').addEventListener('click',submitSemanticSearch);
+  $('query').addEventListener('keydown',event=>{
+    if (event.key === 'Enter' && !event.isComposing && $('semantic-mode').checked) submitSemanticSearch();
+  });
   $('reset').addEventListener('click',()=>{restore({}); resetDashboard(); changed();});
   $('clear-discovery-filter').addEventListener('click',()=>{setDiscoveryWindow(); changed();});
   $('previous').addEventListener('click',()=>{page--; search();});

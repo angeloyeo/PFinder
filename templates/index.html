@@ -122,6 +122,10 @@
 <section class="workspace" id="research" aria-label="Paper search"><div class="view-bar"><h2 class="papers-heading">Archived papers</h2><div class="view-actions"><button class="button" id="export"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="3" width="13" height="18" rx="2" fill="#21a366"/><path d="M12 8h6M12 12h6M12 16h6" stroke="#fff" stroke-width="1.2" opacity=".8"/><rect x="2" y="6" width="12" height="12" rx="1.5" fill="#107c41"/><path d="m6 9 4 6m0-6-4 6" stroke="#fff" stroke-width="1.8"/></svg>Export to CSV</button><button class="button rss-button" id="rss-updates" type="button" disabled title="Subscribe to papers matching your current filters">{{ rss_button_content() }}</button></div></div>
 <div class="filters">
   <div class="search-controls"><label class="wide">Search<input id="query" type="search" placeholder="Title, author, institution, or usage context" maxlength="250"></label><label>Sort by<select id="sort"><option value="date_desc">Newest publication</option><option value="date_asc">Oldest publication</option><option value="seen_desc">Recently added to PFinder</option><option value="title">Title A–Z</option></select></label></div>
+  <div class="search-actions" id="semantic-controls" hidden>
+    <label><input id="semantic-mode" type="checkbox"> Natural language search</label>
+    <button class="button" id="semantic-submit" type="button" hidden>Search by meaning</button>
+  </div>
   <div class="search-filter-actions"><button class="text-button" id="reset" type="button">Reset filters</button></div>
   <details class="more-filters" id="more-filters">
     <summary>Author affiliation filters</summary>

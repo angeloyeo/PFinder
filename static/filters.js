@@ -7,9 +7,7 @@ function recentPublicationWindow(today=new Date()) {
   month.setUTCDate(Math.min(today.getUTCDate(),lastDay));
   return {from:month.toISOString().slice(0,10),to:end};
 }
-function matching(rows, f, today=new Date()) {
-  const selected=new Set(f.countries || []);
-  const tokens=(f.query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+function publicationWindow(f, today=new Date()) {
   let from=f.from || '', to=f.to || '';
   if(f.view==='recent') {
     const recent=recentPublicationWindow(today);
@@ -20,6 +18,12 @@ function matching(rows, f, today=new Date()) {
     const cutoff=new Date(today); cutoff.setUTCDate(cutoff.getUTCDate()-Number(f.rolling_days));
     from=[from,cutoff.toISOString().slice(0,10)].sort().pop();
   }
+  return {from,to};
+}
+function matching(rows, f, today=new Date()) {
+  const selected=new Set(f.countries || []);
+  const tokens=(f.query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const {from,to}=publicationWindow(f,today);
   const result=rows.filter(row=>{
     if(selected.size && !row.countries.some(code=>selected.has(code))) return false;
     if(f.topic && !row.fields.includes(f.topic)) return false;
@@ -64,5 +68,5 @@ function* csvLines(rows, includeHeader = true) {
 
 }
 
- globalThis.PFinderFilters = {matching, recentPublicationWindow, csvLines};
+ globalThis.PFinderFilters = {matching, recentPublicationWindow, publicationWindow, csvLines};
 })();

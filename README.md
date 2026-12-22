@@ -25,6 +25,9 @@ This repository contains the website, paper collection tools, and published data
 
 The archive is updated through recurring literature searches targeting papers published from January 1, 2021 onward. Filtered RSS support is implemented through a Cloudflare Worker. See [RSS setup](rss/README.md); the subscription button becomes available after the service URL is configured.
 
+Natural language search uses a Cloudflare Worker and Vectorize when configured.
+See the [deployment and indexing guide](semantic/README.md).
+
 ## Sources and limitations
 
 PFinder archives publicly available paper metadata from sources including OpenAlex and Europe PMC, along with excerpts that mention MATLAB or Simulink. PFinder does not independently verify software use or research findings.
