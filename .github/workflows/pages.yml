@@ -39,6 +39,7 @@ jobs:
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}
       COLLECT_VERIFY_LIMIT: ${{ inputs.full_backfill && '300' || '150' }}
       OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+      PFINDER_SEMANTIC_URL: ${{ vars.PFINDER_SEMANTIC_URL }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +54,8 @@ jobs:
         run: node --test scheduler/test/*.test.mjs
       - name: Test D1 synchronization
         run: node --test d1/test/*.test.mjs
+      - name: Test natural language search API
+        run: node --test semantic/worker.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -98,6 +101,17 @@ jobs:
         env:
           D1_SYNC_TOKEN: ${{ secrets.D1_SYNC_TOKEN }}
         run: python -u tools/sync_d1.py
+      - name: Synchronize Vectorize
+        if: env.PFINDER_SEMANTIC_URL != ''
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PFINDER_VECTORIZE_TOKEN: ${{ secrets.PFINDER_VECTORIZE_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$PFINDER_VECTORIZE_TOKEN" ]; then
+            echo "::warning::Vectorize sync skipped. Configure CLOUDFLARE_ACCOUNT_ID and PFINDER_VECTORIZE_TOKEN."
+            exit 0
+          fi
+          node semantic/sync.mjs
       - name: Keep refreshed data for inspection
         if: always()
         uses: actions/upload-artifact@v4
