@@ -16,8 +16,10 @@ async function archive() {
 }
 const {matching, recentPublicationWindow, csvLines} = globalThis.PFinderFilters;
 const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
+const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 
 async function searchResponse(path, filters, page) {
+  if (localPreview) throw new Error('Use the local archive for preview.');
   const {sort, ...selection} = filters;
   const url = new URL(path, searchWorker);
   url.searchParams.set('filters', JSON.stringify(selection));
@@ -582,7 +584,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     }
   }
   function drift(now) {
-    if (transitioning) {
+    if (transitioning || lensNode) {
       driftFrame = requestAnimationFrame(drift);
       return;
     }
@@ -630,6 +632,106 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   }
   let pathsForSelection;
   let edgePaths = [];
+  let lensFrame;
+  let lensNode;
+  let lensTarget;
+  let lensAmount = 0;
+  let lensWanted = 0;
+  let lensMoving = false;
+  let displaced = [];
+  function lensPosition(node) {
+    const cluster = clusterById.get(node.id);
+    const scale = cluster?.scale || 1;
+    return {
+      x: cluster ? cluster.x+cluster.dx+(node.x-cluster.x)*scale : node.x,
+      y: cluster ? cluster.y+cluster.dy+(node.y-cluster.y)*scale : node.y,
+      r: node.r*scale,
+      scale
+    };
+  }
+  function updateLens() {
+    lensFrame = undefined;
+    for (const node of displaced) {
+      node.lensX = node.lensY = 0;
+      node.button.style.transform = '';
+    }
+    displaced = [];
+    if (lensNode) lensNode.button.style.transform = '';
+    if (lensTarget && lensNode !== lensTarget) {
+      lensNode = lensTarget;
+      lensAmount = 0;
+    }
+    lensAmount += (lensWanted-lensAmount)*(lensWanted > lensAmount ? .58 : .26);
+    if (Math.abs(lensWanted-lensAmount) < .005) lensAmount = lensWanted;
+    if (!lensAmount && !lensTarget) lensNode = undefined;
+    if (lensNode && lensAmount) {
+      const focus = lensNode;
+      const positions = new Map(nodes.map(node => [node,lensPosition(node)]));
+      const origin = positions.get(focus);
+      const padding = 2;
+      let growth = origin.r*lensAmount;
+      for (let attempt = 0; attempt < 8; attempt++,growth /= 2) {
+        const moves = [];
+        for (const node of nodes) {
+          if (node === focus) continue;
+          const position = positions.get(node);
+          const dx = position.x-origin.x, dy = position.y-origin.y;
+          const distance = Math.hypot(dx,dy);
+          const clearance = distance-origin.r-position.r;
+          const nudge = growth*.45*Math.max(0,1-clearance/(origin.r*2+10));
+          const shift = Math.max(nudge,growth+padding-clearance);
+          if (shift > 0 && distance) moves.push({node,x:dx*shift/distance,y:dy*shift/distance});
+        }
+        const offsets = new Map(moves.map(move => [move.node,move]));
+        const overlaps = moves.some(({node,x,y}) => nodes.some(other => {
+          if (other === node || other === focus) return false;
+          const offset = offsets.get(other);
+          const a = positions.get(node), b = positions.get(other);
+          const dx = b.x-a.x, dy = b.y-a.y;
+          const minimum = Math.min(a.r+b.r+padding,Math.hypot(dx,dy));
+          return Math.hypot(dx+(offset?.x || 0)-x,dy+(offset?.y || 0)-y) < minimum-.01;
+        }));
+        if (overlaps) continue;
+        for (const {node,x,y} of moves) {
+          node.lensX = x/positions.get(node).scale;
+          node.lensY = y/positions.get(node).scale;
+          node.button.style.transform = `translate(${(node.lensX/(2*node.r)-.5)*100}%, ${(node.lensY/(2*node.r)-.5)*100}%)`;
+          displaced.push(node);
+        }
+        focus.button.style.transform = `translate(-50%, -50%) scale(${1+growth/origin.r})`;
+        break;
+      }
+    }
+    pathsForSelection = undefined;
+    paint();
+    if (lensNode !== lensTarget || lensAmount !== lensWanted) lensFrame = requestAnimationFrame(updateLens);
+  }
+  function setLens(event) {
+    lensTarget = undefined;
+    lensWanted = 0;
+    if (event?.pointerType === 'mouse' && !event.buttons && !lensMoving && !reducedMotion) {
+      const bounds = canvas.getBoundingClientRect();
+      const group = hierarchy.children[0];
+      const view = geometry.get(group);
+      const scale = view.r/group.r;
+      const x = ((event.clientX-bounds.left)*width/bounds.width-view.x)/scale+group.x+16;
+      const y = ((event.clientY-bounds.top)*height/bounds.height-view.y)/scale+group.y+16;
+      const reach = 32*width/bounds.width/scale;
+      let closest = reach;
+      for (const node of nodes) {
+        const position = lensPosition(node);
+        const distance = Math.max(0,Math.hypot(x-position.x,y-position.y)-position.r);
+        if (distance >= closest) continue;
+        lensTarget = node;
+        closest = distance;
+      }
+      if (lensTarget) lensWanted = .38*(1-closest/reach)**2;
+    }
+    if (lensFrame === undefined && (lensNode !== lensTarget || lensAmount !== lensWanted)) {
+      if (!lensAmount) lensNode = lensTarget;
+      lensFrame = requestAnimationFrame(updateLens);
+    }
+  }
   function coauthorLinkAt(event) {
     const bounds = canvas.getBoundingClientRect();
     const group = hierarchy.children[0];
@@ -637,8 +739,9 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     const scale = view.r/group.r;
     const point = node => {
       const cluster = clusterById.get(node.id);
-      const x = cluster ? cluster.x+cluster.dx+(node.x-cluster.x)*cluster.scale : node.x;
-      const y = cluster ? cluster.y+cluster.dy+(node.y-cluster.y)*cluster.scale : node.y;
+      const position = lensPosition(node);
+      const x = position.x+(node.lensX || 0)*(cluster?.scale || 1);
+      const y = position.y+(node.lensY || 0)*(cluster?.scale || 1);
       return [
         (view.x+(x-group.x-16)*scale)*bounds.width/width+bounds.left,
         (view.y+(y-group.y-16)*scale)*bounds.height/height+bounds.top
@@ -691,8 +794,8 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
       const key = `${color}/${alpha}/${lineWidth}`;
       if (!styles.has(key)) styles.set(key,{path:new Path2D(),color,alpha,lineWidth,cluster});
       const {path} = styles.get(key);
-      path.moveTo(source.x,source.y);
-      path.lineTo(target.x,target.y);
+      path.moveTo(source.x+(source.lensX || 0),source.y+(source.lensY || 0));
+      path.lineTo(target.x+(target.lensX || 0),target.y+(target.lensY || 0));
     }
     edgePaths = [...pathsByCluster.values()].flatMap(styles => [...styles.values()]).sort((a,b) => a.alpha-b.alpha);
     return edgePaths;
@@ -700,6 +803,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
   signal.addEventListener('abort',() => {
     cancelAnimationFrame(frame);
     cancelAnimationFrame(driftFrame);
+    cancelAnimationFrame(lensFrame);
   },{once:true});
   function paint() {
     context.clearRect(0,0,width,height);
@@ -1055,6 +1159,10 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
     let magnified = new Set();
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     function magnifyNearby(event, group) {
+      if (focusedGroup) {
+        setLens(event);
+        return;
+      }
       const nearby = new Set();
       if (event?.pointerType === 'mouse' && group && !hoveredCluster && !reduceMotion.matches) {
         const bounds = canvas.getBoundingClientRect();
@@ -1184,6 +1292,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
         }
       }
       let cameraMoving = true;
+      lensMoving = true;
       const start = performance.now();
       function moveCamera(now) {
         const progress = reducedMotion ? 1 : Math.max(0,Math.min(1,(now-start)/440));
@@ -1199,6 +1308,7 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
         if (progress < 1) frame = requestAnimationFrame(moveCamera);
         else {
           cameraMoving = false;
+          lensMoving = false;
           if (!camera.out) {
             updateCameraTabStops();
             updateCoauthorFocus();
