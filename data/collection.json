@@ -2,79 +2,27 @@
   "backfill_cursor": 21,
   "backfill_publication_start": "2021-01-01",
   "collection": {
-    "backfill_next_cursor": 13,
-    "candidates": 1335,
-    "completed_at": "2026-12-21T21:25:45.751706+00:00",
-    "contacts_refreshed": 10,
+    "candidates": 1288,
+    "completed_at": "2026-12-22T06:41:36.890082+00:00",
     "countries": [
-      "AU",
-      "CN",
-      "DE",
-      "ES",
-      "FR",
-      "GB",
-      "IN",
-      "IT",
-      "JP",
-      "KR",
-      "NZ",
-      "SG",
-      "TH",
-      "US"
+      "JP"
     ],
     "coverage_complete": false,
     "errors": [],
-    "historical_country": "KR",
-    "historical_search_failed": false,
-    "max_pages": 2,
-    "new": 1087,
-    "publication_end": "2026-12-21",
-    "publication_start": "2021-01-01",
-    "searched_windows": [
-      [
-        "2026-11-21",
-        "2026-12-21"
-      ],
-      [
-        "2022-01-01",
-        "2022-01-31"
-      ]
-    ],
-    "searches": 46,
-    "successful_windows": [
-      [
-        "2022-01-01",
-        "2022-01-31"
-      ],
-      [
-        "2026-11-21",
-        "2026-12-21"
-      ]
-    ],
-    "targeted_backfill": {
-      "country": "KR",
-      "product": "MATLAB",
-      "source": "Europe PMC / PMC",
-      "years": {
-        "2024": {
-          "added": 319,
-          "candidates_checked": 559
-        },
-        "2025": {
-          "added": 424,
-          "candidates_checked": 695
-        },
-        "2026": {
-          "added": 344,
-          "candidates_checked": 526
-        }
-      }
+    "new": 140,
+    "new_by_publication_year": {
+      "2021": 27,
+      "2022": 25,
+      "2023": 21,
+      "2024": 21,
+      "2025": 27,
+      "2026": 19
     },
-    "verification_limit": 150,
-    "verified": 150,
-    "warnings": [
-      "Europe PMC metadata lookup partially failed"
-    ]
+    "publication_end": "2026-12-22",
+    "publication_start": "2021-01-01",
+    "searches": 24,
+    "verified": 720,
+    "warnings": []
   },
   "daily_backfill": {
     "last_country": "KR",
@@ -83,7 +31,7 @@
     },
     "start": "2021-01-01"
   },
-  "dataset_sha256": "fe587ccb4ffb4fe30e5f695ee810f817619c5f97d6cf9b36a348cfa4527bd68d",
+  "dataset_sha256": "c76c2f8f735175033e2f06550c2074d618bf317c6a2d38cdbb8c98b3ead651a8",
   "latest_dois": [
     "https://doi.org/10.3390/nu16244266",
     "https://doi.org/10.1186/s12951-024-02817-6",
@@ -2115,6 +2063,12 @@
     ],
     "Ardhi University": [
       "TZ"
+    ],
+    "Arellano University": [
+      "PH"
+    ],
+    "Arellano University-Pasay": [
+      "PH"
     ],
     "Ariel University": [
       "IL"
@@ -5808,6 +5762,9 @@
     "German University in Cairo": [
       "EG"
     ],
+    "German University of Technology": [
+      "OM"
+    ],
     "Gettysburg College": [
       "US"
     ],
@@ -5885,6 +5842,9 @@
     ],
     "Gondwana University": [
       "IN"
+    ],
+    "Gono University": [
+      "BD"
     ],
     "Gonzaga University": [
       "US"
@@ -8151,6 +8111,9 @@
     "International Max Planck Research School on Earth System Modelling": [
       "DE"
     ],
+    "International Pacific University": [
+      "JP"
+    ],
     "International Professional University of Technology in Osaka": [
       "JP"
     ],
@@ -8715,6 +8678,9 @@
       "CN"
     ],
     "Jiangnan University": [
+      "CN"
+    ],
+    "Jiangsu Agri-animal Husbandry Vocational College": [
       "CN"
     ],
     "Jiangsu College of Engineering and Technology": [
@@ -10891,6 +10857,9 @@
     "Midwestern University": [
       "US"
     ],
+    "Mie Prefectural College Of Nursing": [
+      "JP"
+    ],
     "Mie University": [
       "JP"
     ],
@@ -11684,6 +11653,9 @@
       "JP"
     ],
     "National Institute of Technology, Kushiro College": [
+      "JP"
+    ],
+    "National Institute of Technology, Matsue College": [
       "JP"
     ],
     "National Institute of Technology, Nara College": [
@@ -15415,6 +15387,9 @@
     "St. Francis de Sales College": [
       "IN"
     ],
+    "St. George's University": [
+      "GD"
+    ],
     "St. John's College, Agra": [
       "IN"
     ],
@@ -15846,6 +15821,9 @@
     ],
     "Takshashila University": [
       "IN"
+    ],
+    "Takushoku University": [
+      "JP"
     ],
     "Tallinn University": [
       "EE"
@@ -16500,6 +16478,9 @@
     ],
     "Towson University": [
       "US"
+    ],
+    "Toyama Prefectural University": [
+      "JP"
     ],
     "Toyo University": [
       "JP"
