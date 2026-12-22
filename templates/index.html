@@ -24,17 +24,21 @@
       <div><span>Research fields</span><strong id="dashboard-field-count"></strong></div>
       <div><span>Period shown</span><strong id="dashboard-period-label"></strong></div>
     </div>
-    <div class="dashboard-grid">
-      <section class="dashboard-card" aria-labelledby="dashboard-trend-title">
-        <div class="dashboard-card-heading"><h3 id="dashboard-trend-title">Publication trend</h3><button class="text-button" id="dashboard-clear-month" type="button" hidden>Clear selection</button></div>
+    <section class="dashboard-card publication-charts" aria-labelledby="publication-charts-title">
+    <h3 class="researcher-section-heading" id="publication-charts-title">
+      <button type="button" class="section-toggle" aria-expanded="true" aria-controls="dashboard-charts">Publication charts</button>
+    </h3>
+    <div class="dashboard-grid dashboard-section-body" id="dashboard-charts">
+      <section aria-labelledby="dashboard-trend-title">
+        <div class="dashboard-card-heading"><h4 id="dashboard-trend-title">Publication trend</h4><button class="text-button" id="dashboard-clear-month" type="button" hidden>Clear selection</button></div>
         <p id="dashboard-date-note"></p>
         <div class="dashboard-plot">
           <div class="dashboard-axis" id="dashboard-axis" aria-hidden="true"></div>
           <ol class="dashboard-months" id="dashboard-months" aria-label="Select a time interval"></ol>
         </div>
       </section>
-      <section class="dashboard-card" aria-labelledby="dashboard-fields-title">
-        <h3 id="dashboard-fields-title">Papers by research field</h3>
+      <section aria-labelledby="dashboard-fields-title">
+        <h4 id="dashboard-fields-title">Papers by research field</h4>
         <div class="dashboard-metrics" id="dashboard-metrics" role="group" aria-label="Research field metric">
           <button type="button" data-metric="papers" aria-pressed="true">All papers</button>
           <button type="button" data-metric="matlab" aria-pressed="false">MATLAB</button>
@@ -44,13 +48,13 @@
         <p id="dashboard-field-note"></p>
       </section>
     </div>
+    </section>
     {% if researcher_preview %}
     <section class="dashboard-card dashboard-researchers" aria-labelledby="dashboard-researchers-title">
-      <div class="researcher-section-heading">
-        <h3 id="dashboard-researchers-title">Researchers</h3>
-        <button type="button" id="researcher-section-toggle" aria-label="Collapse Researchers" aria-expanded="true" aria-controls="researcher-section-body"></button>
-      </div>
-      <div id="researcher-section-body">
+      <h3 class="researcher-section-heading" id="dashboard-researchers-title">
+        <button type="button" class="section-toggle" id="researcher-section-toggle" aria-expanded="true" aria-controls="researcher-section-body">Researchers</button>
+      </h3>
+      <div class="dashboard-section-body" id="researcher-section-body">
       <p id="dashboard-researchers-status" role="status"></p>
       <div id="researcher-network" hidden>
         <div class="dashboard-metrics researcher-grouping" id="researcher-grouping" role="group" aria-label="Group researchers by">

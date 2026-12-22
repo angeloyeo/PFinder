@@ -1457,13 +1457,6 @@ function renderResearcherPacking(researchers, paperAuthors, signal, grouping, an
 function initRecentResearchers(onGroupChange) {
   const list = $('dashboard-researchers-list');
   if (!list) return () => {};
-  const sectionToggle = $('researcher-section-toggle');
-  const sectionBody = $('researcher-section-body');
-  sectionToggle.addEventListener('click',() => {
-    sectionBody.hidden = !sectionBody.hidden;
-    sectionToggle.setAttribute('aria-expanded',String(!sectionBody.hidden));
-    sectionToggle.setAttribute('aria-label',sectionBody.hidden ? 'Expand Researchers' : 'Collapse Researchers');
-  });
   const status = $('dashboard-researchers-status');
   const more = $('dashboard-researchers-more');
   const browse = $('dashboard-researchers-browse');
@@ -2197,6 +2190,13 @@ function initUniversityDashboard() {
 }
 
 async function init() {
+  for (const toggle of document.querySelectorAll('.section-toggle')) {
+    const body = $(toggle.getAttribute('aria-controls'));
+    toggle.addEventListener('click',() => {
+      body.hidden = !body.hidden;
+      toggle.setAttribute('aria-expanded',String(!body.hidden));
+    });
+  }
   let restored={};
   try {
     const previous=new URLSearchParams(location.search).get('filters');
