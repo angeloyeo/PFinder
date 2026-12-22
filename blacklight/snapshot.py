@@ -9,6 +9,8 @@ from pathlib import Path
 from .taxonomy import normalize_fields
 
 ROOT = Path(__file__).resolve().parents[1] / 'data'
+# This DOI identifies the whole Canadian Spine Society abstract collection.
+EXCLUDED_DOIS = {'https://doi.org/10.1503/cjs.006523'}
 LISTS = ['fields', 'countries', 'universities', 'authors', 'first_author_countries',
          'corresponding_author_countries', 'corresponding_names', 'corresponding_authors',
          'products', 'evidence_urls']
@@ -50,6 +52,8 @@ def read(directory=ROOT):
             if not isinstance(contact, dict) or not all(isinstance(contact.get(k), str) for k in ['name', 'email', 'source_url']):
                 raise ValueError('Invalid corresponding author record.')
         seen.add(row['doi'].lower())
+        if row['doi'].lower() in EXCLUDED_DOIS:
+            continue
         row['fields'] = normalize_fields(row)
         rows.append(row)
     state = json.loads((directory / 'collection.json').read_text(encoding='utf-8'))
@@ -72,6 +76,8 @@ class SnapshotStore:
         added = 0
         for row in rows:
             key = row['doi'].lower()
+            if key in EXCLUDED_DOIS:
+                continue
             previous = self.rows.get(key)
             row = dict(row)
             row['discovered_at'] = previous['discovered_at'] if previous else now.isoformat()
