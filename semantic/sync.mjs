@@ -23,7 +23,9 @@ async function cloud(path, options = {}) {
     }
     const body = await response.json();
     if (!response.ok || body.success === false) {
-      throw new Error(`Cloudflare ${path.split('?')[0]} returned ${response.status}: ${JSON.stringify(body.errors || body.error)}`);
+      const error = new Error(`Cloudflare ${path.split('?')[0]} returned ${response.status}: ${JSON.stringify(body.errors || body.error)}`);
+      error.cloudflareCode = body.errors?.[0]?.code;
+      throw error;
     }
     return body.result ?? body;
   }
@@ -37,6 +39,18 @@ function post(path, body, type = 'application/json') {
 }
 
 async function listIds() {
+  // An index mutation can invalidate a cursor between pages.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await readIds();
+    } catch (error) {
+      if (error.cloudflareCode !== 40052 || attempt >= 7) throw error;
+      await delay(5000);
+    }
+  }
+}
+
+async function readIds() {
   const ids = new Set();
   let cursor;
   do {
