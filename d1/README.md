@@ -58,5 +58,24 @@ It sends new and changed records by DOI in batches and preserves the stored
 first discovery date. Each batch updates paper records, search text, and
 relations in one transaction. The checkpoint advances only after all batches
 succeed and the paper and search counts agree with the snapshot. If a sync is
-interrupted, the next run replays the snapshot. The current collector keeps
-existing DOIs, and removal requires a separate migration.
+interrupted, a retry targeting the same commit can replay only the delta from
+the last completed revision. A different target or missing baseline requires
+a full replay. Unchanged records skip writes. Removal needs a separate migration.
+
+## Deploying the D1 changes
+
+Pages does not deploy the Worker or apply database migrations. With an
+authorized Wrangler session, inspect the pending migrations first. For an
+existing installation through 0004, only 0005 should be pending.
+
+```sh
+npm ci --prefix rss
+rss/node_modules/.bin/wrangler d1 migrations list pfinder-preview --remote --config d1/wrangler.jsonc
+rss/node_modules/.bin/wrangler d1 migrations apply pfinder-preview --remote --config d1/wrangler.jsonc
+rss/node_modules/.bin/wrangler deploy --config d1/wrangler.jsonc
+```
+
+Run Synchronize D1 after deployment. Compare POST batch row counts in the
+workflow logs with the D1 dashboard for the same UTC day. These counters
+exclude checkpoint operations, final validation, failed requests and public
+search traffic. A PATCH failure happens before the first paper batch.

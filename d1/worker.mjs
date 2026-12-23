@@ -131,13 +131,25 @@ export async function handleRequest(request, env, now = new Date()) {
     }
     if (url.pathname === '/feed') {
       const earliest = new Date(now.getTime() - 90 * 86400000).toISOString().slice(0,10);
-      const plan = searchPlan(env.DB, {...filters,
-        discovered_from: [filters.discovered_from || '', earliest].sort().pop()}, 'seen_desc', now);
+      const {where, values} = conditions({...filters,
+        discovered_from: [filters.discovered_from || '', earliest].sort().pop()}, now);
+      // renderFeed sorts the final list. Seek by rowid to avoid rescanning
+      // previous pages even when thousands share a discovery timestamp.
+      const feedSource = filters.query ? source : 'FROM papers p';
+      const scan = env.DB.prepare(`SELECT p.rowid AS cursor, p.record_json ${feedSource}
+        ${where} AND p.rowid > ? ORDER BY p.rowid LIMIT ?`);
       const papers = [];
       const cutoff = now.getTime() - 90 * 86400000;
-      for await (const row of allMatches(plan)) {
-        const discovered = Date.parse(row.discovered_at);
-        if (discovered >= cutoff && discovered <= now.getTime()) papers.push(row);
+      let cursor = 0;
+      for (;;) {
+        const {results} = await scan.bind(...values, cursor, batchSize).all();
+        for (const item of results) {
+          const row = JSON.parse(item.record_json);
+          const discovered = Date.parse(row.discovered_at);
+          if (discovered >= cutoff && discovered <= now.getTime()) papers.push(row);
+          cursor = item.cursor;
+        }
+        if (results.length < batchSize) break;
       }
       url.search = '';
       url.searchParams.set('filters', JSON.stringify(filters));

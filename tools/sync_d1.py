@@ -77,10 +77,10 @@ def main():
     if previous.keys() - {row["doi"].lower() for row in rows}:
         raise SystemExit("The snapshot removed papers. An explicit deletion migration is required.")
     changed = [row for row in rows if previous.get(row["doi"].lower()) != row]
+    print(f"D1 snapshot {len(rows)}, changed {len(changed)}, baseline {base or 'full replay'}")
     if changed:
         headers = {"X-Sync-Base": base, "X-Sync-Target": revision} if previous else {}
         request(token, "PATCH", headers=headers)
-    print(f"D1 snapshot {len(rows)}, changed {len(changed)}, baseline {base or 'full replay'}")
     reads = writes = 0
     for offset in range(0, len(changed), BATCH_SIZE):
         batch = []
