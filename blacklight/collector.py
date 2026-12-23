@@ -21,7 +21,7 @@ PUBLISHERS = ('pmc.ncbi.nlm.nih.gov', 'www.ncbi.nlm.nih.gov', 'www.nature.com',
               'www.frontiersin.org', 'link.springer.com', 'www.mdpi.com',
               'onlinelibrary.wiley.com', 'journals.plos.org', 'www.sciencedirect.com',
               'ieeexplore.ieee.org', 'journals.sagepub.com', 'www.tandfonline.com',
-              'academic.oup.com', 'doi.org')
+              'academic.oup.com', 'doi.org', 'arxiv.org')
 
 
 def educational_countries(paper, author=None):
@@ -45,7 +45,11 @@ def verify(paper, meta):
     quotes, evidence_urls, checked, errors = [], [], [], []
     corresponding_names = [a.get('author', {}).get('display_name', '') for a in paper.get('authorships', []) if a.get('is_corresponding')]
     contacts = []
-    for url in legacy.fulltext_urls(paper, meta):
+    urls = legacy.fulltext_urls(paper, meta)
+    arxiv_id = re.fullmatch(r'https://doi\.org/10\.48550/arxiv\.(\d{4}\.\d{4,5})', paper['doi'], re.I)
+    if arxiv_id:
+        urls.insert(0, 'https://arxiv.org/html/' + arxiv_id[1])
+    for url in urls:
         parsed = urlparse(url)
         if parsed.scheme != 'https' or parsed.hostname not in PUBLISHERS:
             continue
@@ -287,14 +291,17 @@ def collect(engine, now=None, countries_override=None):
         jobs = [(low, high, [historical_country]) for low, high in windows[1:]]
         jobs.append((*windows[0], countries))
         for index, (low, high, scope) in enumerate(jobs):
-            found, counts, warnings = discover(low, high, scope, known, unavailable)
+            seed = next((row['doi'].removeprefix('https://doi.org/') for row in archived
+                         if low <= row['publication_date'] <= high and set(scope).intersection(row['countries'])), None)
+            found, counts, warnings = discover(low, high, scope, known, unavailable, seed)
             search_errors.extend(warnings)
             for source, count in counts.items():
                 index_searches[source] = index_searches.get(source, 0) + count
             for doi, paper in found.items():
                 if (not set(scope).intersection(educational_countries(paper))
                         or not low <= (paper.get('publication_date') or '') <= high
-                        or paper.get('type') != 'article'):
+                        or (paper.get('type') != 'article' and not
+                            (paper.get('type') == 'preprint' and doi.startswith('https://doi.org/10.48550/arxiv.')))):
                     continue
                 candidates[doi] = paper
                 if index < len(jobs) - 1:

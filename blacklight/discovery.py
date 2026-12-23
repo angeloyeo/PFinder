@@ -4,13 +4,17 @@ import os
 import re
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from xml.etree.ElementTree import ParseError
 
 from . import legacy_monitor as legacy
+from .discovery_sources import KEYS, SEARCH, citations
 
 DOI = re.compile(r'10\.\d{4,9}/\S+', re.I)
 
 
 def search_index(source, start, end, product):
+    if source in SEARCH:
+        return SEARCH[source](start, end, product)
     headers = {'User-Agent': 'PFinder (academic literature discovery)', 'Accept': 'application/json'}
     if source == 'Crossref':
         url = 'https://api.crossref.org/works?'
@@ -30,15 +34,22 @@ def search_index(source, start, end, product):
     return [(row.get('externalIds') or {}).get('DOI') for row in data['data'][:40]]
 
 
-def discover(start, end, countries, known, unavailable):
+def discover(start, end, countries, known, unavailable, seed=None):
     dois, counts, warnings = {}, {}, []
-    for source in ('Crossref', 'Semantic Scholar'):
+    sources = ('Crossref', 'Semantic Scholar', *SEARCH)
+    if seed:
+        sources += ('OpenCitations',)
+    for source in sources:
         if source in unavailable:
             continue
-        for product in ('MATLAB', 'Simulink'):
+        if source in KEYS and not os.environ.get(KEYS[source]):
+            warnings.append(f'{source}: configure {KEYS[source]} to enable search')
+            unavailable.add(source)
+            continue
+        for product in ((seed,) if source == 'OpenCitations' else ('MATLAB', 'Simulink')):
             try:
-                results = search_index(source, start, end, product)
-            except (OSError, ValueError, KeyError) as error:
+                results = citations(product) if source == 'OpenCitations' else search_index(source, start, end, product)
+            except (OSError, ValueError, KeyError, ParseError) as error:
                 status = getattr(error, 'code', None)
                 warnings.append(f'{source} {start}/{product}: HTTP {status}' if status else
                                 f'{source} {start}/{product}: request failed')
@@ -46,6 +57,8 @@ def discover(start, end, countries, known, unavailable):
                 break
             counts[source] = counts.get(source, 0) + 1
             for doi in results:
+                if isinstance(doi, str):
+                    doi = re.sub(r'^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)', '', doi.strip(), flags=re.I)
                 if isinstance(doi, str) and DOI.fullmatch(doi) and '|' not in doi:
                     key = doi.lower()
                     if 'https://doi.org/' + key not in known:
@@ -66,7 +79,8 @@ def discover(start, end, countries, known, unavailable):
             break
         for work in results:
             doi = (work.get('doi') or '').lower()
-            if doi.startswith('https://doi.org/') and doi[16:] in dois:
-                work['discovery_sources'] = sorted(dois[doi[16:]])
+            suffix = doi.removeprefix('https://doi.org/')
+            if doi.startswith('https://doi.org/') and suffix in dois:
+                work['discovery_sources'] = sorted(dois[suffix])
                 works[doi] = work
     return works, counts, warnings
