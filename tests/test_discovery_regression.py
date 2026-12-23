@@ -77,3 +77,15 @@ class DiscoveryRegression(unittest.TestCase):
                 row = collector.verify(paper, meta)
             self.assertEqual(log.call_args.kwargs['status'], expected)
             self.assertEqual(bool(row), expected == 'confirmed')
+
+    def test_temporary_and_daily_rate_limits(self):
+        from urllib.error import HTTPError
+        from blacklight import legacy_monitor
+        url = 'https://api.openalex.org/works?search=MATLAB'
+        for delay, calls in [('1', 2), ('68000', 1)]:
+            limit = HTTPError(url, 429, 'Too Many Requests', {'Retry-After': delay}, None)
+            with patch.object(legacy_monitor.urllib.request, 'urlopen', side_effect=limit) as fetch, \
+                    patch.object(legacy_monitor.time, 'sleep') as sleep:
+                self.assertIn('429', legacy_monitor.request(url, cache=False)['error'])
+                self.assertEqual(fetch.call_count, calls)
+                self.assertEqual(sleep.call_count, calls - 1)

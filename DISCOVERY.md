@@ -58,3 +58,18 @@ No production D1 access, deployment, CSV update or Vectorize write occurred.
 - Run `python -m unittest discover -s tests -p test_discovery_regression.py`
   for offline fixtures. They test selection and evidence handling, not
   current provider coverage.
+
+## Follow-up with an activated OpenAlex key
+
+On 23 December the same DOI-restricted live searches returned all four
+works for MATLAB and just the conference paper for Simulink. MATLAB in
+title/abstract returned all except Springer. The fulltext.search filter
+returned all four, including works with has_fulltext=false, so it is not
+evidence of a readable article body. A November 2026 MATLAB query with
+the 14-country and article/conference filters returned 4,326 hits, far
+above the historical cap of five 100-record pages. These checks establish
+query eligibility, not a work's rank or inclusion in a particular run.
+
+The historical workflow runs up to six workers sharing one key. Pace the
+combined search traffic below 30 requests per second and retry a short
+Retry-After once. Daily exhaustion stops the run's further requests.

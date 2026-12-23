@@ -4,10 +4,11 @@ import json
 import os
 import re
 import tempfile
+import time
 from xml.etree import ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock
 from urllib.parse import urlencode, urlparse
 
 from . import legacy_monitor as legacy
@@ -278,11 +279,22 @@ def collect(engine, now=None, countries_override=None):
             delayed = (low.isoformat(), high.isoformat())
 
     rate_limited = Event()
+    # Up to six GitHub matrix jobs share one OpenAlex budget. Spread
+    # requests over time, leaving headroom under the 30/s free-key limit.
+    runners = 6 if os.environ.get('BACKFILL_LABEL') else 1
+    interval = runners / (24 if os.environ.get('OPENALEX_API_KEY') else 9)
+    pacing = Lock()
+    next_request = 0.0
 
     def search_part(job):
+        nonlocal next_request
         window_start, window_end, country, term = job
         candidates, searches, search_errors = {}, [], []
         for page in range(1, max_pages+1):
+            with pacing:
+                if not rate_limited.is_set():
+                    rate_limited.wait(max(0, next_request - time.monotonic()))
+                    next_request = time.monotonic() + interval
             if rate_limited.is_set():
                 search_errors.append(f'{window_start}/{country}/{term}: skipped after HTTP 429')
                 break
