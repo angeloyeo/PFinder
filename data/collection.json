@@ -4,22 +4,11 @@
   "collection": {
     "backfill_next_cursor": 1,
     "candidates": 1284,
-    "completed_at": "2026-12-23T04:10:14.555650+00:00",
+    "completed_at": "2026-12-23T06:36:19.264666+00:00",
     "contacts_refreshed": 10,
     "countries": [
-      "AU",
-      "CN",
-      "DE",
-      "ES",
-      "FR",
-      "GB",
-      "IN",
-      "IT",
       "JP",
       "KR",
-      "NZ",
-      "SG",
-      "TH",
       "US"
     ],
     "coverage_complete": false,
@@ -27,7 +16,7 @@
     "historical_country": "JP",
     "historical_search_failed": false,
     "max_pages": 2,
-    "new": 177,
+    "new": 1005,
     "publication_end": "2026-12-22",
     "publication_start": "2021-01-01",
     "searched_windows": [
@@ -63,185 +52,1013 @@
     },
     "start": "2021-01-01"
   },
-  "dataset_sha256": "f5d83370633680acd6f2db3e3c7947764941d119db1a5af5b8b63d6be999970d",
+  "dataset_sha256": "1690d782601497580c9eb0d729d138840e2bd3afb29cda156459f72196fb391a",
   "latest_dois": [
-    "https://doi.org/10.2463/mrms.mp.2021-0037",
-    "https://doi.org/10.3390/s22020453",
-    "https://doi.org/10.3390/molecules27072130",
-    "https://doi.org/10.1038/s41598-022-21919-5",
-    "https://doi.org/10.1016/j.csbj.2022.12.027",
-    "https://doi.org/10.1038/s42003-022-03437-2",
-    "https://doi.org/10.1038/s41598-021-03981-7",
-    "https://doi.org/10.3389/fphys.2023.1040425",
-    "https://doi.org/10.1186/s40648-022-00226-8",
-    "https://doi.org/10.1038/s41598-022-27337-x",
-    "https://doi.org/10.1038/s41467-023-36642-6",
-    "https://doi.org/10.1038/s41598-023-44552-2",
-    "https://doi.org/10.21926/jept.2303026",
-    "https://doi.org/10.1038/s41528-023-00267-y",
-    "https://doi.org/10.1002/ejsc.12085",
-    "https://doi.org/10.3390/electronics13234834",
-    "https://doi.org/10.1073/pnas.2206067119",
-    "https://doi.org/10.1038/s41467-024-49455-y",
-    "https://doi.org/10.1172/jci.insight.175751",
-    "https://doi.org/10.1002/psp4.13288",
-    "https://doi.org/10.1126/sciadv.adt1555",
-    "https://doi.org/10.1016/j.neuron.2023.04.028",
-    "https://doi.org/10.3390/ani14223320",
-    "https://doi.org/10.1113/jp285463",
-    "https://doi.org/10.3390/diagnostics13101689",
-    "https://doi.org/10.3389/fnhum.2024.1416683",
-    "https://doi.org/10.3389/fnhum.2025.1605862",
-    "https://doi.org/10.1002/jor.70066",
-    "https://doi.org/10.1177/00368504251391464",
-    "https://doi.org/10.1111/tpj.70778",
-    "https://doi.org/10.1117/1.nph.13.1.015013",
-    "https://doi.org/10.1016/j.isci.2024.111182",
-    "https://doi.org/10.1177/20416695261499259",
-    "https://doi.org/10.1038/s42003-026-09589-9",
-    "https://doi.org/10.3389/frobt.2026.1778864",
-    "https://doi.org/10.1007/s00359-025-01775-0",
-    "https://doi.org/10.1113/jp292458",
-    "https://doi.org/10.1038/s41598-021-04726-2",
-    "https://doi.org/10.1186/s40561-022-00212-y",
-    "https://doi.org/10.1038/s41598-022-13539-w",
-    "https://doi.org/10.1038/s41593-025-01988-1",
-    "https://doi.org/10.3389/frobt.2024.1296706",
-    "https://doi.org/10.1073/pnas.2414860122",
-    "https://doi.org/10.1038/s41598-022-25815-w",
-    "https://doi.org/10.1007/s10616-023-00598-8",
-    "https://doi.org/10.3390/s22052064",
-    "https://doi.org/10.1038/s41598-022-12109-4",
-    "https://doi.org/10.1038/s41598-022-25854-3",
-    "https://doi.org/10.1038/s41598-022-11888-0",
-    "https://doi.org/10.1038/s42003-022-04326-4",
-    "https://doi.org/10.1038/s41598-023-47522-w",
-    "https://doi.org/10.3390/s22186926",
-    "https://doi.org/10.1038/s41598-022-20548-2",
-    "https://doi.org/10.3389/fvets.2022.935437",
-    "https://doi.org/10.18999/nagjms.85.4.772",
-    "https://doi.org/10.1016/j.mex.2023.102357",
-    "https://doi.org/10.3390/s22249791",
-    "https://doi.org/10.1038/s41598-023-46920-4",
-    "https://doi.org/10.1038/s41598-023-34339-w",
-    "https://doi.org/10.1016/j.xpro.2023.102378",
-    "https://doi.org/10.3390/jimaging8120315",
-    "https://doi.org/10.1038/s41598-023-45370-2",
-    "https://doi.org/10.1016/j.isci.2022.105751",
-    "https://doi.org/10.1016/j.heliyon.2023.e23586",
-    "https://doi.org/10.1016/j.heliyon.2023.e13083",
-    "https://doi.org/10.1038/s41598-024-72206-4",
-    "https://doi.org/10.1093/pnasnexus/pgad207",
-    "https://doi.org/10.3390/s23135961",
-    "https://doi.org/10.1371/journal.pone.0288930",
-    "https://doi.org/10.1038/s41467-023-39081-5",
-    "https://doi.org/10.5114/jcb.2023.132700",
-    "https://doi.org/10.3390/mi16010014",
-    "https://doi.org/10.3389/fnins.2022.969712",
-    "https://doi.org/10.1038/s41597-023-02693-z",
-    "https://doi.org/10.3389/fnins.2023.1206120",
-    "https://doi.org/10.3389/fneur.2023.1290986",
-    "https://doi.org/10.1038/s41598-022-18624-8",
-    "https://doi.org/10.1039/d3sc04123a",
-    "https://doi.org/10.1242/jeb.246271",
-    "https://doi.org/10.1016/j.crmeth.2023.100519",
-    "https://doi.org/10.21769/bioprotoc.4831",
-    "https://doi.org/10.3390/s23249827",
-    "https://doi.org/10.1016/j.isci.2022.105694",
-    "https://doi.org/10.1016/j.isci.2023.108138",
-    "https://doi.org/10.1038/s41598-024-81111-9",
-    "https://doi.org/10.3390/s24010045",
-    "https://doi.org/10.1016/j.isci.2024.111088",
-    "https://doi.org/10.1109/tim.2023.3239925",
-    "https://doi.org/10.1016/j.dib.2024.110722",
-    "https://doi.org/10.1371/journal.pone.0290435",
-    "https://doi.org/10.3390/s24051422",
-    "https://doi.org/10.1016/j.xpro.2024.103473",
-    "https://doi.org/10.1016/j.mex.2023.102251",
-    "https://doi.org/10.3390/ma16237485",
-    "https://doi.org/10.3390/diagnostics13132138",
-    "https://doi.org/10.1038/s41598-024-62629-4",
-    "https://doi.org/10.3389/fnins.2023.1079432",
-    "https://doi.org/10.1186/s12859-022-04801-z",
-    "https://doi.org/10.2142/biophysico.bppb-v20.0021",
-    "https://doi.org/10.1016/j.ohx.2024.e00537",
-    "https://doi.org/10.1538/expanim.24-0010",
-    "https://doi.org/10.1556/2006.2023.00076",
-    "https://doi.org/10.1016/j.crmeth.2024.100863",
-    "https://doi.org/10.1007/s00381-024-06723-y",
-    "https://doi.org/10.3390/jfmk9040238",
-    "https://doi.org/10.1186/s40635-024-00599-7",
-    "https://doi.org/10.1038/s41467-025-66211-y",
-    "https://doi.org/10.2340/jrm.v57.44623",
-    "https://doi.org/10.1117/1.jbo.30.11.116003",
-    "https://doi.org/10.14814/phy2.70624",
-    "https://doi.org/10.1038/s41598-024-82864-z",
-    "https://doi.org/10.1371/journal.pcbi.1013854",
-    "https://doi.org/10.1016/j.isci.2025.113961",
-    "https://doi.org/10.3390/s24175803",
-    "https://doi.org/10.1111/joa.70093",
-    "https://doi.org/10.17996/anc.25-00002",
-    "https://doi.org/10.1292/jvms.23-0472",
-    "https://doi.org/10.1007/s00234-024-03514-9",
-    "https://doi.org/10.1186/s12576-024-00946-z",
-    "https://doi.org/10.3390/brainsci14111130",
-    "https://doi.org/10.1371/journal.pone.0336778",
-    "https://doi.org/10.1038/s41598-024-78642-6",
-    "https://doi.org/10.1038/s41380-024-02773-5",
-    "https://doi.org/10.1021/acsanm.5c03044",
-    "https://doi.org/10.1055/a-2453-8631",
-    "https://doi.org/10.1016/j.isci.2026.118115",
-    "https://doi.org/10.1016/j.xpro.2025.104258",
-    "https://doi.org/10.3171/case23709",
-    "https://doi.org/10.3390/jcm14207343",
-    "https://doi.org/10.1016/j.isci.2025.113497",
-    "https://doi.org/10.3390/biomimetics9030164",
-    "https://doi.org/10.1038/s41598-025-22825-2",
-    "https://doi.org/10.3389/fpsyg.2024.1335050",
-    "https://doi.org/10.1093/pnasnexus/pgag393",
-    "https://doi.org/10.1038/s41598-025-23541-7",
-    "https://doi.org/10.1038/s41598-025-28770-4",
-    "https://doi.org/10.3390/s25206395",
-    "https://doi.org/10.7717/peerj.20426",
-    "https://doi.org/10.3390/s25041193",
-    "https://doi.org/10.1038/s42003-025-09106-4",
-    "https://doi.org/10.1016/j.xjon.2025.08.002",
-    "https://doi.org/10.1038/s41467-024-52733-4",
-    "https://doi.org/10.2176/jns-nmc.2025-0151",
-    "https://doi.org/10.1038/s41598-025-30629-7",
-    "https://doi.org/10.1016/j.phro.2025.100894",
-    "https://doi.org/10.1038/s41467-025-66826-1",
-    "https://doi.org/10.1016/j.heliyon.2025.e41761",
-    "https://doi.org/10.1002/rcr2.70840",
-    "https://doi.org/10.1016/j.isci.2026.118040",
-    "https://doi.org/10.3390/s25051540",
-    "https://doi.org/10.1111/jnc.70430",
-    "https://doi.org/10.1038/s41598-025-28134-y",
-    "https://doi.org/10.1002/pcn5.70453",
-    "https://doi.org/10.1038/s41598-025-17828-y",
-    "https://doi.org/10.1016/j.jphyss.2026.100065",
-    "https://doi.org/10.1038/s41598-026-55578-7",
-    "https://doi.org/10.1038/s42003-026-11152-5",
-    "https://doi.org/10.1016/j.isci.2026.118467",
-    "https://doi.org/10.3390/s26185809",
-    "https://doi.org/10.1016/j.isci.2025.113958",
-    "https://doi.org/10.3389/fpsyg.2026.1900905",
-    "https://doi.org/10.1007/s00429-025-03032-1",
-    "https://doi.org/10.1038/s44323-026-00112-1",
-    "https://doi.org/10.1007/s00422-026-01067-z",
-    "https://doi.org/10.1039/d6ra09055a",
-    "https://doi.org/10.1016/j.mex.2026.104160",
-    "https://doi.org/10.1038/s41598-026-57714-9",
-    "https://doi.org/10.3390/neurolint18110213",
-    "https://doi.org/10.1007/s00784-026-07243-6",
-    "https://doi.org/10.1016/j.isci.2026.117618",
-    "https://doi.org/10.1002/smll.75652",
-    "https://doi.org/10.1016/j.plaphe.2026.100256",
-    "https://doi.org/10.1016/j.asmart.2026.11.011",
-    "https://doi.org/10.3389/fnrgo.2026.2016194",
-    "https://doi.org/10.1098/rsif.2026.0151",
-    "https://doi.org/10.1016/j.xpro.2026.104833",
-    "https://doi.org/10.1007/s00784-026-07161-7"
+    "https://doi.org/10.1002/2050-7038.12980",
+    "https://doi.org/10.1002/2475-8876.12311",
+    "https://doi.org/10.1002/2475-8876.70068",
+    "https://doi.org/10.1002/adbi.202200177",
+    "https://doi.org/10.1002/adc2.70006",
+    "https://doi.org/10.1002/adsu.202200016",
+    "https://doi.org/10.1002/adts.202500739",
+    "https://doi.org/10.1002/asjc.3198",
+    "https://doi.org/10.1002/asjc.3325",
+    "https://doi.org/10.1002/asjc.70017",
+    "https://doi.org/10.1002/asjc.70297",
+    "https://doi.org/10.1002/bkcs.12216",
+    "https://doi.org/10.1002/cae.22459",
+    "https://doi.org/10.1002/cae.70158",
+    "https://doi.org/10.1002/cae.70285",
+    "https://doi.org/10.1002/ceat.202300062",
+    "https://doi.org/10.1002/cpz1.70085",
+    "https://doi.org/10.1002/cpz1.70161",
+    "https://doi.org/10.1002/cta.3319",
+    "https://doi.org/10.1002/dneu.22991",
+    "https://doi.org/10.1002/ente.202402453",
+    "https://doi.org/10.1002/ese3.70203",
+    "https://doi.org/10.1002/hbm.70115",
+    "https://doi.org/10.1002/iis2.13047",
+    "https://doi.org/10.1002/jbio.202100330",
+    "https://doi.org/10.1002/mma.7953",
+    "https://doi.org/10.1002/pat.6526",
+    "https://doi.org/10.1002/qre.3695",
+    "https://doi.org/10.1002/rnc.70297",
+    "https://doi.org/10.1002/sim.10036",
+    "https://doi.org/10.1002/tee.23980",
+    "https://doi.org/10.1007/s00158-020-02760-8",
+    "https://doi.org/10.1007/s00158-022-03291-0",
+    "https://doi.org/10.1007/s00158-025-03993-1",
+    "https://doi.org/10.1007/s00170-024-14579-4",
+    "https://doi.org/10.1007/s00723-021-01381-8",
+    "https://doi.org/10.1007/s00773-024-00989-2",
+    "https://doi.org/10.1007/s00773-025-01048-0",
+    "https://doi.org/10.1007/s10270-023-01093-6",
+    "https://doi.org/10.1007/s10334-026-01351-w",
+    "https://doi.org/10.1007/s10548-022-00926-9",
+    "https://doi.org/10.1007/s10825-021-01656-0",
+    "https://doi.org/10.1007/s10846-023-02044-5",
+    "https://doi.org/10.1007/s11071-025-11461-0",
+    "https://doi.org/10.1007/s11265-020-01617-z",
+    "https://doi.org/10.1007/s11334-024-00577-y",
+    "https://doi.org/10.1007/s12021-026-09770-9",
+    "https://doi.org/10.1007/s13160-026-00814-w",
+    "https://doi.org/10.1007/s40042-025-01331-8",
+    "https://doi.org/10.1007/s42102-023-00097-6",
+    "https://doi.org/10.1007/s42102-023-00098-5",
+    "https://doi.org/10.1007/s42154-025-00400-9",
+    "https://doi.org/10.1007/s42452-020-04126-7",
+    "https://doi.org/10.1007/s42452-023-05296-w",
+    "https://doi.org/10.1007/s42835-023-01657-y",
+    "https://doi.org/10.1007/s43994-026-00322-0",
+    "https://doi.org/10.1016/j.applthermaleng.2021.117499",
+    "https://doi.org/10.1016/j.applthermaleng.2026.131932",
+    "https://doi.org/10.1016/j.asej.2020.12.013",
+    "https://doi.org/10.1016/j.asej.2022.102059",
+    "https://doi.org/10.1016/j.asej.2023.102340",
+    "https://doi.org/10.1016/j.autneu.2025.103336",
+    "https://doi.org/10.1016/j.biosystemseng.2021.08.010",
+    "https://doi.org/10.1016/j.bpj.2022.11.1568",
+    "https://doi.org/10.1016/j.brs.2024.11.011",
+    "https://doi.org/10.1016/j.brs.2024.12.631",
+    "https://doi.org/10.1016/j.cageo.2022.105198",
+    "https://doi.org/10.1016/j.cageo.2024.105675",
+    "https://doi.org/10.1016/j.chemolab.2021.104280",
+    "https://doi.org/10.1016/j.chemosphere.2022.136304",
+    "https://doi.org/10.1016/j.cles.2024.100127",
+    "https://doi.org/10.1016/j.cmpb.2023.107976",
+    "https://doi.org/10.1016/j.cogr.2024.07.001",
+    "https://doi.org/10.1016/j.commtr.2025.100204",
+    "https://doi.org/10.1016/j.compgeo.2024.106237",
+    "https://doi.org/10.1016/j.compgeo.2026.108103",
+    "https://doi.org/10.1016/j.compstruc.2024.107429",
+    "https://doi.org/10.1016/j.cpc.2022.108424",
+    "https://doi.org/10.1016/j.csite.2021.101050",
+    "https://doi.org/10.1016/j.dwt.2026.102020",
+    "https://doi.org/10.1016/j.ecmx.2023.100381",
+    "https://doi.org/10.1016/j.ecmx.2024.100603",
+    "https://doi.org/10.1016/j.egyr.2022.08.276",
+    "https://doi.org/10.1016/j.egyr.2022.10.180",
+    "https://doi.org/10.1016/j.egyr.2022.12.088",
+    "https://doi.org/10.1016/j.egyr.2023.03.090",
+    "https://doi.org/10.1016/j.egyr.2023.05.071",
+    "https://doi.org/10.1016/j.egyr.2024.05.043",
+    "https://doi.org/10.1016/j.egyr.2024.06.016",
+    "https://doi.org/10.1016/j.egyr.2024.10.020",
+    "https://doi.org/10.1016/j.egyr.2025.01.080",
+    "https://doi.org/10.1016/j.egyr.2025.02.004",
+    "https://doi.org/10.1016/j.ejrs.2026.08.001",
+    "https://doi.org/10.1016/j.enconman.2025.119596",
+    "https://doi.org/10.1016/j.energy.2026.140154",
+    "https://doi.org/10.1016/j.envsoft.2024.105974",
+    "https://doi.org/10.1016/j.envsoft.2024.106132",
+    "https://doi.org/10.1016/j.epsr.2026.113025",
+    "https://doi.org/10.1016/j.epsr.2026.113431",
+    "https://doi.org/10.1016/j.fuel.2025.136399",
+    "https://doi.org/10.1016/j.fusengdes.2021.112683",
+    "https://doi.org/10.1016/j.geits.2026.100402",
+    "https://doi.org/10.1016/j.gloei.2023.10.004",
+    "https://doi.org/10.1016/j.heliyon.2024.e39382",
+    "https://doi.org/10.1016/j.icheatmasstransfer.2023.106816",
+    "https://doi.org/10.1016/j.idm.2024.02.001",
+    "https://doi.org/10.1016/j.ifacol.2022.07.590",
+    "https://doi.org/10.1016/j.ifacol.2022.09.309",
+    "https://doi.org/10.1016/j.ifacol.2022.10.313",
+    "https://doi.org/10.1016/j.ifacol.2022.10.479",
+    "https://doi.org/10.1016/j.ifacol.2023.10.370",
+    "https://doi.org/10.1016/j.ifacol.2023.10.665",
+    "https://doi.org/10.1016/j.ifacol.2024.05.037",
+    "https://doi.org/10.1016/j.ifacol.2025.08.021",
+    "https://doi.org/10.1016/j.ifacol.2025.08.028",
+    "https://doi.org/10.1016/j.ifacol.2025.12.386",
+    "https://doi.org/10.1016/j.ifacsc.2026.100385",
+    "https://doi.org/10.1016/j.ijepes.2023.109659",
+    "https://doi.org/10.1016/j.ijft.2023.100365",
+    "https://doi.org/10.1016/j.ijhydene.2024.11.014",
+    "https://doi.org/10.1016/j.ijhydene.2026.156791",
+    "https://doi.org/10.1016/j.indcrop.2025.120929",
+    "https://doi.org/10.1016/j.jbiomech.2021.110540",
+    "https://doi.org/10.1016/j.jenvman.2026.130988",
+    "https://doi.org/10.1016/j.jer.2025.06.002",
+    "https://doi.org/10.1016/j.jgsce.2024.205485",
+    "https://doi.org/10.1016/j.jmrt.2025.06.228",
+    "https://doi.org/10.1016/j.jocs.2025.102734",
+    "https://doi.org/10.1016/j.jqsrt.2020.107501",
+    "https://doi.org/10.1016/j.matdes.2026.117478",
+    "https://doi.org/10.1016/j.mechmachtheory.2024.105908",
+    "https://doi.org/10.1016/j.meddos.2025.02.001",
+    "https://doi.org/10.1016/j.mex.2021.101545",
+    "https://doi.org/10.1016/j.mex.2021.101546",
+    "https://doi.org/10.1016/j.mex.2022.101652",
+    "https://doi.org/10.1016/j.mex.2022.101930",
+    "https://doi.org/10.1016/j.mex.2023.102406",
+    "https://doi.org/10.1016/j.mex.2024.102722",
+    "https://doi.org/10.1016/j.mex.2025.103642",
+    "https://doi.org/10.1016/j.net.2023.02.002",
+    "https://doi.org/10.1016/j.neuroimage.2022.119047",
+    "https://doi.org/10.1016/j.nucengdes.2021.111324",
+    "https://doi.org/10.1016/j.nucengdes.2023.112484",
+    "https://doi.org/10.1016/j.nucengdes.2024.113506",
+    "https://doi.org/10.1016/j.nxmate.2026.104184",
+    "https://doi.org/10.1016/j.ohx.2022.e00361",
+    "https://doi.org/10.1016/j.optcom.2024.131021",
+    "https://doi.org/10.1016/j.petsci.2024.02.006",
+    "https://doi.org/10.1016/j.pnucene.2025.106172",
+    "https://doi.org/10.1016/j.powtec.2024.120509",
+    "https://doi.org/10.1016/j.procir.2026.03.124",
+    "https://doi.org/10.1016/j.rineng.2024.103123",
+    "https://doi.org/10.1016/j.rineng.2024.103365",
+    "https://doi.org/10.1016/j.rineng.2025.104300",
+    "https://doi.org/10.1016/j.rineng.2025.106170",
+    "https://doi.org/10.1016/j.rineng.2025.107036",
+    "https://doi.org/10.1016/j.rineng.2026.112824",
+    "https://doi.org/10.1016/j.rineng.2026.114753",
+    "https://doi.org/10.1016/j.robot.2022.104320",
+    "https://doi.org/10.1016/j.simpa.2023.100527",
+    "https://doi.org/10.1016/j.simpa.2023.100579",
+    "https://doi.org/10.1016/j.simpa.2025.100797",
+    "https://doi.org/10.1016/j.simpat.2026.103335",
+    "https://doi.org/10.1016/j.tsep.2026.104493",
+    "https://doi.org/10.1016/j.xpro.2025.103653",
+    "https://doi.org/10.1016/j.xpro.2025.104030",
+    "https://doi.org/10.1017/qua.2025.10047",
+    "https://doi.org/10.1021/acs.energyfuels.4c01250",
+    "https://doi.org/10.1021/acs.iecr.4c02383",
+    "https://doi.org/10.1021/acs.jchemed.2c00981",
+    "https://doi.org/10.1021/acs.jchemed.5c00318",
+    "https://doi.org/10.1021/acssusresmgt.3c00084",
+    "https://doi.org/10.1038/s41598-022-14733-6",
+    "https://doi.org/10.1038/s41598-023-29574-0",
+    "https://doi.org/10.1038/s41598-025-10706-7",
+    "https://doi.org/10.1038/s41598-026-48720-y",
+    "https://doi.org/10.1038/s41598-026-78601-3",
+    "https://doi.org/10.1039/d1cp05145h",
+    "https://doi.org/10.1039/d3ay00750b",
+    "https://doi.org/10.1049/elp2.70188",
+    "https://doi.org/10.1049/enc2.70043",
+    "https://doi.org/10.1049/esi2.70016",
+    "https://doi.org/10.1049/gtd2.12556",
+    "https://doi.org/10.1049/gtd2.12775",
+    "https://doi.org/10.1049/pel2.12507",
+    "https://doi.org/10.1049/pel2.12764",
+    "https://doi.org/10.1049/pel2.12789",
+    "https://doi.org/10.1049/qtc2.12101",
+    "https://doi.org/10.1049/rpg2.12257",
+    "https://doi.org/10.1049/rpg2.12263",
+    "https://doi.org/10.1049/rpg2.12630",
+    "https://doi.org/10.1049/rpg2.12828",
+    "https://doi.org/10.1049/rpg2.13067",
+    "https://doi.org/10.1049/rpg2.70005",
+    "https://doi.org/10.1049/rpg2.70099",
+    "https://doi.org/10.1049/ses2.70027",
+    "https://doi.org/10.1049/tje2.12005",
+    "https://doi.org/10.1049/tje2.70189",
+    "https://doi.org/10.1061/(asce)as.1943-5525.0001420",
+    "https://doi.org/10.1063/5.0247042",
+    "https://doi.org/10.1080/00031305.2023.2179664",
+    "https://doi.org/10.1080/0020739x.2026.2737755",
+    "https://doi.org/10.1080/00220388.2022.2048652",
+    "https://doi.org/10.1080/00423114.2022.2144386",
+    "https://doi.org/10.1080/08993408.2024.2403971",
+    "https://doi.org/10.1080/09205071.2025.2553103",
+    "https://doi.org/10.1080/10255842.2026.2645164",
+    "https://doi.org/10.1080/10407782.2023.2206062",
+    "https://doi.org/10.1080/10511970.2022.2094515",
+    "https://doi.org/10.1080/15325008.2021.2011488",
+    "https://doi.org/10.1080/15325008.2024.2330990",
+    "https://doi.org/10.1080/17486025.2026.2617324",
+    "https://doi.org/10.1080/17513758.2026.2728357",
+    "https://doi.org/10.1080/20464177.2026.2766705",
+    "https://doi.org/10.1080/21642583.2026.2749160",
+    "https://doi.org/10.1080/23080477.2021.1983940",
+    "https://doi.org/10.1080/23742917.2022.2059323",
+    "https://doi.org/10.1088/1361-6404/ac56b2",
+    "https://doi.org/10.1088/1755-1315/939/1/012028",
+    "https://doi.org/10.1088/2631-8695/ae7e3f",
+    "https://doi.org/10.1089/cmb.2022.0352",
+    "https://doi.org/10.1093/bioadv/vbag337",
+    "https://doi.org/10.1093/bioinformatics/btab227",
+    "https://doi.org/10.1093/imanum/drab094",
+    "https://doi.org/10.1093/synbio/ysab007",
+    "https://doi.org/10.1097/mao.0000000000004100",
+    "https://doi.org/10.1098/rspb.2021.2727",
+    "https://doi.org/10.1108/aeat-02-2022-0054",
+    "https://doi.org/10.1108/ijdrbe-05-2021-0049",
+    "https://doi.org/10.1109/access.2021.3051039",
+    "https://doi.org/10.1109/access.2021.3056534",
+    "https://doi.org/10.1109/access.2021.3060044",
+    "https://doi.org/10.1109/access.2021.3070155",
+    "https://doi.org/10.1109/access.2021.3071340",
+    "https://doi.org/10.1109/access.2021.3076787",
+    "https://doi.org/10.1109/access.2021.3095371",
+    "https://doi.org/10.1109/access.2021.3096864",
+    "https://doi.org/10.1109/access.2021.3132802",
+    "https://doi.org/10.1109/access.2021.3135489",
+    "https://doi.org/10.1109/access.2021.3136779",
+    "https://doi.org/10.1109/access.2022.3142014",
+    "https://doi.org/10.1109/access.2022.3155121",
+    "https://doi.org/10.1109/access.2022.3155668",
+    "https://doi.org/10.1109/access.2022.3176006",
+    "https://doi.org/10.1109/access.2022.3184815",
+    "https://doi.org/10.1109/access.2022.3187996",
+    "https://doi.org/10.1109/access.2022.3190312",
+    "https://doi.org/10.1109/access.2022.3209993",
+    "https://doi.org/10.1109/access.2022.3211297",
+    "https://doi.org/10.1109/access.2023.3235209",
+    "https://doi.org/10.1109/access.2023.3241863",
+    "https://doi.org/10.1109/access.2023.3288331",
+    "https://doi.org/10.1109/access.2023.3290316",
+    "https://doi.org/10.1109/access.2023.3303015",
+    "https://doi.org/10.1109/access.2023.3305950",
+    "https://doi.org/10.1109/access.2023.3312180",
+    "https://doi.org/10.1109/access.2023.3318723",
+    "https://doi.org/10.1109/access.2023.3341759",
+    "https://doi.org/10.1109/access.2023.3344664",
+    "https://doi.org/10.1109/access.2023.3347541",
+    "https://doi.org/10.1109/access.2024.3352132",
+    "https://doi.org/10.1109/access.2024.3373902",
+    "https://doi.org/10.1109/access.2024.3421317",
+    "https://doi.org/10.1109/access.2024.3434984",
+    "https://doi.org/10.1109/access.2024.3444752",
+    "https://doi.org/10.1109/access.2024.3449914",
+    "https://doi.org/10.1109/access.2024.3454560",
+    "https://doi.org/10.1109/access.2025.3541172",
+    "https://doi.org/10.1109/access.2025.3544509",
+    "https://doi.org/10.1109/access.2025.3548105",
+    "https://doi.org/10.1109/access.2025.3584059",
+    "https://doi.org/10.1109/access.2025.3585556",
+    "https://doi.org/10.1109/access.2025.3596853",
+    "https://doi.org/10.1109/access.2025.3617967",
+    "https://doi.org/10.1109/access.2025.3633759",
+    "https://doi.org/10.1109/access.2025.3639611",
+    "https://doi.org/10.1109/access.2026.3665822",
+    "https://doi.org/10.1109/access.2026.3666817",
+    "https://doi.org/10.1109/access.2026.3672618",
+    "https://doi.org/10.1109/access.2026.3689426",
+    "https://doi.org/10.1109/access.2026.3689486",
+    "https://doi.org/10.1109/access.2026.3702796",
+    "https://doi.org/10.1109/access.2026.3721218",
+    "https://doi.org/10.1109/access.2026.3730376",
+    "https://doi.org/10.1109/access.2026.3736825",
+    "https://doi.org/10.1109/access.2026.3748498",
+    "https://doi.org/10.1109/access.2026.3753390",
+    "https://doi.org/10.1109/comst.2023.3344671",
+    "https://doi.org/10.1109/jeds.2022.3208241",
+    "https://doi.org/10.1109/jeds.2023.3337517",
+    "https://doi.org/10.1109/jestpe.2021.3103610",
+    "https://doi.org/10.1109/jestpe.2025.3539958",
+    "https://doi.org/10.1109/jestpe.2025.3577502",
+    "https://doi.org/10.1109/jiot.2025.3555582",
+    "https://doi.org/10.1109/joe.2025.3604181",
+    "https://doi.org/10.1109/jsen.2026.3709760",
+    "https://doi.org/10.1109/lcomm.2026.3756843",
+    "https://doi.org/10.1109/lra.2022.3152693",
+    "https://doi.org/10.1109/lra.2022.3190073",
+    "https://doi.org/10.1109/maes.2022.3177576",
+    "https://doi.org/10.1109/map.2021.3053962",
+    "https://doi.org/10.1109/mpel.2021.3075755",
+    "https://doi.org/10.1109/mpot.2024.3349457",
+    "https://doi.org/10.1109/ojcas.2025.3585654",
+    "https://doi.org/10.1109/ojia.2021.3129260",
+    "https://doi.org/10.1109/ojia.2022.3232116",
+    "https://doi.org/10.1109/ojia.2023.3291637",
+    "https://doi.org/10.1109/ojies.2026.3659855",
+    "https://doi.org/10.1109/ojim.2026.3754542",
+    "https://doi.org/10.1109/ojpel.2021.3054310",
+    "https://doi.org/10.1109/ojpel.2026.3684829",
+    "https://doi.org/10.1109/ojpel.2026.3689483",
+    "https://doi.org/10.1109/ojvt.2022.3164461",
+    "https://doi.org/10.1109/ojvt.2023.3337315",
+    "https://doi.org/10.1109/taes.2024.3394461",
+    "https://doi.org/10.1109/taes.2025.3535467",
+    "https://doi.org/10.1109/tasc.2021.3069711",
+    "https://doi.org/10.1109/tasc.2024.3356426",
+    "https://doi.org/10.1109/tasc.2024.3420303",
+    "https://doi.org/10.1109/tasc.2024.3511555",
+    "https://doi.org/10.1109/tase.2024.3411305",
+    "https://doi.org/10.1109/tase.2026.3671059",
+    "https://doi.org/10.1109/tcad.2022.3197693",
+    "https://doi.org/10.1109/tccn.2023.3306391",
+    "https://doi.org/10.1109/tce.2023.3324637",
+    "https://doi.org/10.1109/tcsi.2022.3191740",
+    "https://doi.org/10.1109/tcsi.2024.3415001",
+    "https://doi.org/10.1109/tcyb.2022.3218026",
+    "https://doi.org/10.1109/te.2021.3140051",
+    "https://doi.org/10.1109/tec.2022.3206795",
+    "https://doi.org/10.1109/tec.2023.3258919",
+    "https://doi.org/10.1109/tec.2023.3309955",
+    "https://doi.org/10.1109/tia.2021.3067621",
+    "https://doi.org/10.1109/tia.2022.3199711",
+    "https://doi.org/10.1109/tia.2023.3314015",
+    "https://doi.org/10.1109/tia.2023.3336632",
+    "https://doi.org/10.1109/tia.2024.3395229",
+    "https://doi.org/10.1109/tia.2025.3554127",
+    "https://doi.org/10.1109/tia.2025.3589962",
+    "https://doi.org/10.1109/tia.2026.3724983",
+    "https://doi.org/10.1109/tie.2022.3198262",
+    "https://doi.org/10.1109/tie.2023.3236111",
+    "https://doi.org/10.1109/tie.2023.3281698",
+    "https://doi.org/10.1109/tii.2024.3438235",
+    "https://doi.org/10.1109/tim.2024.3476608",
+    "https://doi.org/10.1109/tits.2021.3088293",
+    "https://doi.org/10.1109/tits.2022.3208565",
+    "https://doi.org/10.1109/tits.2022.3229699",
+    "https://doi.org/10.1109/tits.2023.3262580",
+    "https://doi.org/10.1109/tits.2024.3369308",
+    "https://doi.org/10.1109/tits.2026.3683849",
+    "https://doi.org/10.1109/tits.2026.3759170",
+    "https://doi.org/10.1109/tiv.2021.3049296",
+    "https://doi.org/10.1109/tmag.2021.3077130",
+    "https://doi.org/10.1109/tmag.2021.3086886",
+    "https://doi.org/10.1109/tmc.2026.3723937",
+    "https://doi.org/10.1109/tpel.2023.3268865",
+    "https://doi.org/10.1109/tpwrd.2025.3557059",
+    "https://doi.org/10.1109/tpwrs.2022.3160363",
+    "https://doi.org/10.1109/tse.2026.3747352",
+    "https://doi.org/10.1109/tsg.2022.3141395",
+    "https://doi.org/10.1109/tsg.2022.3178976",
+    "https://doi.org/10.1109/tsg.2025.3604554",
+    "https://doi.org/10.1109/tsg.2025.3650436",
+    "https://doi.org/10.1109/tte.2021.3120032",
+    "https://doi.org/10.1109/tte.2024.3379288",
+    "https://doi.org/10.1109/tte.2024.3496787",
+    "https://doi.org/10.1109/tte.2025.3626454",
+    "https://doi.org/10.1109/tvt.2023.3308577",
+    "https://doi.org/10.1109/tvt.2024.3380745",
+    "https://doi.org/10.1109/tvt.2025.3639568",
+    "https://doi.org/10.1111/2041-210x.14388",
+    "https://doi.org/10.1111/cote.12706",
+    "https://doi.org/10.1111/epi.18681",
+    "https://doi.org/10.1111/micc.12685",
+    "https://doi.org/10.1115/1.4049544",
+    "https://doi.org/10.1115/1.4050610",
+    "https://doi.org/10.1115/1.4051466",
+    "https://doi.org/10.1115/1.4064364",
+    "https://doi.org/10.1117/1.bios.3.4.045001",
+    "https://doi.org/10.1117/1.jatis.11.2.021406",
+    "https://doi.org/10.1117/1.jbo.30.1.016001",
+    "https://doi.org/10.1117/1.nph.10.1.016601",
+    "https://doi.org/10.1121/10.0040342",
+    "https://doi.org/10.1136/bmjoq-2023-002450",
+    "https://doi.org/10.1137/23m1565413",
+    "https://doi.org/10.1137/23m1627729",
+    "https://doi.org/10.1137/25m1722585",
+    "https://doi.org/10.1142/s0218127425501652",
+    "https://doi.org/10.1142/s0218348x23400364",
+    "https://doi.org/10.1142/s1793545822450043",
+    "https://doi.org/10.1142/s2251171725500084",
+    "https://doi.org/10.1142/s2301385025430071",
+    "https://doi.org/10.1145/3596218",
+    "https://doi.org/10.1145/3699674",
+    "https://doi.org/10.1149/1945-7111/ac22c8",
+    "https://doi.org/10.1152/ajpheart.00144.2024",
+    "https://doi.org/10.1155/2021/8032793",
+    "https://doi.org/10.1155/2021/8894563",
+    "https://doi.org/10.1155/2022/2881603",
+    "https://doi.org/10.1155/2022/6096983",
+    "https://doi.org/10.1155/2023/2599161",
+    "https://doi.org/10.1155/2023/2844202",
+    "https://doi.org/10.1155/2023/4176997",
+    "https://doi.org/10.1155/er/2443590",
+    "https://doi.org/10.1155/er/3270718",
+    "https://doi.org/10.1155/er/6847426",
+    "https://doi.org/10.11591/eei.v10i5.3160",
+    "https://doi.org/10.11591/ijai.v11.i3.pp977-985",
+    "https://doi.org/10.11591/ijai.v13.i3.pp3576-3587",
+    "https://doi.org/10.11591/ijape.v15.i1.pp186-194",
+    "https://doi.org/10.11591/ijape.v15.i4.pp1942-1955",
+    "https://doi.org/10.11591/ijeecs.v26.i2.pp648-655",
+    "https://doi.org/10.11591/ijeecs.v29.i1.pp101-109",
+    "https://doi.org/10.11591/ijpeds.v12.i1.pp139-150",
+    "https://doi.org/10.11591/ijpeds.v12.i1.pp431-440",
+    "https://doi.org/10.11591/ijpeds.v15.i1.pp222-238",
+    "https://doi.org/10.11591/ijpeds.v17.i1.pp58-68",
+    "https://doi.org/10.1162/imag.a.88",
+    "https://doi.org/10.1177/01423312251334848",
+    "https://doi.org/10.1177/01445987251329373",
+    "https://doi.org/10.1177/01445987261514960",
+    "https://doi.org/10.1177/02783649211063225",
+    "https://doi.org/10.1177/03064190221085038",
+    "https://doi.org/10.1177/0309524x241269349",
+    "https://doi.org/10.1177/09544070231195233",
+    "https://doi.org/10.1177/09544070241232743",
+    "https://doi.org/10.1177/09544070251338436",
+    "https://doi.org/10.1177/1045389x261491852",
+    "https://doi.org/10.1177/10775463221130825",
+    "https://doi.org/10.1177/13694332211022066",
+    "https://doi.org/10.1177/16878140211053173",
+    "https://doi.org/10.1177/17543371241311676",
+    "https://doi.org/10.1186/s10033-025-01190-1",
+    "https://doi.org/10.1186/s12859-022-04577-2",
+    "https://doi.org/10.1186/s12859-023-05346-5",
+    "https://doi.org/10.1186/s12984-025-01629-5",
+    "https://doi.org/10.1186/s40317-021-00256-w",
+    "https://doi.org/10.1186/s40648-023-00259-7",
+    "https://doi.org/10.1186/s42492-025-00211-z",
+    "https://doi.org/10.1186/s43591-024-00105-6",
+    "https://doi.org/10.12720/sgce.11.1.41-48",
+    "https://doi.org/10.12792/jjiiae.10.1.22",
+    "https://doi.org/10.1287/ijoc.2021.1058",
+    "https://doi.org/10.12941/jksiam.2025.29.026",
+    "https://doi.org/10.1299/jsmemecj.2022.j121-18",
+    "https://doi.org/10.1299/jsmemecj.2022.j191-11",
+    "https://doi.org/10.1299/jsmemecj.2023.s054p-12",
+    "https://doi.org/10.1299/jsmemecj.2024.j071p-28",
+    "https://doi.org/10.1299/jsmemecj.2025.s051-06",
+    "https://doi.org/10.1299/jsmemecj.2025.s201-21",
+    "https://doi.org/10.1299/mej.25-00380",
+    "https://doi.org/10.1299/transjsme.21-00367",
+    "https://doi.org/10.13023/etd.2021.213",
+    "https://doi.org/10.13067/jkiecs.2021.16.2.247",
+    "https://doi.org/10.1364/oe.420493",
+    "https://doi.org/10.1364/oe.564584",
+    "https://doi.org/10.1364/osac.425189",
+    "https://doi.org/10.1371/journal.pcbi.1008614",
+    "https://doi.org/10.1371/journal.pcbi.1012934",
+    "https://doi.org/10.1371/journal.pone.0264101",
+    "https://doi.org/10.1371/journal.pone.0267456",
+    "https://doi.org/10.1371/journal.pone.0281306",
+    "https://doi.org/10.1371/journal.pone.0299142",
+    "https://doi.org/10.1371/journal.pone.0340374",
+    "https://doi.org/10.14243/jsaem.31.147",
+    "https://doi.org/10.14243/jsaem.32.225",
+    "https://doi.org/10.14316/pmp.2022.33.4.172",
+    "https://doi.org/10.14372/iemek.2026.21.2.115",
+    "https://doi.org/10.14988/0002000300",
+    "https://doi.org/10.14988/0002001914",
+    "https://doi.org/10.1504/ijgw.2024.135985",
+    "https://doi.org/10.1504/ijma.2021.120377",
+    "https://doi.org/10.1504/ijma.2022.122318",
+    "https://doi.org/10.1504/ijor.2022.10050447",
+    "https://doi.org/10.1504/ijor.2025.144321",
+    "https://doi.org/10.1504/ijvp.2024.140014",
+    "https://doi.org/10.1515/ijeeps-2020-0170",
+    "https://doi.org/10.1519/ssc.0000000000000624",
+    "https://doi.org/10.15282/ijame.20.4.2023.08.0843",
+    "https://doi.org/10.15282/ijame.22.3.2025.4.0961",
+    "https://doi.org/10.1541/ieejias.141.185",
+    "https://doi.org/10.1541/ieejias.141.718",
+    "https://doi.org/10.1541/ieejias.143.281",
+    "https://doi.org/10.1541/ieejjia.22007153",
+    "https://doi.org/10.1541/ieejjia.23003594",
+    "https://doi.org/10.1541/ieejpes.141.307",
+    "https://doi.org/10.1541/ieejpes.145.311",
+    "https://doi.org/10.15583/jpchrom.2025.021",
+    "https://doi.org/10.15598/aeee.v20i4.4562",
+    "https://doi.org/10.15748/jasse.12.113",
+    "https://doi.org/10.15866/iremos.v16i6.23662",
+    "https://doi.org/10.1587/elex.19.20220066",
+    "https://doi.org/10.1587/nolta.12.309",
+    "https://doi.org/10.1587/transfun.2022eap1108",
+    "https://doi.org/10.17106/jbr.39.10",
+    "https://doi.org/10.17559/tv-20250612002743",
+    "https://doi.org/10.17762/turcomat.v12i6.2106",
+    "https://doi.org/10.17794/rgn.2025.5.4",
+    "https://doi.org/10.17958/ksmt.28.5.202610.1197",
+    "https://doi.org/10.18178/ijeetc.12.5.326-333",
+    "https://doi.org/10.18178/joig.10.4.158-165",
+    "https://doi.org/10.18196/jrc.v7i2.29333",
+    "https://doi.org/10.18282/iac.v6i1.569",
+    "https://doi.org/10.18637/jss.v104.i10",
+    "https://doi.org/10.18860/ijeie.v1i1.34206",
+    "https://doi.org/10.20935/acadquant7844",
+    "https://doi.org/10.20965/ijat.2025.p0050",
+    "https://doi.org/10.21009/spektra.112.01",
+    "https://doi.org/10.21105/jose.00143",
+    "https://doi.org/10.21105/joss.04211",
+    "https://doi.org/10.21105/joss.05039",
+    "https://doi.org/10.21105/joss.05563",
+    "https://doi.org/10.21105/joss.06018",
+    "https://doi.org/10.21105/joss.06772",
+    "https://doi.org/10.21105/joss.06803",
+    "https://doi.org/10.21105/joss.06916",
+    "https://doi.org/10.21105/joss.07610",
+    "https://doi.org/10.21105/joss.07945",
+    "https://doi.org/10.21105/joss.09948",
+    "https://doi.org/10.2116/bunsekikagaku.70.283",
+    "https://doi.org/10.21449/ijate.1025690",
+    "https://doi.org/10.21608/jaet.2022.144591.1194",
+    "https://doi.org/10.21769/bioprotoc.5832",
+    "https://doi.org/10.2197/ipsjjip.29.227",
+    "https://doi.org/10.2197/ipsjjip.30.141",
+    "https://doi.org/10.2197/ipsjjip.30.909",
+    "https://doi.org/10.22441/ijimeam.v7i1.28136",
+    "https://doi.org/10.22441/ijimeam.v7i2.31577",
+    "https://doi.org/10.22441/jtm.v13i3.28138",
+    "https://doi.org/10.22771/nfaa.2022.27.04.01",
+    "https://doi.org/10.22937/ijcsns.2024.24.6.10",
+    "https://doi.org/10.2320/matertrans.mt-mi2022006",
+    "https://doi.org/10.23917/arstech.v3i2.1185",
+    "https://doi.org/10.23919/jcn.2023.000054",
+    "https://doi.org/10.23919/pcmp.2024.000074",
+    "https://doi.org/10.23967/j.rimni.2026.10.76551",
+    "https://doi.org/10.24042/ijecs.v4i2.25071",
+    "https://doi.org/10.24084/reepqj24-149",
+    "https://doi.org/10.24084/reepqj24.232",
+    "https://doi.org/10.24084/repqj20.379",
+    "https://doi.org/10.24297/ijct.v21i.9004",
+    "https://doi.org/10.24727/0002001009",
+    "https://doi.org/10.2475/05.2021.03",
+    "https://doi.org/10.2478/amns-2024-1985",
+    "https://doi.org/10.2478/jee-2024-0005",
+    "https://doi.org/10.2478/jee-2024-0052",
+    "https://doi.org/10.2478/minrv-2024-0029",
+    "https://doi.org/10.24846/v30i2y202103",
+    "https://doi.org/10.2495/cmem-v9-n4-352-364",
+    "https://doi.org/10.2514/1.a36424",
+    "https://doi.org/10.26573/2021.15.3.5",
+    "https://doi.org/10.26634/jfet.16.3.17867",
+    "https://doi.org/10.28991/cej-2026-012-05-05",
+    "https://doi.org/10.29020/nybg.ejpam.v18i4.6820",
+    "https://doi.org/10.29020/nybg.ejpam.v19i2.7140",
+    "https://doi.org/10.29322/ijsrp.15.01.2025.p15712",
+    "https://doi.org/10.2991/jrnal.k.210713.002",
+    "https://doi.org/10.30521/jes.1132111",
+    "https://doi.org/10.30521/jes.1159281",
+    "https://doi.org/10.30574/gjeta.2022.12.2.0145",
+    "https://doi.org/10.30574/gjeta.2026.27.1.0082",
+    "https://doi.org/10.30574/ijsra.2025.14.2.0416",
+    "https://doi.org/10.30574/msarr.2024.12.2.0181",
+    "https://doi.org/10.30574/wjaets.2024.12.2.0338",
+    "https://doi.org/10.30574/wjaets.2024.12.2.0346",
+    "https://doi.org/10.30574/wjarr.2024.23.1.2172",
+    "https://doi.org/10.30574/wjarr.2024.23.1.2258",
+    "https://doi.org/10.30574/wjarr.2024.23.1.2259",
+    "https://doi.org/10.30574/wjarr.2024.23.2.2471",
+    "https://doi.org/10.30574/wjarr.2024.23.2.2518",
+    "https://doi.org/10.30574/wjarr.2024.23.2.2585",
+    "https://doi.org/10.30574/wjarr.2024.23.2.2631",
+    "https://doi.org/10.30574/wjarr.2024.23.3.2752",
+    "https://doi.org/10.30574/wjarr.2025.26.3.2342",
+    "https://doi.org/10.30684/etj.2023.139498.1433",
+    "https://doi.org/10.30935/cedtech/11235",
+    "https://doi.org/10.30958/ajte.11-1-3",
+    "https://doi.org/10.31004/jestm.v6i1.377",
+    "https://doi.org/10.31026/j.eng.2023.10.02",
+    "https://doi.org/10.3103/s8756699024700183",
+    "https://doi.org/10.31031/eme.2022.04.000582",
+    "https://doi.org/10.31031/pps.2024.06.000643",
+    "https://doi.org/10.31033/ijemr.12.1.6",
+    "https://doi.org/10.3126/kjse.v10i1.93875",
+    "https://doi.org/10.3130/aije.89.141",
+    "https://doi.org/10.31763/ijrcs.v4i2.1365",
+    "https://doi.org/10.31763/ijrcs.v5i1.1029",
+    "https://doi.org/10.31818/jknst.2024.12.7.4.529",
+    "https://doi.org/10.31818/jknst.2026.9.9.3.1069",
+    "https://doi.org/10.32056/komag2026.10",
+    "https://doi.org/10.3233/thc-248002",
+    "https://doi.org/10.32604/cmc.2022.020889",
+    "https://doi.org/10.32604/cmc.2023.033405",
+    "https://doi.org/10.32604/iasc.2023.033112",
+    "https://doi.org/10.33096/ilkom.v16i3.2311.236-254",
+    "https://doi.org/10.33097/jncta.2022.06.08.1347",
+    "https://doi.org/10.33425/2690-8077.1175",
+    "https://doi.org/10.33519/kwea.2021.12.4.004",
+    "https://doi.org/10.33519/kwea.2024.15.1.007",
+    "https://doi.org/10.3365/kjmm.2021.59.11.829",
+    "https://doi.org/10.3365/kjmm.2024.62.6.464",
+    "https://doi.org/10.33697/ajur.2024.118",
+    "https://doi.org/10.33851/jmis.2022.9.3.233",
+    "https://doi.org/10.3389/fbuil.2025.1529578",
+    "https://doi.org/10.3389/fenrg.2023.1230641",
+    "https://doi.org/10.3389/fmars.2023.1052119",
+    "https://doi.org/10.3389/fmech.2024.1451042",
+    "https://doi.org/10.3389/fnbot.2022.877069",
+    "https://doi.org/10.3389/fnimg.2022.1070151",
+    "https://doi.org/10.3389/fpsyg.2022.1035518",
+    "https://doi.org/10.3390/a15020065",
+    "https://doi.org/10.3390/a15030074",
+    "https://doi.org/10.3390/a15090296",
+    "https://doi.org/10.3390/a18040218",
+    "https://doi.org/10.3390/act10090243",
+    "https://doi.org/10.3390/act11050123",
+    "https://doi.org/10.3390/act11110332",
+    "https://doi.org/10.3390/act12010004",
+    "https://doi.org/10.3390/act12080305",
+    "https://doi.org/10.3390/act13010020",
+    "https://doi.org/10.3390/act13040132",
+    "https://doi.org/10.3390/act13120500",
+    "https://doi.org/10.3390/act14100508",
+    "https://doi.org/10.3390/act15040179",
+    "https://doi.org/10.3390/act15060354",
+    "https://doi.org/10.3390/act15080410",
+    "https://doi.org/10.3390/act15120662",
+    "https://doi.org/10.3390/agriengineering6020081",
+    "https://doi.org/10.3390/app11031340",
+    "https://doi.org/10.3390/app11041913",
+    "https://doi.org/10.3390/app11052182",
+    "https://doi.org/10.3390/app11073075",
+    "https://doi.org/10.3390/app11125729",
+    "https://doi.org/10.3390/app11188617",
+    "https://doi.org/10.3390/app11188712",
+    "https://doi.org/10.3390/app11199003",
+    "https://doi.org/10.3390/app112210978",
+    "https://doi.org/10.3390/app12031219",
+    "https://doi.org/10.3390/app13053170",
+    "https://doi.org/10.3390/app13053281",
+    "https://doi.org/10.3390/app13137423",
+    "https://doi.org/10.3390/app13169299",
+    "https://doi.org/10.3390/app14030992",
+    "https://doi.org/10.3390/app14051817",
+    "https://doi.org/10.3390/app14125225",
+    "https://doi.org/10.3390/app14156786",
+    "https://doi.org/10.3390/app14219810",
+    "https://doi.org/10.3390/app152413283",
+    "https://doi.org/10.3390/app16031501",
+    "https://doi.org/10.3390/app16157369",
+    "https://doi.org/10.3390/appliedmath2010006",
+    "https://doi.org/10.3390/biom12050620",
+    "https://doi.org/10.3390/cimb47070531",
+    "https://doi.org/10.3390/civileng7020023",
+    "https://doi.org/10.3390/civileng7030042",
+    "https://doi.org/10.3390/cleantechnol4010001",
+    "https://doi.org/10.3390/cleantechnol4040076",
+    "https://doi.org/10.3390/coatings11111324",
+    "https://doi.org/10.3390/computers11060094",
+    "https://doi.org/10.3390/computers13110282",
+    "https://doi.org/10.3390/data7050055",
+    "https://doi.org/10.3390/designs7050114",
+    "https://doi.org/10.3390/drones6040084",
+    "https://doi.org/10.3390/drones9080581",
+    "https://doi.org/10.3390/electronics10101204",
+    "https://doi.org/10.3390/electronics10161899",
+    "https://doi.org/10.3390/electronics10222812",
+    "https://doi.org/10.3390/electronics11233931",
+    "https://doi.org/10.3390/electronics12030599",
+    "https://doi.org/10.3390/electronics13020398",
+    "https://doi.org/10.3390/electronics13030486",
+    "https://doi.org/10.3390/electronics13040690",
+    "https://doi.org/10.3390/electronics13061057",
+    "https://doi.org/10.3390/electronics13132610",
+    "https://doi.org/10.3390/electronics13142863",
+    "https://doi.org/10.3390/electronics14030507",
+    "https://doi.org/10.3390/electronics14030557",
+    "https://doi.org/10.3390/electronics14173394",
+    "https://doi.org/10.3390/electronics15030521",
+    "https://doi.org/10.3390/electronics15030701",
+    "https://doi.org/10.3390/en14020366",
+    "https://doi.org/10.3390/en14020430",
+    "https://doi.org/10.3390/en14051493",
+    "https://doi.org/10.3390/en14071960",
+    "https://doi.org/10.3390/en14133810",
+    "https://doi.org/10.3390/en14154590",
+    "https://doi.org/10.3390/en14175270",
+    "https://doi.org/10.3390/en14227775",
+    "https://doi.org/10.3390/en14238037",
+    "https://doi.org/10.3390/en15010296",
+    "https://doi.org/10.3390/en15020642",
+    "https://doi.org/10.3390/en15030693",
+    "https://doi.org/10.3390/en15031084",
+    "https://doi.org/10.3390/en15041402",
+    "https://doi.org/10.3390/en15072513",
+    "https://doi.org/10.3390/en15093248",
+    "https://doi.org/10.3390/en15093403",
+    "https://doi.org/10.3390/en15103515",
+    "https://doi.org/10.3390/en15103644",
+    "https://doi.org/10.3390/en15103789",
+    "https://doi.org/10.3390/en15155411",
+    "https://doi.org/10.3390/en15176293",
+    "https://doi.org/10.3390/en15197051",
+    "https://doi.org/10.3390/en15228623",
+    "https://doi.org/10.3390/en15228776",
+    "https://doi.org/10.3390/en15238884",
+    "https://doi.org/10.3390/en15249564",
+    "https://doi.org/10.3390/en16010399",
+    "https://doi.org/10.3390/en16010453",
+    "https://doi.org/10.3390/en16020759",
+    "https://doi.org/10.3390/en16020940",
+    "https://doi.org/10.3390/en16031053",
+    "https://doi.org/10.3390/en16052143",
+    "https://doi.org/10.3390/en16052194",
+    "https://doi.org/10.3390/en16052445",
+    "https://doi.org/10.3390/en16062650",
+    "https://doi.org/10.3390/en16062660",
+    "https://doi.org/10.3390/en16145325",
+    "https://doi.org/10.3390/en16165907",
+    "https://doi.org/10.3390/en16227628",
+    "https://doi.org/10.3390/en17020471",
+    "https://doi.org/10.3390/en17030593",
+    "https://doi.org/10.3390/en17040831",
+    "https://doi.org/10.3390/en17061367",
+    "https://doi.org/10.3390/en17061426",
+    "https://doi.org/10.3390/en17133218",
+    "https://doi.org/10.3390/en17205152",
+    "https://doi.org/10.3390/en17236054",
+    "https://doi.org/10.3390/en17246467",
+    "https://doi.org/10.3390/en18010116",
+    "https://doi.org/10.3390/en18010124",
+    "https://doi.org/10.3390/en18020341",
+    "https://doi.org/10.3390/en18061416",
+    "https://doi.org/10.3390/en18082107",
+    "https://doi.org/10.3390/en18112739",
+    "https://doi.org/10.3390/en18154124",
+    "https://doi.org/10.3390/en18185041",
+    "https://doi.org/10.3390/en18215676",
+    "https://doi.org/10.3390/en19040967",
+    "https://doi.org/10.3390/en19112640",
+    "https://doi.org/10.3390/en19246200",
+    "https://doi.org/10.3390/fractalfract6050263",
+    "https://doi.org/10.3390/futuretransp3020038",
+    "https://doi.org/10.3390/healthcare9070911",
+    "https://doi.org/10.3390/horticulturae10030302",
+    "https://doi.org/10.3390/jmse11071260",
+    "https://doi.org/10.3390/jmse13020328",
+    "https://doi.org/10.3390/jmse13091727",
+    "https://doi.org/10.3390/jmse14131179",
+    "https://doi.org/10.3390/jne5030019",
+    "https://doi.org/10.3390/machines11070671",
+    "https://doi.org/10.3390/machines11121069",
+    "https://doi.org/10.3390/machines12070465",
+    "https://doi.org/10.3390/machines13040328",
+    "https://doi.org/10.3390/machines9010020",
+    "https://doi.org/10.3390/math10010115",
+    "https://doi.org/10.3390/math10101659",
+    "https://doi.org/10.3390/math10162877",
+    "https://doi.org/10.3390/math10203826",
+    "https://doi.org/10.3390/math10203853",
+    "https://doi.org/10.3390/math10234623",
+    "https://doi.org/10.3390/math11051237",
+    "https://doi.org/10.3390/math11092100",
+    "https://doi.org/10.3390/math11092139",
+    "https://doi.org/10.3390/math11112543",
+    "https://doi.org/10.3390/math11173791",
+    "https://doi.org/10.3390/math14020260",
+    "https://doi.org/10.3390/mca27050081",
+    "https://doi.org/10.3390/mi16030355",
+    "https://doi.org/10.3390/modelling5030066",
+    "https://doi.org/10.3390/nano12040660",
+    "https://doi.org/10.3390/nano12173029",
+    "https://doi.org/10.3390/pr13061912",
+    "https://doi.org/10.3390/pr13072229",
+    "https://doi.org/10.3390/pr13082526",
+    "https://doi.org/10.3390/robotics11020033",
+    "https://doi.org/10.3390/robotics11030060",
+    "https://doi.org/10.3390/robotics15040074",
+    "https://doi.org/10.3390/rs13234906",
+    "https://doi.org/10.3390/s21134345",
+    "https://doi.org/10.3390/s21206845",
+    "https://doi.org/10.3390/s21217133",
+    "https://doi.org/10.3390/s22218461",
+    "https://doi.org/10.3390/s23031462",
+    "https://doi.org/10.3390/s23136025",
+    "https://doi.org/10.3390/s24092741",
+    "https://doi.org/10.3390/s24165323",
+    "https://doi.org/10.3390/s24227292",
+    "https://doi.org/10.3390/s26061925",
+    "https://doi.org/10.3390/su13116163",
+    "https://doi.org/10.3390/su13179918",
+    "https://doi.org/10.3390/su131910778",
+    "https://doi.org/10.3390/su14020929",
+    "https://doi.org/10.3390/su14137777",
+    "https://doi.org/10.3390/su14148655",
+    "https://doi.org/10.3390/su141911800",
+    "https://doi.org/10.3390/su15043326",
+    "https://doi.org/10.3390/su15065209",
+    "https://doi.org/10.3390/su15065575",
+    "https://doi.org/10.3390/su15086737",
+    "https://doi.org/10.3390/su15097345",
+    "https://doi.org/10.3390/su15108416",
+    "https://doi.org/10.3390/su152416953",
+    "https://doi.org/10.3390/su16010432",
+    "https://doi.org/10.3390/su16229948",
+    "https://doi.org/10.3390/su18084120",
+    "https://doi.org/10.3390/sym13050791",
+    "https://doi.org/10.3390/systems14010087",
+    "https://doi.org/10.3390/technologies10020040",
+    "https://doi.org/10.3390/thermo3030025",
+    "https://doi.org/10.3390/vibration6010018",
+    "https://doi.org/10.3390/vibration7030034",
+    "https://doi.org/10.3390/waste3030023",
+    "https://doi.org/10.3390/wevj12030098",
+    "https://doi.org/10.3390/wevj14010016",
+    "https://doi.org/10.3390/wevj15100476",
+    "https://doi.org/10.3390/wevj16050279",
+    "https://doi.org/10.3390/wevj17080422",
+    "https://doi.org/10.35272/jaet.2024.17.2.57",
+    "https://doi.org/10.35530/it.077.04.2025112",
+    "https://doi.org/10.35741/issn.0258-2724.56.3.1",
+    "https://doi.org/10.35784/iapgos.5326",
+    "https://doi.org/10.35833/mpce.2021.000565",
+    "https://doi.org/10.35848/1347-4065/ae01ad",
+    "https://doi.org/10.36001/ijphm.2026.v17i2.4974",
+    "https://doi.org/10.36959/673/376",
+    "https://doi.org/10.37394/23201.2021.20.14",
+    "https://doi.org/10.37394/232010.2026.23.5",
+    "https://doi.org/10.37394/232015.2021.17.85",
+    "https://doi.org/10.37394/232016.2026.21.38",
+    "https://doi.org/10.37394/232027.2025.7.28",
+    "https://doi.org/10.37394/23203.2023.18.54",
+    "https://doi.org/10.37798/2023724499",
+    "https://doi.org/10.3791/68350",
+    "https://doi.org/10.3791/71079",
+    "https://doi.org/10.37934/araset.32.2.164174",
+    "https://doi.org/10.37934/araset.42.1.5772",
+    "https://doi.org/10.37934/araset.63.4.3651",
+    "https://doi.org/10.3795/ksme-a.2024.48.2.129",
+    "https://doi.org/10.3795/ksme-a.2026.50.11.947",
+    "https://doi.org/10.3837/tiis.2024.01.008",
+    "https://doi.org/10.3844/pisp.2025.7.17",
+    "https://doi.org/10.3847/2515-5172/adfcd1",
+    "https://doi.org/10.3934/energy.2021057",
+    "https://doi.org/10.3934/math.20241125",
+    "https://doi.org/10.3934/math.2025046",
+    "https://doi.org/10.3934/math.2025307",
+    "https://doi.org/10.3991/ijet.v16i10.19269",
+    "https://doi.org/10.4081/jae.2025.1819",
+    "https://doi.org/10.4236/cn.2021.132005",
+    "https://doi.org/10.4236/epe.2021.137020",
+    "https://doi.org/10.4236/jpee.2022.109001",
+    "https://doi.org/10.4236/jpee.2025.136007",
+    "https://doi.org/10.4236/oalib.1110272",
+    "https://doi.org/10.4236/ojee.2022.112003",
+    "https://doi.org/10.4236/ojmsi.2025.133008",
+    "https://doi.org/10.4236/ojmsi.2026.141002",
+    "https://doi.org/10.4271/03-16-02-0015",
+    "https://doi.org/10.4271/2023-01-0116",
+    "https://doi.org/10.4307/jsee.69.4_20",
+    "https://doi.org/10.4307/jsee.70.1_58",
+    "https://doi.org/10.4307/jsee.73.3_19",
+    "https://doi.org/10.46246/kjasem.240023",
+    "https://doi.org/10.46604/aiti.2024.14243",
+    "https://doi.org/10.46670/jsst.2025.34.6.682",
+    "https://doi.org/10.46947/joaasr632024945",
+    "https://doi.org/10.47119/ijrp10020811120269844",
+    "https://doi.org/10.47191/ijcsrr/v7-i10-17",
+    "https://doi.org/10.47363/jeast/2023(5)177",
+    "https://doi.org/10.47611/jsrhs.v10i3.2154",
+    "https://doi.org/10.47611/jsrhs.v11i3.3580",
+    "https://doi.org/10.47974/jsms-1316",
+    "https://doi.org/10.5115/acb.26.180",
+    "https://doi.org/10.5139/jksas.2023.51.3.207",
+    "https://doi.org/10.5140/jass.2026.43.2.35",
+    "https://doi.org/10.51588/vs3w3095",
+    "https://doi.org/10.51594/estj.v3i1.256",
+    "https://doi.org/10.5194/gmd-15-2105-2022",
+    "https://doi.org/10.5194/gmd-16-5653-2023",
+    "https://doi.org/10.5207/jieie.2022.36.8.039",
+    "https://doi.org/10.5207/jieie.2023.37.1.053",
+    "https://doi.org/10.5207/jieie.2023.37.2.083",
+    "https://doi.org/10.5207/jieie.2025.39.4.283",
+    "https://doi.org/10.5207/jieie.2026.40.4.264",
+    "https://doi.org/10.5281/zenodo.14500769",
+    "https://doi.org/10.5281/zenodo.17218777",
+    "https://doi.org/10.5281/zenodo.17510369",
+    "https://doi.org/10.5281/zenodo.17510779",
+    "https://doi.org/10.5281/zenodo.17536361",
+    "https://doi.org/10.5281/zenodo.17871476",
+    "https://doi.org/10.5281/zenodo.17978310",
+    "https://doi.org/10.5281/zenodo.19320941",
+    "https://doi.org/10.5281/zenodo.19325818",
+    "https://doi.org/10.5281/zenodo.19331529",
+    "https://doi.org/10.5281/zenodo.19445749",
+    "https://doi.org/10.5281/zenodo.19543343",
+    "https://doi.org/10.5281/zenodo.20486040",
+    "https://doi.org/10.5281/zenodo.20682234",
+    "https://doi.org/10.5281/zenodo.20802961",
+    "https://doi.org/10.5281/zenodo.21384424",
+    "https://doi.org/10.5281/zenodo.22051266",
+    "https://doi.org/10.5281/zenodo.22108184",
+    "https://doi.org/10.5281/zenodo.22756930",
+    "https://doi.org/10.5281/zenodo.22791862",
+    "https://doi.org/10.5281/zenodo.22862999",
+    "https://doi.org/10.5281/zenodo.23136630",
+    "https://doi.org/10.5281/zenodo.24084537",
+    "https://doi.org/10.5281/zenodo.24379171",
+    "https://doi.org/10.5281/zenodo.24651312",
+    "https://doi.org/10.5281/zenodo.4541344",
+    "https://doi.org/10.5281/zenodo.6365367",
+    "https://doi.org/10.5281/zenodo.6635547",
+    "https://doi.org/10.5281/zenodo.6730811",
+    "https://doi.org/10.5281/zenodo.7054429",
+    "https://doi.org/10.5281/zenodo.7302776",
+    "https://doi.org/10.5281/zenodo.7390437",
+    "https://doi.org/10.5281/zenodo.7804554",
+    "https://doi.org/10.5281/zenodo.7953791",
+    "https://doi.org/10.5281/zenodo.8128563",
+    "https://doi.org/10.5281/zenodo.8174506",
+    "https://doi.org/10.5281/zenodo.8200031",
+    "https://doi.org/10.5281/zenodo.8212994",
+    "https://doi.org/10.5281/zenodo.8271870",
+    "https://doi.org/10.5281/zenodo.8320612",
+    "https://doi.org/10.5281/zenodo.8361515",
+    "https://doi.org/10.5302/j.icros.2023.23.0045",
+    "https://doi.org/10.5302/j.icros.2024.23.8008",
+    "https://doi.org/10.5302/j.icros.2025.25.0005",
+    "https://doi.org/10.5370/kiee.2021.70.10.1425",
+    "https://doi.org/10.5370/kiee.2022.71.4.566",
+    "https://doi.org/10.5370/kiee.2022.71.8.1070",
+    "https://doi.org/10.5370/kiee.2024.73.1.170",
+    "https://doi.org/10.5370/kiee.2024.73.6.931",
+    "https://doi.org/10.5370/kiee.2025.74.9.1521",
+    "https://doi.org/10.5370/kiee.2026.75.2.426",
+    "https://doi.org/10.5370/kiee.2026.75.8.1986",
+    "https://doi.org/10.53891/00135860_2021_1_2",
+    "https://doi.org/10.54033/cadpedv22n13-249",
+    "https://doi.org/10.54254/2755-2721/2024.20582",
+    "https://doi.org/10.54254/2755-2721/2025.po23600",
+    "https://doi.org/10.54254/2755-2721/4/20230343",
+    "https://doi.org/10.54254/2755-2721/55/20241491",
+    "https://doi.org/10.54254/2755-2721/81/20241028",
+    "https://doi.org/10.54389/fnsb7045",
+    "https://doi.org/10.5455/jjee.204-1687812578",
+    "https://doi.org/10.55041/ijsrem41061",
+    "https://doi.org/10.5515/kjkiees.2022.33.9.720",
+    "https://doi.org/10.5515/kjkiees.2023.34.3.197",
+    "https://doi.org/10.5515/kjkiees.2024.35.11.888",
+    "https://doi.org/10.55214/2576-8484.v9i7.9008",
+    "https://doi.org/10.55248/gengpi.4.1023.102643",
+    "https://doi.org/10.55248/gengpi.5.0824.2312",
+    "https://doi.org/10.55549/epstem.1225077",
+    "https://doi.org/10.55670/fpll.futech.3.1.4",
+    "https://doi.org/10.5573/ieie.2025.62.4.3",
+    "https://doi.org/10.5603/rpor.a2022.0063",
+    "https://doi.org/10.56083/rcv3n6-018",
+    "https://doi.org/10.5626/jok.2024.51.6.528",
+    "https://doi.org/10.5685/plmorphol.36.ii",
+    "https://doi.org/10.5755/j02.mech.45616",
+    "https://doi.org/10.5762/kais.2023.24.9.1",
+    "https://doi.org/10.5762/kais.2025.26.10.485",
+    "https://doi.org/10.58940/2329-258x.1982",
+    "https://doi.org/10.59287/ijanser.1340",
+    "https://doi.org/10.60087/jaigs.v7i01.321",
+    "https://doi.org/10.6109/jkiice.2023.27.4.552",
+    "https://doi.org/10.6109/jkiice.2025.29.3.444",
+    "https://doi.org/10.6113/tkpe.2024.29.6.439",
+    "https://doi.org/10.6113/tkpe.2025.30.2.133",
+    "https://doi.org/10.61514/ieeep.v105i1.310",
+    "https://doi.org/10.62292/njtep.v4i3.2026.175",
+    "https://doi.org/10.62760/iteecs.2.3.2023.56",
+    "https://doi.org/10.62760/iteecs.5.1.2026.176",
+    "https://doi.org/10.62777/aeit.v2i2.87",
+    "https://doi.org/10.63328/ijcser-v1ri1p3",
+    "https://doi.org/10.6339/21-jds998",
+    "https://doi.org/10.6339/jds.201707_15(3).0001",
+    "https://doi.org/10.63680/ijsate0324085.011",
+    "https://doi.org/10.63958/azojete/2026/22/03/004",
+    "https://doi.org/10.65102/is2026035",
+    "https://doi.org/10.66972/ada2120266",
+    "https://doi.org/10.69888/ftses.2025.000414",
+    "https://doi.org/10.70259/engjer.2024.851818",
+    "https://doi.org/10.70382/nijpas.v9i9.009",
+    "https://doi.org/10.7144/sgf.30.119",
+    "https://doi.org/10.7210/jrsj.44.125",
+    "https://doi.org/10.7316/khnes.2021.32.6.497",
+    "https://doi.org/10.7467/ksae.2026.34.11.1265",
+    "https://doi.org/10.7467/ksae.2026.34.4.393",
+    "https://doi.org/10.7472/jksii.2025.26.6.13",
+    "https://doi.org/10.7734/coseik.2025.38.6.371",
+    "https://doi.org/10.7736/jkspe.024.084",
+    "https://doi.org/10.7836/kses.2021.41.4.049",
+    "https://doi.org/10.7840/kics.2022.47.8.1059",
+    "https://doi.org/10.7840/kics.2023.48.5.543",
+    "https://doi.org/10.7840/kics.2024.49.9.1295",
+    "https://doi.org/10.7840/kics.2025.50.11.1725",
+    "https://doi.org/10.7840/kics.2025.50.12.1903",
+    "https://doi.org/10.7840/kics.2025.50.3.428",
+    "https://doi.org/10.7840/kics.2025.50.8.1242",
+    "https://doi.org/10.9726/kspse.2024.28.6.106",
+    "https://doi.org/10.9734/jsrr/2025/v31i123802",
+    "https://doi.org/10.9746/sicetr.59.472",
+    "https://doi.org/10.9766/kimst.2021.24.4.357"
   ],
   "university_countries": {
     "\"Dunarea de Jos\" University of Galati": [
@@ -330,6 +1147,9 @@
     ],
     "Abdul Wali Khan University Mardan": [
       "PK"
+    ],
+    "Abdullah Al Salem University": [
+      "KW"
     ],
     "Abdullah Gül University": [
       "TR"
@@ -435,6 +1255,9 @@
     ],
     "Adelaide University": [
       "AU"
+    ],
+    "Adeleke University": [
+      "NG"
     ],
     "Adelphi University": [
       "US"
@@ -555,6 +1378,9 @@
       "JP"
     ],
     "Aichi University": [
+      "JP"
+    ],
+    "Aichi University of Technology": [
       "JP"
     ],
     "Ain Shams University": [
@@ -1909,6 +2735,9 @@
     "Bern University of Applied Sciences": [
       "CH"
     ],
+    "Bethune-Cookman University": [
+      "US"
+    ],
     "Beykent University": [
       "TR"
     ],
@@ -2248,6 +3077,9 @@
     "CGC College of Engineering": [
       "IN"
     ],
+    "CGC University, Mohali": [
+      "IN"
+    ],
     "CHA University": [
       "KR"
     ],
@@ -2311,7 +3143,13 @@
     "Caleb University": [
       "NG"
     ],
+    "California College of the Arts": [
+      "US"
+    ],
     "California Institute of Technology": [
+      "US"
+    ],
+    "California Northstate University": [
       "US"
     ],
     "California Polytechnic State University": [
@@ -2326,6 +3164,9 @@
     "California State University System": [
       "US"
     ],
+    "California State University, Channel Islands": [
+      "US"
+    ],
     "California State University, Chico": [
       "US"
     ],
@@ -2336,6 +3177,9 @@
       "US"
     ],
     "California State University, Fullerton": [
+      "US"
+    ],
+    "California State University, Long Beach": [
       "US"
     ],
     "California State University, Monterey Bay": [
@@ -2451,6 +3295,12 @@
     ],
     "Carol Davila University of Medicine and Pharmacy": [
       "RO"
+    ],
+    "Carol I National Defence University": [
+      "RO"
+    ],
+    "Carthage College": [
+      "US"
     ],
     "Case Western Reserve University": [
       "US"
@@ -2753,6 +3603,9 @@
       "SE"
     ],
     "Chameli Devi Group of Institutions": [
+      "IN"
+    ],
+    "Chandigarh Engineering College-CGC, Landran, Mohali": [
       "IN"
     ],
     "Chandigarh Group of Colleges": [
@@ -3351,6 +4204,9 @@
       "US"
     ],
     "Columbia University": [
+      "US"
+    ],
+    "Columbus State University": [
       "US"
     ],
     "Comenius University Bratislava": [
@@ -4112,6 +4968,9 @@
     "Edith Cowan University": [
       "AU"
     ],
+    "Edo State University Uzairue": [
+      "NG"
+    ],
     "Eduardo Mondlane University": [
       "MZ"
     ],
@@ -4508,8 +5367,14 @@
     "FernUniversität in Hagen": [
       "DE"
     ],
+    "Ferris State University": [
+      "US"
+    ],
     "Ferrum College": [
       "US"
+    ],
+    "Fezzan University": [
+      "LY"
     ],
     "Fiji National University": [
       "FJ"
@@ -4661,6 +5526,9 @@
     "Fukuoka University": [
       "JP"
     ],
+    "Fukushima Institute for Research, Education and Innovation": [
+      "JP"
+    ],
     "Fukushima Medical University": [
       "JP"
     ],
@@ -4777,6 +5645,9 @@
     ],
     "Gannan University of Science and Technology": [
       "CN"
+    ],
+    "Gannon University": [
+      "US"
     ],
     "Ganpat University": [
       "IN"
@@ -4917,6 +5788,9 @@
     "Ghent University": [
       "BE"
     ],
+    "Ghent University Global Campus": [
+      "KR"
+    ],
     "Gheorghe Asachi Technical University of Iași": [
       "RO"
     ],
@@ -4964,6 +5838,9 @@
     ],
     "Goldsmiths University of London": [
       "GB"
+    ],
+    "Golestan University": [
+      "IR"
     ],
     "Golpayegan University of Engineering": [
       "IR"
@@ -5547,6 +6424,12 @@
     "Hanshin University": [
       "KR"
     ],
+    "Hansung University": [
+      "KR"
+    ],
+    "Hanyang Cyber University": [
+      "KR"
+    ],
     "Hanyang University": [
       "KR"
     ],
@@ -5707,6 +6590,9 @@
       "CN"
     ],
     "Hefei University": [
+      "CN"
+    ],
+    "Hefei University of Economics": [
       "CN"
     ],
     "Hefei University of Technology": [
@@ -6051,6 +6937,9 @@
     "Hotchkiss Brain Institute": [
       "CA"
     ],
+    "Howard University": [
+      "US"
+    ],
     "Howon University": [
       "KR"
     ],
@@ -6226,6 +7115,9 @@
       "JP"
     ],
     "Hyogo University": [
+      "JP"
+    ],
+    "Hyogo University of Teacher Education": [
       "JP"
     ],
     "Høyskolen Kristiania": [
@@ -6722,6 +7614,9 @@
     "Indonesia Defense University": [
       "ID"
     ],
+    "Indonesia Open University": [
+      "ID"
+    ],
     "Indonesia University of Education": [
       "ID"
     ],
@@ -6891,6 +7786,9 @@
     "Institut Teknologi Dan Bisnis STIKOM Bali": [
       "ID"
     ],
+    "Institut Teknologi Nasional Bandung": [
+      "ID"
+    ],
     "Institut Teknologi Nasional Malang": [
       "ID"
     ],
@@ -6898,6 +7796,9 @@
       "ID"
     ],
     "Institut Teknologi Telkom Purwokerto": [
+      "ID"
+    ],
+    "Institut Teknologi dan Bisnis Nobel Indonesia": [
       "ID"
     ],
     "Institut Terre & Environnement de Strasbourg": [
@@ -6940,6 +7841,9 @@
       "DE"
     ],
     "Institut polytechnique de Grenoble": [
+      "FR"
+    ],
+    "Institut supérieur de l'automobile et des transports": [
       "FR"
     ],
     "Institut universitaire de cardiologie et de pneumologie de Québec": [
@@ -7115,6 +8019,9 @@
     ],
     "Instituto Gulbenkian de Ciência": [
       "PT"
+    ],
+    "Instituto Mauá de Tecnologia": [
+      "BR"
     ],
     "Instituto Piaget": [
       "PT"
@@ -7432,6 +8339,9 @@
       "IR"
     ],
     "Islamic Azad University, Babol": [
+      "IR"
+    ],
+    "Islamic Azad University, Bojnourd Branch": [
       "IR"
     ],
     "Islamic Azad University, Bonab Branch": [
@@ -8433,6 +9343,9 @@
     "Kent State University": [
       "US"
     ],
+    "Kentucky State University": [
+      "US"
+    ],
     "Kenyatta University": [
       "KE"
     ],
@@ -8507,6 +9420,12 @@
     ],
     "Khwaja Moinuddin Chishti Language University, Lucknow, U.P.": [
       "IN"
+    ],
+    "Khwopa College of Engineering": [
+      "NP"
+    ],
+    "Khwopa Engineering College": [
+      "NP"
     ],
     "Kibi International University": [
       "JP"
@@ -8682,6 +9601,9 @@
     "Korea Institute of Materials Science": [
       "KR"
     ],
+    "Korea Lift College": [
+      "KR"
+    ],
     "Korea Maritime and Ocean University": [
       "KR"
     ],
@@ -8704,6 +9626,9 @@
       "KR"
     ],
     "Korea University of Technology and Education": [
+      "KR"
+    ],
+    "Korean Bible University": [
       "KR"
     ],
     "Kosar University of Bojnord": [
@@ -8793,6 +9718,9 @@
     "Kurukshetra University": [
       "IN"
     ],
+    "Kurume Institute of Technology": [
+      "JP"
+    ],
     "Kurume University": [
       "JP"
     ],
@@ -8822,6 +9750,9 @@
     ],
     "Kwansei Gakuin University": [
       "JP"
+    ],
+    "Kyambogo University": [
+      "UG"
     ],
     "Kyonggi University": [
       "KR"
@@ -8915,6 +9846,9 @@
     ],
     "L'Institut Agro": [
       "FR"
+    ],
+    "L. N. Gumilyov Eurasian National University": [
+      "KZ"
     ],
     "LDRP Institute of Technology and Research": [
       "IN"
@@ -9111,6 +10045,9 @@
     ],
     "Leuphana University of Lüneburg": [
       "DE"
+    ],
+    "Lewis & Clark College": [
+      "US"
     ],
     "Liaocheng University": [
       "CN"
@@ -9820,6 +10757,9 @@
     "McMaster University": [
       "CA"
     ],
+    "Medaille University": [
+      "US"
+    ],
     "Medan Area University": [
       "ID"
     ],
@@ -9955,6 +10895,9 @@
     "Messiah University": [
       "US"
     ],
+    "Metropolitan State University of Denver": [
+      "US"
+    ],
     "Mewar University": [
       "IN"
     ],
@@ -10026,6 +10969,9 @@
     ],
     "Milwaukee School of Engineering": [
       "US"
+    ],
+    "Mindanao State University – Iligan Institute of Technology": [
+      "PH"
     ],
     "Mines Saint-Étienne": [
       "FR"
@@ -10154,6 +11100,9 @@
       "MN"
     ],
     "Mongolian National University of Medical Sciences": [
+      "MN"
+    ],
+    "Mongolian University of Science and Technology": [
       "MN"
     ],
     "Monmouth University": [
@@ -10366,6 +11315,9 @@
     "NIMS University": [
       "IN"
     ],
+    "NMAM Institute of Technology": [
+      "IN"
+    ],
     "NOVA School of Business and Economics": [
       "PT"
     ],
@@ -10443,6 +11395,9 @@
     ],
     "Namal University": [
       "PK"
+    ],
+    "Nambu University": [
+      "KR"
     ],
     "Namibia University of Science and Technology": [
       "NA"
@@ -10590,6 +11545,9 @@
     ],
     "Narsee Monjee Institute of Management Studies": [
       "IN"
+    ],
+    "Naruto University of Education": [
+      "JP"
     ],
     "Nation University": [
       "TH"
@@ -10801,6 +11759,12 @@
     "National Institute of Technology, Kagawa College": [
       "JP"
     ],
+    "National Institute of Technology, Kure College": [
+      "JP"
+    ],
+    "National Institute of Technology, Kurume College": [
+      "JP"
+    ],
     "National Institute of Technology, Kushiro College": [
       "JP"
     ],
@@ -10810,11 +11774,17 @@
     "National Institute of Technology, Nara College": [
       "JP"
     ],
+    "National Institute of Technology, Niihama College": [
+      "JP"
+    ],
     "National Institute of Technology, Oita College": [
       "JP"
     ],
     "National Institute of Technology, Puducherry": [
       "IN"
+    ],
+    "National Institute of Technology, Tokyo College": [
+      "JP"
     ],
     "National Institute of Textile Engineering and Research": [
       "BD"
@@ -11258,6 +12228,9 @@
     "Ningxia University": [
       "CN"
     ],
+    "Nippon Institute of Technology": [
+      "JP"
+    ],
     "Nippon Medical School": [
       "JP"
     ],
@@ -11559,6 +12532,9 @@
     "Offenburg University of Applied Sciences": [
       "DE"
     ],
+    "Ohio Northern University": [
+      "US"
+    ],
     "Ohio University": [
       "US"
     ],
@@ -11829,6 +12805,9 @@
     "Palacký University Olomouc": [
       "CZ"
     ],
+    "Palestine Polytechnic University": [
+      "PS"
+    ],
     "Palestine Technical College": [
       "PS"
     ],
@@ -11839,6 +12818,9 @@
       "US"
     ],
     "Pampanga State Agricultural University": [
+      "PH"
+    ],
+    "Pampanga State University": [
       "PH"
     ],
     "Pan African University Institute for Basic Sciences, Technology and Innovation": [
@@ -12341,6 +13323,9 @@
     "Purdue University Fort Wayne": [
       "US"
     ],
+    "Purdue University Northwest": [
+      "US"
+    ],
     "Purdue University West Lafayette": [
       "US"
     ],
@@ -12745,6 +13730,9 @@
     ],
     "Reichman University": [
       "IL"
+    ],
+    "Reitaku University": [
+      "JP"
     ],
     "Renaissance Computing Institute": [
       "US"
@@ -13919,6 +14907,9 @@
     "Shizuoka University": [
       "JP"
     ],
+    "Shizuoka University of Art and Culture": [
+      "JP"
+    ],
     "Shobhit University": [
       "IN"
     ],
@@ -14022,6 +15013,9 @@
       "CN"
     ],
     "Sichuan Normal University": [
+      "CN"
+    ],
+    "Sichuan Technology & Business College": [
       "CN"
     ],
     "Sichuan Tourism University": [
@@ -14251,6 +15245,9 @@
     "South Asian University": [
       "IN"
     ],
+    "South Carolina State University": [
+      "US"
+    ],
     "South Central Minzu University": [
       "CN"
     ],
@@ -14300,6 +15297,9 @@
       "TH"
     ],
     "Southeast Community College": [
+      "US"
+    ],
+    "Southeast Missouri State University": [
       "US"
     ],
     "Southeast University": [
@@ -14497,6 +15497,9 @@
     "Sriram Chandra Bhanja Medical College Hospital": [
       "IN"
     ],
+    "Sriwijaya University": [
+      "ID"
+    ],
     "Ss. Cyril and Methodius University in Skopje": [
       "MK"
     ],
@@ -14624,6 +15627,12 @@
       "BD"
     ],
     "State University of Gorontalo": [
+      "ID"
+    ],
+    "State University of Jakarta": [
+      "ID"
+    ],
+    "State University of Makassar": [
       "ID"
     ],
     "State University of Malang": [
@@ -15703,6 +16712,9 @@
     "Trường Đại học Hà Tĩnh": [
       "VN"
     ],
+    "Trường Đại học Khoa học và Công nghệ Hà Nội": [
+      "VN"
+    ],
     "Trường Đại học Kinh tế và Quản trị kinh doanh": [
       "VN"
     ],
@@ -16295,6 +17307,9 @@
     "Universidad San Francisco de Quito": [
       "EC"
     ],
+    "Universidad San Ignacio de Loyola": [
+      "PE"
+    ],
     "Universidad San Jorge": [
       "ES"
     ],
@@ -16308,7 +17323,8 @@
       "CO"
     ],
     "Universidad Santo Tomás": [
-      "CL"
+      "CL",
+      "CO"
     ],
     "Universidad Simón Bolívar": [
       "VE"
@@ -16864,6 +17880,9 @@
     "Universidade de Cuiabá": [
       "BR"
     ],
+    "Universidade de Mogi das Cruzes": [
+      "BR"
+    ],
     "Universidade de Passo Fundo": [
       "BR"
     ],
@@ -16930,6 +17949,9 @@
     "Universitas Bina Bangsa": [
       "ID"
     ],
+    "Universitas Bina Darma": [
+      "ID"
+    ],
     "Universitas Bung Karno": [
       "ID"
     ],
@@ -16958,6 +17980,9 @@
       "ID"
     ],
     "Universitas Islam Negeri Maulana Malik Ibrahim": [
+      "ID"
+    ],
+    "Universitas Islam Negeri Raden Intan Lampung": [
       "ID"
     ],
     "Universitas Islam Negeri Sultanah Nahrasiyah Lhokseumawe": [
@@ -17009,6 +18034,9 @@
       "ID"
     ],
     "Universitas Muslim Indonesia": [
+      "ID"
+    ],
+    "Universitas Narotama": [
       "ID"
     ],
     "Universitas Negeri Padang": [
@@ -18221,6 +19249,9 @@
     "University of Jos": [
       "NG"
     ],
+    "University of Juba": [
+      "SS"
+    ],
     "University of Jyväskylä": [
       "FI"
     ],
@@ -18494,6 +19525,9 @@
     "University of Massachusetts Lowell": [
       "US"
     ],
+    "University of Massachusetts System": [
+      "US"
+    ],
     "University of Mazandaran": [
       "IR"
     ],
@@ -18559,6 +19593,9 @@
     ],
     "University of Miyazaki": [
       "JP"
+    ],
+    "University of Mkar": [
+      "NG"
     ],
     "University of Modena and Reggio Emilia": [
       "IT"
@@ -18724,6 +19761,9 @@
     ],
     "University of Northern British Columbia": [
       "CA"
+    ],
+    "University of Northern Iowa": [
+      "US"
     ],
     "University of Notre Dame": [
       "US"
@@ -18995,6 +20035,9 @@
     "University of Scholars": [
       "BD"
     ],
+    "University of Science and Culture": [
+      "IR"
+    ],
     "University of Science and Technology": [
       "YE"
     ],
@@ -19144,6 +20187,12 @@
     ],
     "University of Southern Denmark": [
       "DK"
+    ],
+    "University of Southern Maine": [
+      "US"
+    ],
+    "University of Southern Mindanao": [
+      "PH"
     ],
     "University of Southern Mississippi": [
       "US"
@@ -19562,6 +20611,9 @@
     "University of Zimbabwe": [
       "ZW"
     ],
+    "University of Zululand": [
+      "ZA"
+    ],
     "University of Zurich": [
       "CH"
     ],
@@ -19819,6 +20871,9 @@
     "Université Nice Sophia Antipolis": [
       "FR"
     ],
+    "Université Nouveaux Horizons": [
+      "CD"
+    ],
     "Université Oran 1 Ahmed Ben Bella": [
       "DZ"
     ],
@@ -20053,6 +21108,9 @@
     "Université des Sciences, des Techniques et des Technologies de Bamako": [
       "ML"
     ],
+    "Université du Burundi": [
+      "BI"
+    ],
     "Université du Québec": [
       "CA"
     ],
@@ -20223,6 +21281,9 @@
     ],
     "Vallurupalli Nageswara Rao Vignana Jyothi Institute of Engineering and Technology": [
       "IN"
+    ],
+    "Valparaiso University": [
+      "US"
     ],
     "Van Lang University": [
       "VN"
@@ -20647,6 +21708,9 @@
     "West Virginia University": [
       "US"
     ],
+    "West Virginia University Institute of Technology": [
+      "US"
+    ],
     "West Visayas State University": [
       "PH"
     ],
@@ -20658,6 +21722,9 @@
     ],
     "Western Caspian University": [
       "AZ"
+    ],
+    "Western Illinois University": [
+      "US"
     ],
     "Western Kentucky University": [
       "US"
@@ -21019,6 +22086,9 @@
     "Yamaguchi University": [
       "JP"
     ],
+    "Yamato University": [
+      "JP"
+    ],
     "Yanbian University": [
       "CN"
     ],
@@ -21122,6 +22192,9 @@
       "JP"
     ],
     "Yonsei University": [
+      "KR"
+    ],
+    "Yonsei University College of Dentistry": [
       "KR"
     ],
     "Yonsei University Mirae Campus": [
@@ -21394,6 +22467,9 @@
     "École Européenne Supérieure d'Art de Bretagne": [
       "FR"
     ],
+    "École Marocaine des Sciences de l'Ingénieur": [
+      "MA"
+    ],
     "École Nationale Polytechnique d'Oran": [
       "DZ"
     ],
@@ -21468,6 +22544,9 @@
     ],
     "École Navale": [
       "FR"
+    ],
+    "École Normale Supérieure": [
+      "BI"
     ],
     "École Normale Supérieure Paris-Saclay": [
       "FR"
