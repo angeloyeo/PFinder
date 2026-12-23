@@ -1,0 +1,79 @@
+"""Offline regressions using minimal OpenAlex fields and representative markup."""
+import json
+import os
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
+
+from blacklight import collector, discovery
+from blacklight.snapshot import SnapshotStore
+
+SPRINGER = '10.1007/s10916-026-02342-z'
+IBPSA = '10.26868/30805880.2026.450'
+CAPSULE = '10.24433/co.7636709.v1'
+MDPI = '10.3390/bdcc10110378'
+
+
+def work(doi, date, kind='article'):
+    return dict(doi='https://doi.org/' + doi, title='Fixture', publication_date=date, type=kind,
+                authorships=[{'institutions': [dict(type='education', country_code='JP', display_name='University')]}])
+
+
+class DiscoveryRegression(unittest.TestCase):
+    def test_november_selection_and_mdpi_body(self):
+        papers = [work(IBPSA, '2026-11-16', 'conference-paper'),
+                  work(CAPSULE, '2026-11-05', 'software'), work(MDPI, '2026-11-05')]
+        papers.append(dict(papers[-1], doi=' DOI: ' + MDPI.upper()))
+        html = ('<div class="html-p">' + 'Methods and experiments. ' * 110 +
+                '</div><div class="html-p">Hardware configuration and software development environment: '
+                '<strong>MATLAB</strong> R2025b.</div><h2>References</h2>'
+                '<div class="html-p">We used Simulink for this simulation. ' + 'x' * 80 + '</div>')
+        def request(url, **kwargs):
+            if 'api.openalex.org' in url:
+                params = parse_qs(urlparse(url).query)
+                self.assertIn('type:article|conference-paper', params['filter'][0])
+                return {'body': json.dumps({'results': papers})}
+            if url.endswith(IBPSA):
+                return {'body': '<html>sgcaptcha</html>', 'url': url}
+            return {'body': html, 'url': url}
+
+        store = SnapshotStore([], {})
+        with tempfile.TemporaryDirectory() as cache, patch.dict(os.environ, {
+                'COLLECT_CACHE_DIR': cache, 'COLLECT_PUBLICATION_START': '2026-11-01',
+                'COLLECT_DAILY_BACKFILL': 'false'}, clear=True), \
+                patch.object(collector.legacy, 'request', side_effect=request), \
+                patch.object(collector.legacy, 'epmc_lookup', return_value=({}, [])), \
+                patch.object(collector, 'log_stage') as log:
+            report = collector.collect(store, datetime(2026, 11, 30, tzinfo=timezone.utc), ['JP'])
+        self.assertEqual(report['candidates'], 2)
+        self.assertEqual(set(store.state['verification_attempts']),
+                         {'https://doi.org/' + doi for doi in (MDPI, IBPSA)})
+        self.assertTrue(any(c.kwargs.get('status') == 'unverified' and c.kwargs['doi'].endswith(IBPSA)
+                            for c in log.call_args_list))
+        row, = store.load_papers()
+        self.assertTrue(row['doi'].endswith(MDPI))
+        self.assertEqual(row['products'], ['MATLAB'])
+
+    def test_europe_pmc_discovery_and_body_fallback(self):
+        paper = work(SPRINGER, '2026-01-29')
+        results = {'resultList': {'result': [{'doi': SPRINGER.upper()}, {'doi': paper['doi']}]}, 'hitCount': 2}
+        with patch.object(discovery, 'fetch', return_value=results) as fetch, \
+                patch.object(discovery, 'search_index', return_value=[]), \
+                patch.object(collector.legacy, 'request', return_value={'body': json.dumps({'results': [paper]})}) as lookup:
+            works, _, _ = discovery.discover('2026-01-01', '2026-01-31', ['JP'], set(), set())
+        self.assertIn('AFF:"Japan"', fetch.call_args.args[1]['query'])
+        self.assertEqual(parse_qs(urlparse(lookup.call_args.args[0]).query)['filter'][0].count(SPRINGER), 1)
+        self.assertEqual(works[paper['doi']]['discovery_sources'], ['Europe PMC'])
+        meta = {'pmcid': 'PMC12855435', 'isOpenAccess': 'Y'}
+        for mention, expected in [('The framework was implemented using MATLAB AppDesigner.', 'confirmed'),
+                                  ('', 'no_product_in_pmc_body'), ('MATLAB', 'unverified')]:
+            xml = ('<article><body><p>' + 'Background. ' * 220 + mention + '</p></body>'
+                   '<back><p>We used MATLAB software. ' + 'x' * 90 + '</p></back></article>')
+            def request(url):
+                return {'url': url, 'body': xml if url.endswith('fullTextXML') else 'Access Denied'}
+            with patch.object(collector.legacy, 'request', side_effect=request), patch.object(collector, 'log_stage') as log:
+                row = collector.verify(paper, meta)
+            self.assertEqual(log.call_args.kwargs['status'], expected)
+            self.assertEqual(bool(row), expected == 'confirmed')

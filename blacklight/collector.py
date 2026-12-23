@@ -4,13 +4,15 @@ import json
 import os
 import re
 import tempfile
+from xml.etree import ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
+from threading import Event
 from urllib.parse import urlencode, urlparse
 
 from . import legacy_monitor as legacy
 from .contacts import html_contacts, unique, xml_contacts
-from .discovery import discover
+from .discovery import canonical_doi, discover
 from .filters import COUNTRIES, SEARCH_COUNTRIES
 from .institutions import university_countries, combine_countries
 from .store import get_state, load_papers, save_papers, set_state, timestamp, utcnow
@@ -41,6 +43,24 @@ def evidence_blocks(blocks):
     return evidence
 
 
+def log_stage(stage, **details):
+    print(json.dumps(dict(stage=stage, **details)), flush=True)
+
+
+def pmc_body(meta):
+    pmcid = meta.get('pmcid', '')
+    if meta.get('isOpenAccess') != 'Y' or not re.fullmatch(r'PMC\d+', pmcid):
+        return [], ''
+    url = f'https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML'
+    try:
+        body = ET.fromstring(legacy.request(url).get('body', '')).find('body')
+    except ET.ParseError:
+        return [], ''
+    if body is None:
+        return [], ''
+    return [' '.join(''.join(p.itertext()).split()) for p in body.iter('p')], url
+
+
 def verify(paper, meta):
     quotes, evidence_urls, checked, errors = [], [], [], []
     corresponding_names = [a.get('author', {}).get('display_name', '') for a in paper.get('authorships', []) if a.get('is_corresponding')]
@@ -56,7 +76,7 @@ def verify(paper, meta):
         result = legacy.request(url)
         raw = result.get('body', '')
         contacts.extend(html_contacts(raw, corresponding_names, result.get('url', url)))
-        if result.get('error') or re.search(r'Checking your browser|Just a moment|Access Denied|Enable JavaScript and cookies', raw[:6000], re.I):
+        if result.get('error') or re.search(r'Checking your browser|Just a moment|Access Denied|sgcaptcha|Enable JavaScript and cookies', raw[:6000], re.I):
             errors.append('Full text unavailable or blocked')
             continue
         parser = legacy.Paragraphs()
@@ -69,6 +89,20 @@ def verify(paper, meta):
             quotes.extend(found)
             evidence_urls.append(result['url'])
             break
+    # HTML may be a landing page. Only a complete OA article body can support
+    # a negative result, and an unmatched product mention still needs review.
+    if not quotes:
+        blocks, source_url = pmc_body(meta)
+        if sum(map(len, blocks)) >= 2500:
+            checked.append(source_url)
+            quotes = evidence_blocks(blocks)
+            if quotes:
+                evidence_urls.append(source_url)
+            elif not any(re.search(r'\b(?:MATLAB|Simulink)\b', b, re.I) for b in blocks):
+                log_stage('verification', doi=paper['doi'], status='no_product_in_pmc_body')
+                return None
+    log_stage('verification', doi=paper['doi'], status='confirmed' if quotes else 'unverified',
+              parsed=len(checked), blocked_or_failed=len(errors))
     if not quotes:
         return None
     authors = paper.get('authorships', [])
@@ -207,7 +241,7 @@ def collect(engine, now=None, countries_override=None):
     cache.mkdir(parents=True, exist_ok=True)
     legacy.CACHE = cache
     archived = load_papers(engine)
-    known = {r['doi'].lower() for r in archived}
+    known = {canonical_doi(r['doi']) for r in archived}
     print('Collecting papers for ' + ', '.join(countries) + '; existing verified papers: ' + str(len(archived)), flush=True)
     candidates, errors, searches, search_errors = {}, [], [], []
     window_count = int(os.environ.get('COLLECT_BACKFILL_MONTHS', '3'))
@@ -234,18 +268,36 @@ def collect(engine, now=None, countries_override=None):
         initial_offset = 12 if historical_country == 'KR' and start == '2021-01-01' and end >= '2022-02-01' else 0
         windows, next_cursor = publication_windows(start, end, offsets.get(historical_country, initial_offset), 1)
 
+    delayed = None
+    if daily:
+        # Revisit the preceding 31 days for one rotating country without
+        # moving its long-term historical cursor.
+        high = date.fromisoformat(windows[0][0]) - timedelta(days=1)
+        low = max(date.fromisoformat(start), high - timedelta(days=30))
+        if low <= high and (low.isoformat(), high.isoformat()) not in windows:
+            delayed = (low.isoformat(), high.isoformat())
+
+    rate_limited = Event()
+
     def search_part(job):
         window_start, window_end, country, term = job
         candidates, searches, search_errors = {}, [], []
         for page in range(1, max_pages+1):
-            params = {'filter': f'authorships.countries:{country.lower()},from_publication_date:{window_start},to_publication_date:{window_end},type:article',
-                      'search': term, 'sort': 'publication_date:desc', 'per-page': 50, 'page': page}
+            if rate_limited.is_set():
+                search_errors.append(f'{window_start}/{country}/{term}: skipped after HTTP 429')
+                break
+            params = {'filter': f'authorships.countries:{country.lower()},from_publication_date:{window_start},to_publication_date:{window_end},type:article|conference-paper',
+                      'select': 'id,doi,title,type,publication_date,authorships,primary_location,locations,abstract_inverted_index',
+                      'search': term, 'sort': 'publication_date:desc', 'per-page': 100, 'page': page}
             if os.environ.get('OPENALEX_API_KEY'):
                 params['api_key'] = os.environ['OPENALEX_API_KEY']
             print(f'Searching {window_start} to {window_end} / {country} / {term} / page {page}', flush=True)
             result = legacy.request('https://api.openalex.org/works?' + urlencode(params), cache=False)
             if result.get('error'):
                 reason = 'HTTP 429 (OpenAlex rate or daily budget limit)' if str(result['error']).startswith('HTTP Error 429:') else 'request failed'
+                if reason.startswith('HTTP 429'):
+                    rate_limited.set()
+                log_stage('openalex', country=country, product=term, page=page, error=reason)
                 search_errors.append(f'{window_start}/{country}/{term}: {reason}')
                 break
             try:
@@ -258,9 +310,15 @@ def collect(engine, now=None, countries_override=None):
             results = payload['results']
             searches.append({'country': country, 'product': term, 'page': page, 'returned': len(results), 'total': payload.get('meta', {}).get('count', 0), 'publication_start': window_start, 'publication_end': window_end})
             for p in results:
-                if p.get('doi') and educational_countries(p) and p['doi'].lower() not in known:
-                    candidates[p['doi'].lower()] = p
-            if len(results) < 50:
+                key = canonical_doi(p.get('doi'))
+                if (key and key not in known and p.get('type') in ('article', 'conference-paper')
+                        and window_start <= (p.get('publication_date') or '') <= window_end
+                        and educational_countries(p)):
+                    p['doi'] = key
+                    candidates[key] = p
+            log_stage('openalex', **searches[-1], candidates=len(candidates),
+                      capped=page == max_pages and searches[-1]['total'] > page * params['per-page'])
+            if len(results) < params['per-page']:
                 break
         return candidates, searches, search_errors
 
@@ -273,6 +331,8 @@ def collect(engine, now=None, countries_override=None):
     if daily:
         historical_jobs = [(low, high, historical_country, term) for low, high in windows[1:] for term in products]
         recent_jobs = [(*windows[0], country, term) for country in order for term in products]
+        if delayed:
+            recent_jobs.extend((*delayed, historical_country, term) for term in products)
         job_groups = [historical_jobs] + [recent_jobs[i:i+8] for i in range(0, len(recent_jobs), 8)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         for group_index, jobs in enumerate(job_groups):
@@ -283,10 +343,10 @@ def collect(engine, now=None, countries_override=None):
                 if daily and group_index == 0:
                     historical_candidates.update(found)
                     historical_failed |= bool(failed)
-            if daily and any('HTTP 429' in error for error in search_errors):
+            if rate_limited.is_set():
                 break
     index_searches = {}
-    if daily:
+    if daily and not rate_limited.is_set():
         unavailable = set()
         jobs = [(low, high, [historical_country]) for low, high in windows[1:]]
         jobs.append((*windows[0], countries))
@@ -294,13 +354,14 @@ def collect(engine, now=None, countries_override=None):
             seed = next((row['doi'].removeprefix('https://doi.org/') for row in archived
                          if low <= row['publication_date'] <= high and set(scope).intersection(row['countries'])), None)
             found, counts, warnings = discover(low, high, scope, known, unavailable, seed)
+            log_stage('supplementary', start=low, end=high, sources=counts, resolved=len(found), warnings=len(warnings))
             search_errors.extend(warnings)
             for source, count in counts.items():
                 index_searches[source] = index_searches.get(source, 0) + count
             for doi, paper in found.items():
                 if (not set(scope).intersection(educational_countries(paper))
                         or not low <= (paper.get('publication_date') or '') <= high
-                        or (paper.get('type') != 'article' and not
+                        or (paper.get('type') not in ('article', 'conference-paper') and not
                             (paper.get('type') == 'preprint' and doi.startswith('https://doi.org/10.48550/arxiv.')))):
                     continue
                 candidates[doi] = paper
@@ -315,8 +376,10 @@ def collect(engine, now=None, countries_override=None):
         preferred_dois = {paper['doi'].lower() for paper in preferred}
         remaining = [paper for key, paper in candidates.items() if key not in preferred_dois]
         selected = preferred + balanced_candidates(remaining, attempts, verify_limit - len(preferred))
+    log_stage('selection', candidates=len(candidates), selected=len(selected), indexes=index_searches)
     print('Checking full-text evidence for ' + str(len(selected)) + ' candidates.', flush=True)
     metadata, epmc_errors = legacy.epmc_lookup(selected)
+    log_stage('metadata', requested=len(selected), europe_pmc_matches=len(metadata), errors=len(epmc_errors))
     if epmc_errors:
         errors.append('Europe PMC metadata lookup partially failed')
     confirmed = []
@@ -333,10 +396,12 @@ def collect(engine, now=None, countries_override=None):
                 if row:
                     confirmed.append(row)
             except Exception:
+                log_stage('verification', doi=p['doi'], status='error')
                 errors.append('Full-text verification failed for a candidate')
             if completed % 25 == 0:
                 print(f'Verified {completed}/{len(selected)} candidates; confirmed: {len(confirmed)}', flush=True)
     added = save_papers(engine, confirmed, now)
+    log_stage('snapshot', confirmed=len(confirmed), added=added)
     contacts_refreshed = refresh_contacts(engine, archived, now) if os.environ.get('COLLECT_REFRESH_CONTACTS', '1') == '1' else 0
     report = dict(completed_at=timestamp(now), countries=countries, searches=len(searches),
                   candidates=len(candidates), verified=len(selected), new=added, errors=errors,
@@ -344,6 +409,8 @@ def collect(engine, now=None, countries_override=None):
                   max_pages=max_pages, verification_limit=verify_limit, searched_windows=windows,
                   backfill_next_cursor=next_cursor, coverage_complete=False,
                   warnings=search_errors)
+    if delayed:
+        report['delayed_window'] = delayed
     report['successful_windows'] = sorted({(search['publication_start'], search['publication_end']) for search in searches})
     report['contacts_refreshed'] = contacts_refreshed
     if daily:

@@ -20,7 +20,7 @@ class Paragraphs(HTMLParser):
         parent=self.stack[-1][1] if self.stack else False
         if tag not in ('meta','link','img','br','hr','input','source','wbr'): self.stack.append((tag,parent or skip))
         if tag in ('h2','h3'): self.heading=[]
-        if tag in ('p','li') and self.active is None: self.active=(tag,[])
+        if (tag in ('p','li') or (tag == 'div' and 'html-p' in (attrs.get('class') or '').split())) and self.active is None: self.active=(tag,[])
     def handle_endtag(self,tag):
         if tag in ('h2','h3') and self.heading is not None:
             heading=''.join(self.heading).strip()

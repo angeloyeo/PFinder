@@ -7,9 +7,29 @@ from urllib.request import Request, urlopen
 from xml.etree.ElementTree import ParseError
 
 from . import legacy_monitor as legacy
-from .discovery_sources import KEYS, SEARCH, citations
+from .discovery_sources import KEYS, SEARCH, citations, fetch
+from .filters import SEARCH_COUNTRIES
 
 DOI = re.compile(r'10\.\d{4,9}/\S+', re.I)
+
+
+def canonical_doi(value):
+    if not isinstance(value, str):
+        return ''
+    suffix = re.sub(r'^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)', '', value.strip(), flags=re.I)
+    if DOI.fullmatch(suffix) and '|' not in suffix:
+        return 'https://doi.org/' + suffix.lower()
+    return ''
+
+
+def europe_pmc(start, end, countries):
+    query = f'(MATLAB OR Simulink) AND OPEN_ACCESS:Y AND FIRST_PDATE:[{start} TO {end}]'
+    if len(countries) == 1:
+        query += f' AND AFF:"{SEARCH_COUNTRIES[countries[0]]}"'
+    data = fetch('https://www.ebi.ac.uk/europepmc/webservices/rest/search',
+                 {'query': query, 'format': 'json', 'pageSize': 100})
+    rows = data['resultList']['result']
+    return [row.get('doi') for row in rows], data['hitCount'] > len(rows)
 
 
 def search_index(source, start, end, product):
@@ -36,7 +56,7 @@ def search_index(source, start, end, product):
 
 def discover(start, end, countries, known, unavailable, seed=None):
     dois, counts, warnings = {}, {}, []
-    sources = ('Crossref', 'Semantic Scholar', *SEARCH)
+    sources = ('Europe PMC', 'Crossref', 'Semantic Scholar', *SEARCH)
     if seed:
         sources += ('OpenCitations',)
     for source in sources:
@@ -46,9 +66,17 @@ def discover(start, end, countries, known, unavailable, seed=None):
             warnings.append(f'{source}: configure {KEYS[source]} to enable search')
             unavailable.add(source)
             continue
-        for product in ((seed,) if source == 'OpenCitations' else ('MATLAB', 'Simulink')):
+        products = ('MATLAB OR Simulink',) if source == 'Europe PMC' else ('MATLAB', 'Simulink')
+        for product in ((seed,) if source == 'OpenCitations' else products):
             try:
-                results = citations(product) if source == 'OpenCitations' else search_index(source, start, end, product)
+                if source == 'Europe PMC':
+                    results, capped = europe_pmc(start, end, countries)
+                    if capped:
+                        warnings.append(f'Europe PMC {start}: limited to first 100 results')
+                elif source == 'OpenCitations':
+                    results = citations(product)
+                else:
+                    results = search_index(source, start, end, product)
             except (OSError, ValueError, KeyError, ParseError) as error:
                 status = getattr(error, 'code', None)
                 warnings.append(f'{source} {start}/{product}: HTTP {status}' if status else
@@ -57,12 +85,9 @@ def discover(start, end, countries, known, unavailable, seed=None):
                 break
             counts[source] = counts.get(source, 0) + 1
             for doi in results:
-                if isinstance(doi, str):
-                    doi = re.sub(r'^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)', '', doi.strip(), flags=re.I)
-                if isinstance(doi, str) and DOI.fullmatch(doi) and '|' not in doi:
-                    key = doi.lower()
-                    if 'https://doi.org/' + key not in known:
-                        dois.setdefault(key, set()).add(source)
+                key = canonical_doi(doi)
+                if key and key not in known:
+                    dois.setdefault(key.removeprefix('https://doi.org/'), set()).add(source)
     works = {}
     keys = list(dois)
     for offset in range(0, len(keys), 40):
@@ -78,9 +103,10 @@ def discover(start, end, countries, known, unavailable, seed=None):
             warnings.append(f'Supplementary DOI affiliation lookup failed for {start}')
             break
         for work in results:
-            doi = (work.get('doi') or '').lower()
+            doi = canonical_doi(work.get('doi'))
             suffix = doi.removeprefix('https://doi.org/')
             if doi.startswith('https://doi.org/') and suffix in dois:
+                work['doi'] = doi
                 work['discovery_sources'] = sorted(dois[suffix])
                 works[doi] = work
     return works, counts, warnings

@@ -1,0 +1,60 @@
+# MATLAB discovery audit, 23 December 2026
+
+Baseline commit `7e1b035`. The tracked CSV has 10,828 verified rows. None of
+the four DOIs occurs in its generated search keys or the tracked verification
+attempts. CI can restore additional progress from cache. The last recorded
+windows were 22 November–22 December 2026 and January 2021, excluding all
+four. The logs do not establish which earlier pages were fetched.
+
+## Observations
+
+Each OpenAlex singleton lookup succeeded. All four have Japanese education
+affiliations. “Indexed” here means OpenAlex reports `has_fulltext`. Its PDF
+and GROBID flags agreed. These flags do not prove a keyword match. OpenAlex
+returned HTTP 429 for MATLAB search, full-text search, title/abstract search
+and the expanded OR query. The shared anonymous budget was exhausted.
+No OpenAlex ranks, page misses or successful live rerun can be inferred.
+
+| DOI and OpenAlex work | Published / type | Indexed / MATLAB in abstract | Before | After |
+|---|---|---|---|---|
+| [10.1007/s10916-026-02342-z](https://openalex.org/W7126087527) | Jan 29 / article | yes / no | Absent upstream of snapshot. Baseline verifier succeeded when given the work directly. | Europe PMC discovery returned it. Both [PMC HTML](https://pmc.ncbi.nlm.nih.gov/articles/PMC12855435/) and [body XML](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12855435/fullTextXML) independently yielded MATLAB AppDesigner evidence. |
+| [10.26868/30805880.2026.450](https://openalex.org/W7244551789) | Nov 16 / conference-paper | yes / yes | Article filter excluded it. OpenAlex created the work Dec 6. | Eligible in both search paths. The publisher landing page and advertised PDF returned a CAPTCHA. Unverified. |
+| [10.24433/co.7636709.v1](https://openalex.org/W7225325495) | Nov 5 / software | no / yes | Excluded by type. No verified article text. | Still excluded. A software capsule alone is insufficient publication evidence. |
+| [10.3390/bdcc10110378](https://openalex.org/W7155102990) | Nov 5 / article | no / yes | Eligible. Direct [HTML](https://www.mdpi.com/2504-2289/10/11/378) replay produced six blocks, 886 characters, below the 2,500 threshold. | Same response with html-p paragraphs yielded MATLAB R2025b in the development environment. Live keyword inclusion unknown. |
+
+Europe PMC DOI queries with and without MATLAB returned only the first
+record. A separate search without DOI returned it third of 91 for
+`(MATLAB OR Simulink) AND OPEN_ACCESS:Y AND FIRST_PDATE:[2026-01-01 TO 2026-01-31] AND AFF:"Japan"`.
+This is a historical search when that month and country rotate into scope.
+Europe PMC discovers DOIs independently. Normal collection still resolves
+them through OpenAlex. No abstract alone is accepted.
+
+Direct verification ran against publisher responses before the changes.
+The updated parser replayed the saved responses, including a simulated
+HTML outage for the XML test. The resulting two rows passed the local D1
+sync handler with SQLite migrations and a revision checkpoint. Exact DOI
+queries with JP and MATLAB filters returned 1, 0, 0, 1 in order in both
+the Worker and frontend matching function. Recent-only or date filters
+can hide older results. Live Worker requests returned 403 for all four.
+No production D1 access, deployment, CSV update or Vectorize write occurred.
+
+## Operating limits
+
+- OpenAlex now requests 100 selected-field records per page instead of 50.
+  Daily defaults still cap each query at two pages and verification at 150
+  candidates, with up to half reserved for historical results. Look for
+  `capped` in JSON logs. The rotating country also checks days 31 through
+  61 before the end date, up to four extra requests at default settings.
+- Europe PMC adds one combined query per daily window, capped at 100 hits,
+  with deduplicated OpenAlex resolution in batches of 40. The XML fallback
+  runs only for open-access PMC metadata after HTML fails to confirm.
+  A missing mention in a complete parsed PMC body is recorded separately
+  from inaccessible text. Neither outcome publishes a row.
+- Keep MATLAB and Simulink as discovery terms. The three positive abstracts
+  already contain MATLAB. Broad vendor terms would compete for limited
+  verification slots. Springer text mining services would add credentials
+  and rights checks for a case already covered by PMC. MDPI HTML suffices
+  here. No publisher API entitlement or accessible IBPSA PDF was established.
+- Run `python -m unittest discover -s tests -p test_discovery_regression.py`
+  for offline fixtures. They test selection and evidence handling, not
+  current provider coverage.
