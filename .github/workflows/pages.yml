@@ -9,6 +9,10 @@ on:
         description: Collect new papers before publishing
         type: boolean
         default: true
+      queue_only:
+        description: Verify saved candidates without discovering more papers
+        type: boolean
+        default: false
       full_backfill:
         description: Search every month from January 2021 (takes longer)
         type: boolean
@@ -37,7 +41,7 @@ jobs:
       COLLECT_PROGRESS_FILE: .cache/collection-progress.json
       COLLECT_PUBLICATION_START: '2021-01-01'
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}
-      COLLECT_VERIFY_LIMIT: ${{ inputs.full_backfill && '300' || '150' }}
+      COLLECT_VERIFY_LIMIT: ${{ inputs.queue_only && '900' || inputs.full_backfill && '300' || '150' }}
       OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
       IEEE_XPLORE_API_KEY: ${{ secrets.IEEE_XPLORE_API_KEY }}
       SPRINGER_NATURE_API_KEY: ${{ secrets.SPRINGER_NATURE_API_KEY }}
@@ -85,6 +89,7 @@ jobs:
       - name: Refresh CSV and check published version
         id: refresh
         env:
+          COLLECT_QUEUE_ONLY: ${{ inputs.queue_only }}
           COLLECT_DAILY_BACKFILL: ${{ !inputs.full_backfill }}
         run: python -u tools/refresh_github.py
       - name: Configure Pages

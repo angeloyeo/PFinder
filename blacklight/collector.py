@@ -253,7 +253,8 @@ def collect(engine, now=None, countries_override=None):
                                get_state(engine, 'collection', {}).get('publication_start'))
     cursor = int(get_state(engine, 'backfill_cursor', 0)) if previous_start == start else 0
     windows, next_cursor = publication_windows(start, end, cursor, window_count)
-    daily = os.environ.get('COLLECT_DAILY_BACKFILL') == 'true'
+    queue_only = os.environ.get('COLLECT_QUEUE_ONLY') == 'true'
+    daily = queue_only or os.environ.get('COLLECT_DAILY_BACKFILL') == 'true'
     order = [c for c in (*BACKFILL_PRIORITY, *countries) if c in countries]
     order = list(dict.fromkeys(order))
     if daily and not order:
@@ -368,6 +369,9 @@ def collect(engine, now=None, countries_override=None):
     if daily:
         job_groups.insert(1, pending[:128])
         pending = pending[128:]
+    if queue_only:
+        pending = get_state(engine, 'pending_searches', [])
+        job_groups = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         for group_index, jobs in enumerate(job_groups):
             while jobs:
@@ -389,7 +393,10 @@ def collect(engine, now=None, countries_override=None):
     pmc_pages = [(low, high, tuple(scope), cursor_mark)
                  for low, high, scope, cursor_mark in get_state(engine, 'pending_pmc_pages', [])
                  if start <= low <= high <= end and set(scope).issubset(countries)] if daily else []
-    if (daily or os.environ.get('BACKFILL_LABEL')) and not rate_limited.is_set():
+    if queue_only:
+        pmc_pages = [(low, high, tuple(scope), cursor) for low, high, scope, cursor in
+                     get_state(engine, 'pending_pmc_pages', [])]
+    if not queue_only and (daily or os.environ.get('BACKFILL_LABEL')) and not rate_limited.is_set():
         unavailable = set()
         jobs = [(low, high, [historical_country] if daily else countries) for low, high in windows[1:]]
         jobs.append((*windows[0], countries))
@@ -429,7 +436,9 @@ def collect(engine, now=None, countries_override=None):
         preferred_dois = {paper['doi'].lower() for paper in preferred}
         remaining = [paper for key, paper in candidates.items() if key not in preferred_dois]
         selected = preferred + balanced_candidates(remaining, attempts, verify_limit - len(preferred))
-    if daily and attempts:
+    if queue_only:
+        selected = sorted(candidates.values(), key=lambda p: (attempts.get(p['doi'], ''), p['doi']))[:verify_limit]
+    if daily and attempts and not queue_only:
         # Reserve some slots for the oldest unresolved full texts even on
         # days when newly discovered DOIs fill the verification budget.
         retry = sorted((p for key, p in candidates.items() if key in attempts),
@@ -468,7 +477,7 @@ def collect(engine, now=None, countries_override=None):
         target.append(f'Full-text verification failed for {verification_failures} candidates')
     added = save_papers(engine, confirmed, now)
     log_stage('snapshot', confirmed=len(confirmed), added=added)
-    contacts_refreshed = refresh_contacts(engine, archived, now) if os.environ.get('COLLECT_REFRESH_CONTACTS', '1') == '1' else 0
+    contacts_refreshed = refresh_contacts(engine, archived, now) if not queue_only and os.environ.get('COLLECT_REFRESH_CONTACTS', '1') == '1' else 0
     report = dict(completed_at=timestamp(now), countries=countries, searches=len(searches),
                   candidates=len(candidates), verified=len(selected), new=added, errors=errors,
                   verification_failures=verification_failures, openalex_search_failures=openalex_failures,
@@ -494,14 +503,14 @@ def collect(engine, now=None, countries_override=None):
         outstanding = {doi: paper for doi, paper in candidates.items() if doi not in verified_dois
                        and not paper.pop('_complete_negative', False)}
         set_state(engine, 'pending_verification', outstanding)
-        set_state(engine, 'pending_searches', list(dict.fromkeys(pending)))
+        set_state(engine, 'pending_searches', list(dict.fromkeys(map(tuple, pending))))
         set_state(engine, 'pending_pmc_pages', list(dict.fromkeys(pmc_pages)))
         report['pending_pmc_pages'] = len(set(pmc_pages))
-        report['pending_searches'] = len(set(pending))
+        report['pending_searches'] = len(set(map(tuple, pending)))
         report['awaiting_first_verification'] = sum(doi not in attempts for doi in outstanding)
         report['awaiting_reverification'] = len(outstanding) - report['awaiting_first_verification']
-    if searches or (daily and (confirmed or outstanding or pending)):
-        if daily and len(windows) > 1:
+    if queue_only or searches or (daily and (confirmed or outstanding or pending)):
+        if daily and not queue_only and len(windows) > 1:
             if not historical_failed:
                 offsets[historical_country] = next_cursor
             set_state(engine, 'daily_backfill', dict(start=start, last_country=historical_country, offsets=offsets))
