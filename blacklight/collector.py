@@ -395,6 +395,7 @@ def collect(engine, now=None, countries_override=None):
     if epmc_errors:
         errors.append('Europe PMC metadata lookup partially failed')
     confirmed = []
+    verification_failures = 0
     workers = int(os.environ.get('COLLECT_VERIFY_WORKERS', '4'))
     if not 1 <= workers <= 16:
         raise ValueError('COLLECT_VERIFY_WORKERS must be 1-16.')
@@ -407,16 +408,22 @@ def collect(engine, now=None, countries_override=None):
                 row = future.result()
                 if row:
                     confirmed.append(row)
-            except Exception:
-                log_stage('verification', doi=p['doi'], status='error')
-                errors.append('Full-text verification failed for a candidate')
+            except Exception as exc:
+                verification_failures += 1
+                log_stage('verification', doi=p['doi'], status='error', error=type(exc).__name__)
             if completed % 25 == 0:
                 print(f'Verified {completed}/{len(selected)} candidates; confirmed: {len(confirmed)}', flush=True)
+    if verification_failures:
+        # Never publish a failed candidate. Preserve independent, verified
+        # rows, but fail closed if the verifier produced no usable rows.
+        target = search_errors if confirmed else errors
+        target.append(f'Full-text verification failed for {verification_failures} candidates')
     added = save_papers(engine, confirmed, now)
     log_stage('snapshot', confirmed=len(confirmed), added=added)
     contacts_refreshed = refresh_contacts(engine, archived, now) if os.environ.get('COLLECT_REFRESH_CONTACTS', '1') == '1' else 0
     report = dict(completed_at=timestamp(now), countries=countries, searches=len(searches),
                   candidates=len(candidates), verified=len(selected), new=added, errors=errors,
+                  verification_failures=verification_failures,
                   publication_start=start, publication_end=end,
                   max_pages=max_pages, verification_limit=verify_limit, searched_windows=windows,
                   backfill_next_cursor=next_cursor, coverage_complete=False,

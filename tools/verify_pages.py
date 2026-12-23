@@ -8,10 +8,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 expected = json.loads((ROOT / 'data/collection.json').read_text(encoding='utf-8'))['dataset_sha256']
 revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True, capture_output=True, check=True).stdout.strip()
+pages_url = os.environ['PAGES_URL'].rstrip('/')
+# Historical workflow runs can still supply the pre-rename Pages URL.
+if pages_url == 'https://angeloyeo.github.io/MATLABPaperFinder':
+    pages_url = 'https://angeloyeo.github.io/PFinder'
 deadline = time.monotonic() + 300
 while time.monotonic() < deadline:
     try:
-        request = urllib.request.Request(os.environ['PAGES_URL'].rstrip('/') + '/data/papers.json?revision=' + revision,
+        request = urllib.request.Request(pages_url + '/data/papers.json?revision=' + revision,
                                          headers={'Cache-Control': 'no-cache'})
         with urllib.request.urlopen(request, timeout=20) as response:
             published = json.load(response)['metadata']

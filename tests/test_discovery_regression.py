@@ -89,3 +89,25 @@ class DiscoveryRegression(unittest.TestCase):
                 self.assertIn('429', legacy_monitor.request(url, cache=False)['error'])
                 self.assertEqual(fetch.call_count, calls)
                 self.assertEqual(sleep.call_count, calls - 1)
+
+    def test_one_broken_document_preserves_independent_evidence(self):
+        papers = [work(IBPSA, '2026-11-16', 'conference-paper'), work(MDPI, '2026-11-05')]
+
+        def verifier(paper, meta):
+            if paper['doi'].endswith(IBPSA):
+                raise ValueError('Malformed document')
+            return dict(doi=paper['doi'], quotes='Analysis was performed using MATLAB.')
+
+        for subset, expected in [(papers, 1), (papers[:1], 0)]:
+            store = SnapshotStore([], {})
+            with tempfile.TemporaryDirectory() as cache, patch.dict(os.environ, {
+                    'COLLECT_CACHE_DIR': cache, 'COLLECT_PUBLICATION_START': '2026-11-01',
+                    'COLLECT_REFRESH_CONTACTS': '0'}, clear=True), \
+                    patch.object(collector.legacy, 'request', return_value={'body': json.dumps({'results': subset})}), \
+                    patch.object(collector.legacy, 'epmc_lookup', return_value=({}, [])), \
+                    patch.object(collector, 'verify', side_effect=verifier):
+                report = collector.collect(store, datetime(2026, 11, 30, tzinfo=timezone.utc), ['JP'])
+            self.assertEqual(report['verification_failures'], 1)
+            self.assertEqual(len(store.load_papers()), expected)
+            self.assertEqual(bool(report['errors']), expected == 0)
+            self.assertEqual(bool(report['warnings']), expected == 1)
