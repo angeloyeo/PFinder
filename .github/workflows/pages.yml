@@ -119,7 +119,13 @@ jobs:
       - name: Synchronize D1 preview
         env:
           D1_SYNC_TOKEN: ${{ secrets.D1_SYNC_TOKEN }}
-        run: python -u tools/sync_d1.py
+        run: |
+          # Leave this quota window to the scheduled D1-only recovery.
+          if [ "$(date -u +%s)" -lt "$(date -u -d '2026-12-24 00:05 UTC' +%s)" ]; then
+            echo "D1 writes deferred until the scheduled recovery after UTC midnight."
+            exit 0
+          fi
+          python -u tools/sync_d1.py
       - name: Synchronize Vectorize
         if: env.PFINDER_SEMANTIC_URL != ''
         env:
