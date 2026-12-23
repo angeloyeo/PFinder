@@ -459,3 +459,14 @@ dialog::backdrop { background:#0006; }
 #researcher-field-key-items li span { width:10px; height:10px; flex:none; border-radius:50%; }
 .researcher-filter select, .researcher-filter input { width:100%; min-width:0; }
 .researcher-group-navigation:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; }
+.semantic-mode-control, .semantic-guide-actions { display:flex; align-items:center; gap:8px; }
+#semantic-help { background:transparent; border:0; padding:2px 0; color:inherit; font:inherit; cursor:help; }
+#semantic-help:hover { text-decoration:underline dotted; text-underline-offset:3px; }
+#semantic-guide, #paper-suggestion { width:min(28rem,calc(100% - 32px)); padding:20px; border:1px solid #c0d1dc; border-radius:12px; color:#17354b; }
+#semantic-guide::backdrop, #paper-suggestion::backdrop { background:#17354b55; }
+#semantic-guide h3, #paper-suggestion h3 { margin:0; }
+#paper-suggestion form { display:grid; gap:12px; }
+#paper-suggestion label { display:grid; gap:4px; }
+#paper-suggestion :is(input, textarea) { width:100%; font:inherit; }
+.semantic-guide-actions { flex-wrap:wrap; }
+.semantic-guide-actions form { margin-inline-start:auto; }

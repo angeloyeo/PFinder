@@ -56,7 +56,7 @@
     {% if researcher_preview %}
     <section class="dashboard-card dashboard-researchers" aria-labelledby="dashboard-researchers-title">
       <h3 class="researcher-section-heading" id="dashboard-researchers-title">
-        <button type="button" class="section-toggle" id="researcher-section-toggle" aria-expanded="false" aria-controls="researcher-section-body">Researchers</button>
+        <button type="button" class="section-toggle" id="researcher-section-toggle" aria-expanded="false" aria-controls="researcher-section-body">Researcher networks</button>
       </h3>
       <div class="dashboard-section-body" id="researcher-section-body" hidden>
       <p id="dashboard-researchers-status" role="status"></p>
@@ -123,13 +123,25 @@
     {% endif %}
   </div>
 </section>
-<section class="workspace" id="research" aria-label="Paper search"><div class="view-bar"><h2 class="papers-heading">Archived papers</h2><div class="view-actions"><button class="button" id="export"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="3" width="13" height="18" rx="2" fill="#21a366"/><path d="M12 8h6M12 12h6M12 16h6" stroke="#fff" stroke-width="1.2" opacity=".8"/><rect x="2" y="6" width="12" height="12" rx="1.5" fill="#107c41"/><path d="m6 9 4 6m0-6-4 6" stroke="#fff" stroke-width="1.8"/></svg>Export to CSV</button><button class="button rss-button" id="rss-updates" type="button" disabled title="Subscribe to papers matching your current filters">{{ rss_button_content() }}</button></div></div>
+<section class="workspace" id="research" aria-label="Paper search"><div class="view-bar"><h2 class="papers-heading">Archived papers</h2><div class="view-actions"><button class="button" id="suggest-paper" type="button" aria-haspopup="dialog">Suggest a paper</button><button class="button" id="export"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="3" width="13" height="18" rx="2" fill="#21a366"/><path d="M12 8h6M12 12h6M12 16h6" stroke="#fff" stroke-width="1.2" opacity=".8"/><rect x="2" y="6" width="12" height="12" rx="1.5" fill="#107c41"/><path d="m6 9 4 6m0-6-4 6" stroke="#fff" stroke-width="1.8"/></svg>Export to CSV</button><button class="button rss-button" id="rss-updates" type="button" disabled title="Subscribe to papers matching your current filters">{{ rss_button_content() }}</button></div></div>
 <div class="filters">
   <div class="search-controls"><label class="wide">Search within results<input id="query" type="search" placeholder="Title, author, institution, or usage context" maxlength="250"></label><label>Sort by<select id="sort"><option value="date_desc">Newest publication</option><option value="date_asc">Oldest publication</option><option value="seen_desc">Recently added to PFinder</option><option value="title">Title A–Z</option></select></label></div>
   <div class="search-actions" id="semantic-controls" hidden>
-    <label><input id="semantic-mode" type="checkbox"> Natural language search</label>
-    <button class="button" id="semantic-submit" type="button" hidden>Search by meaning</button>
+    <div class="semantic-mode-control">
+      <input id="semantic-mode" type="checkbox" aria-labelledby="semantic-help">
+      <button type="button" id="semantic-help" aria-haspopup="dialog">Natural language search</button>
+    </div>
   </div>
+  <dialog id="semantic-guide" aria-labelledby="semantic-guide-title">
+    <h3 id="semantic-guide-title">Natural language search</h3>
+    <p id="semantic-guide-step" aria-live="polite"></p>
+    <div class="semantic-guide-actions">
+      <button class="button" id="semantic-guide-prev" type="button">Prev</button>
+      <button class="button" id="semantic-guide-next" type="button">Next</button>
+      <button class="button" id="semantic-guide-try" type="button" hidden>Try example</button>
+      <form method="dialog"><button class="text-button">Close</button></form>
+    </div>
+  </dialog>
   <div class="search-filter-actions"><button class="text-button" id="reset" type="button">Reset filters</button></div>
   <details class="more-filters" id="more-filters">
     <summary>Author affiliation filters</summary>
@@ -162,5 +174,14 @@
   </div>
 </section>
 <section class="faq-section" id="faq"><h2>Frequently asked questions</h2><details><summary>What does the publication date range mean?</summary><p>It runs from the earliest to the latest publication in the archive.</p></details><details><summary>Why is an author's email sometimes missing?</summary><p>An email is displayed when a public article source clearly associates it with the corresponding author. Availability depends on the information published with each paper.</p></details><details><summary>How do RSS updates work?</summary><p>Choose your filters and select RSS updates. Copy the subscription URL into your RSS reader. Items are ordered by when PFinder first discovered them, so an older publication can appear as a new item. Your first subscription may include existing papers. The feed keeps matching papers discovered in the last 90 days; reader polling controls when updates appear.</p></details></section></main><footer><a class="brand" href="./">PFinder</a><div><a href="#research">Search papers</a><a href="#about">How it works</a><a href="#faq">FAQ</a></div><span>Research discovery through MATLAB &amp; Simulink papers</span></footer></div>
+<dialog id="paper-suggestion" aria-labelledby="paper-suggestion-title">
+  <h3 id="paper-suggestion-title">Suggest a paper</h3>
+  <p>Share a paper that mentions MATLAB or Simulink. Send the draft from your email app to submit your suggestion.</p>
+  <form id="paper-suggestion-form">
+    <label>DOI or paper link<input id="paper-suggestion-link" required maxlength="500" placeholder="10.… or https://…" autofocus></label>
+    <label>Where is MATLAB or Simulink mentioned? (optional)<textarea id="paper-suggestion-note" maxlength="600" rows="3" placeholder="For example, Methods, section 2.3"></textarea></label>
+    <div class="view-actions"><button class="button" type="submit">Open email draft</button><button class="text-button" id="paper-suggestion-close" type="button">Close</button></div>
+  </form>
+</dialog>
 <dialog id="rss-dialog" aria-labelledby="rss-heading"><h2 id="rss-heading">Subscribe to these filters</h2><p id="rss-summary"></p><p>Copy this URL into your RSS reader. Existing papers may appear when you first subscribe. New items appear after collection and publication, when your reader checks the feed.</p><p id="rss-date-note" hidden>Your fixed publication end date excludes papers published after that date.</p><label>RSS subscription URL<input id="rss-url" type="url" readonly></label><div class="view-actions"><button class="button" id="rss-copy">Copy URL</button><a class="button" id="rss-open" target="_blank" rel="noopener noreferrer">Open feed</a><button class="button" id="rss-close">Close</button></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div></body></html>

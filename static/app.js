@@ -80,6 +80,7 @@ async function exportPapers(filters) {
 }
 
 async function semanticPapers(filters) {
+  if (localPreview) throw new Error('Natural language search is available on the published PFinder site.');
   if (filters.conflicts?.length) {
     throw new Error(`Your search conflicts with the selected ${filters.conflicts.join(' and ')} filter. Change the filter in Prospect your account or edit your search.`);
   }
@@ -251,7 +252,7 @@ function updateRss(f) {
   $('rss-open').href=url.href;
   $('rss-date-note').hidden=!f.to;
 }
-function changed() { page=1; searchVersion++; clearTimeout(debounce); debounce=setTimeout(search,200); }
+function changed(delay = 200) { page=1; searchVersion++; clearTimeout(debounce); debounce=setTimeout(search,typeof delay === 'number' ? delay : 200); }
 function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
@@ -287,7 +288,6 @@ function restore(f) {
 
 function updateSearchMode() {
   const semantic = $('semantic-mode').checked;
-  $('semantic-submit').hidden = !semantic;
   $('sort').disabled = semantic;
   $('query').placeholder = semantic ? 'Studies that simulate battery cooling in electric vehicles'
     : 'Title, author, institution, or usage context';
@@ -2445,20 +2445,82 @@ async function init() {
   restore(restored);
   const resetDashboard = initUniversityDashboard();
   for(const id of ['sort','first','corresponding']) $(id).addEventListener('change',changed);
-  $('query').addEventListener('input',()=>{if (!$('semantic-mode').checked) changed();});
-  function submitSearch() {
+  let usingGuideExample = false;
+  $('query').addEventListener('input',event=>{
+    usingGuideExample = false;
+    if (!event.isComposing) submitSearch($('semantic-mode').checked ? 650 : 200);
+  });
+  $('query').addEventListener('compositionend',()=>submitSearch($('semantic-mode').checked ? 650 : 200));
+  function submitSearch(delay) {
     semanticQuery = $('semantic-mode').checked ? $('query').value.trim() : '';
-    changed();
+    changed(delay);
   }
+  const suggestion = $('paper-suggestion');
+  const paperLink = $('paper-suggestion-link');
+  $('suggest-paper').addEventListener('click',()=>suggestion.showModal());
+  $('paper-suggestion-close').addEventListener('click',()=>suggestion.close());
+  paperLink.addEventListener('input',()=>paperLink.setCustomValidity(''));
+  $('paper-suggestion-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const reference = paperLink.value.trim();
+    const doi = reference.replace(/^doi:\s*/i,'');
+    const isDoi = /^10\.\d{4,9}\/\S+$/i.test(doi);
+    const url = URL.canParse(reference) ? new URL(reference) : null;
+    if (!isDoi && !(url && ['https:','http:'].includes(url.protocol) && !url.username && !url.password)) {
+      paperLink.setCustomValidity('Enter a DOI or an HTTP(S) link to the paper.');
+      paperLink.reportValidity();
+      return;
+    }
+    const note = $('paper-suggestion-note').value.trim();
+    const link = isDoi ? 'https://doi.org/' + doi : url.href;
+    const message = 'Paper: ' + link + (note ? '\r\n\r\nMATLAB or Simulink mention: ' + note : '');
+    window.location.href = 'mailto:angeloyeo@gmail.com?subject=PFinder%20paper%20suggestion&body=' + encodeURIComponent(message);
+  });
+  const guide = $('semantic-guide');
+  const guideExample = 'Studies that simulate battery cooling in electric vehicles';
+  const guideSteps = [
+    'Describe the studies you want to find in a sentence. PFinder looks for papers related to the meaning of your request.',
+    'Include the system, method, or application you care about. Your current country, university, and date filters still apply.',
+    `Try this example: “${guideExample}.” Select Try example to run the search.`
+  ];
+  let guideStep = 0;
+  function showGuideStep(step) {
+    guideStep = step;
+    $('semantic-guide-step').textContent = guideSteps[step];
+    $('semantic-guide-prev').disabled = step === 0;
+    $('semantic-guide-next').disabled = step === guideSteps.length-1;
+    $('semantic-guide-try').hidden = step !== guideSteps.length-1;
+  }
+  $('semantic-help').addEventListener('click',() => {
+    showGuideStep(0);
+    guide.showModal();
+  });
+  $('semantic-guide-prev').addEventListener('click',() => showGuideStep(guideStep-1));
+  $('semantic-guide-next').addEventListener('click',() => {
+    showGuideStep(guideStep+1);
+    if (!$('semantic-guide-try').hidden) $('semantic-guide-try').focus();
+  });
+  $('semantic-guide-try').addEventListener('click',() => {
+    $('semantic-mode').checked = true;
+    $('query').value = guideExample;
+    usingGuideExample = true;
+    updateSearchMode();
+    submitSearch();
+    guide.close();
+    $('query').focus();
+  });
   $('semantic-mode').addEventListener('change',()=>{
+    if (!$('semantic-mode').checked && usingGuideExample) {
+      $('query').value = '';
+      usingGuideExample = false;
+    }
     updateSearchMode();
     submitSearch();
   });
-  $('semantic-submit').addEventListener('click',submitSearch);
   $('query').addEventListener('keydown',event=>{
     if (event.key === 'Enter' && !event.isComposing && $('semantic-mode').checked) submitSearch();
   });
-  $('reset').addEventListener('click',()=>{restore({}); resetDashboard(); changed();});
+  $('reset').addEventListener('click',()=>{usingGuideExample = false; restore({}); resetDashboard(); changed();});
   $('clear-discovery-filter').addEventListener('click',()=>{setDiscoveryWindow(); changed();});
   for (const suffix of ['', '-top']) {
     $(`previous${suffix}`).addEventListener('click',()=>{page--; search();});
