@@ -24,6 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -109,6 +110,19 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Wait for the Pages artifact to appear
+        if: steps.refresh.outputs.needs_deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for delay in 5 10 20 40; do
+            sleep "$delay"
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              --jq '.artifacts[] | select(.expired == false) | .name' | grep -Fxq github-pages; then
+              exit 0
+            fi
+          done
+          echo "::warning::Artifact listing delayed. Trying the Pages deployment service directly."
       - name: Publish website
         id: deployment
         if: steps.refresh.outputs.needs_deploy == 'true'
