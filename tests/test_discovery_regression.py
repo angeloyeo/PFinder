@@ -22,6 +22,37 @@ def work(doi, date, kind='article'):
 
 
 class DiscoveryRegression(unittest.TestCase):
+    def test_daily_resume_splits_month_then_week_and_retries_unavailable_text(self):
+        paper = work(MDPI, '2026-11-05')
+        store = SnapshotStore([], {})
+        def request(url, **kwargs):
+            params = parse_qs(urlparse(url).query)
+            crowded = params['search'] == ['MATLAB'] and 'from_publication_date:2026-11-01' in params['filter'][0]
+            return {'body': json.dumps({'meta': {'count': 600 if crowded else 0},
+                                        'results': [paper] if crowded else []})}
+        with tempfile.TemporaryDirectory() as cache, patch.dict(os.environ, {
+                'COLLECT_CACHE_DIR': cache, 'COLLECT_PUBLICATION_START': '2026-11-01',
+                'COLLECT_REFRESH_CONTACTS': '0', 'COLLECT_DAILY_BACKFILL': 'true'}, clear=True), \
+                patch.object(collector.legacy, 'request', side_effect=request), \
+                patch.object(collector, 'discover', return_value=({}, {}, [])), \
+                patch.object(collector.legacy, 'epmc_lookup', return_value=({}, [])), \
+                patch.object(collector, 'verify', return_value=None) as verify:
+            collector.collect(store, datetime(2026, 11, 30, tzinfo=timezone.utc), ['JP'])
+            self.assertIn(('2026-11-01', '2026-11-07', 'JP', 'MATLAB', 1), store.state['pending_searches'])
+            report = collector.collect(store, datetime(2026, 12, 1, tzinfo=timezone.utc), ['JP'])
+            self.assertIn(('2026-11-05', '2026-11-05', 'JP', 'MATLAB', 1), store.state['pending_searches'])
+            self.assertEqual(report['awaiting_reverification'], 1)
+            self.assertEqual(verify.call_count, 2)
+
+    def test_pmc_cursor_waits_for_successful_affiliation_lookup(self):
+        rows = {'resultList': {'result': [{'doi': MDPI}] * 100}, 'nextCursorMark': 'second'}
+        for response, expected in [({'body': '{}'}, '*'), ({'body': '{"results":[]}'}, 'second')]:
+            pending = []
+            with patch.object(discovery, 'fetch', return_value=rows), \
+                    patch.object(collector.legacy, 'request', return_value=response):
+                discovery.discover('2026-01-01', '2026-01-31', ['JP'], set(), set(), pending=pending, cursor='*')
+            self.assertEqual(pending[0][-1], expected)
+
     def test_november_selection_and_mdpi_body(self):
         papers = [work(IBPSA, '2026-11-16', 'conference-paper'),
                   work(CAPSULE, '2026-11-05', 'software'), work(MDPI, '2026-11-05')]

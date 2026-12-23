@@ -46,7 +46,8 @@ def collect_period(directory):
     status, error = 'complete', ''
     try:
         refresh(directory, collector)
-        if set(map(tuple, captured['searched_windows'])) != set(map(tuple, captured['successful_windows'])):
+        if captured.get('openalex_search_failures') or not set(map(tuple, captured['searched_windows'])).issubset(
+                map(tuple, captured['successful_windows'])):
             status = 'partial'
     except Exception as exception:
         status, error = 'failed', str(exception)

@@ -22,14 +22,20 @@ def canonical_doi(value):
     return ''
 
 
-def europe_pmc(start, end, countries):
-    query = f'(MATLAB OR Simulink) AND OPEN_ACCESS:Y AND FIRST_PDATE:[{start} TO {end}]'
+def europe_pmc(start, end, countries, cursor='*'):
+    terms = ('MATLAB', 'Simulink', 'Simscape', 'Stateflow', 'SimBiology', 'MathWorks',
+             '"Embedded Coder"', '"HDL Coder"', '"Signal Processing Toolbox"',
+             '"Optimization Toolbox"', '"MATLAB Coder"', '"Simulink Coder"',
+             '"Simulink Real-Time"', '"App Designer"')
+    expression = ' OR '.join(terms)
+    query = f'({expression}) AND OPEN_ACCESS:Y AND FIRST_PDATE:[{start} TO {end}]'
     if len(countries) == 1:
         query += f' AND AFF:"{SEARCH_COUNTRIES[countries[0]]}"'
     data = fetch('https://www.ebi.ac.uk/europepmc/webservices/rest/search',
-                 {'query': query, 'format': 'json', 'pageSize': 100})
+                 {'query': query, 'format': 'json', 'pageSize': 100, 'cursorMark': cursor})
     rows = data['resultList']['result']
-    return [row.get('doi') for row in rows], data['hitCount'] > len(rows)
+    next_cursor = data.get('nextCursorMark') if len(rows) == 100 else None
+    return [row.get('doi') for row in rows], next_cursor if next_cursor != cursor else None
 
 
 def search_index(source, start, end, product):
@@ -54,11 +60,16 @@ def search_index(source, start, end, product):
     return [(row.get('externalIds') or {}).get('DOI') for row in data['data'][:40]]
 
 
-def discover(start, end, countries, known, unavailable, seed=None):
+def discover(start, end, countries, known, unavailable, seed=None, *, pending=None, cursor=None):
     dois, counts, warnings = {}, {}, []
     sources = ('Europe PMC', 'Crossref', 'Semantic Scholar', *SEARCH)
     if seed:
         sources += ('OpenCitations',)
+    if cursor is not None:
+        sources = ('Europe PMC',)
+    next_cursor = None
+    page_read = False
+    resolved = True
     for source in sources:
         if source in unavailable:
             continue
@@ -70,8 +81,9 @@ def discover(start, end, countries, known, unavailable, seed=None):
         for product in ((seed,) if source == 'OpenCitations' else products):
             try:
                 if source == 'Europe PMC':
-                    results, capped = europe_pmc(start, end, countries)
-                    if capped:
+                    results, next_cursor = europe_pmc(start, end, countries, cursor or '*')
+                    page_read = True
+                    if next_cursor and pending is None:
                         warnings.append(f'Europe PMC {start}: limited to first 100 results')
                 elif source == 'OpenCitations':
                     results = citations(product)
@@ -101,6 +113,7 @@ def discover(start, end, countries, known, unavailable, seed=None):
             results = json.loads(response['body'])['results']
         except (ValueError, KeyError):
             warnings.append(f'Supplementary DOI affiliation lookup failed for {start}')
+            resolved = False
             break
         for work in results:
             doi = canonical_doi(work.get('doi'))
@@ -109,4 +122,8 @@ def discover(start, end, countries, known, unavailable, seed=None):
                 work['doi'] = doi
                 work['discovery_sources'] = sorted(dois[suffix])
                 works[doi] = work
+    if pending is not None:
+        resume = next_cursor if page_read and resolved else (cursor or '*')
+        if resume:
+            pending.append((start, end, tuple(countries), resume))
     return works, counts, warnings

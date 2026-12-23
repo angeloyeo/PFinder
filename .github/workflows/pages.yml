@@ -39,6 +39,8 @@ jobs:
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}
       COLLECT_VERIFY_LIMIT: ${{ inputs.full_backfill && '300' || '150' }}
       OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+      IEEE_XPLORE_API_KEY: ${{ secrets.IEEE_XPLORE_API_KEY }}
+      SPRINGER_NATURE_API_KEY: ${{ secrets.SPRINGER_NATURE_API_KEY }}
       SEMANTIC_SCHOLAR_API_KEY: ${{ secrets.SEMANTIC_SCHOLAR_API_KEY }}
       CROSSREF_MAILTO: ${{ vars.CROSSREF_MAILTO }}
       SCOPUS_API_KEY: ${{ secrets.SCOPUS_API_KEY }}

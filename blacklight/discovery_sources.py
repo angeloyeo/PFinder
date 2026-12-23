@@ -7,7 +7,8 @@ from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
-KEYS = {'Scopus': 'SCOPUS_API_KEY', 'CORE': 'CORE_API_KEY'}
+KEYS = {'Scopus': 'SCOPUS_API_KEY', 'CORE': 'CORE_API_KEY',
+        'IEEE Xplore': 'IEEE_XPLORE_API_KEY', 'Springer Nature': 'SPRINGER_NATURE_API_KEY'}
 SOURCES = ('arXiv', 'Scopus', 'OpenAIRE', 'CORE', 'PubMed', 'DataCite')
 DOI_TEXT = re.compile(r'10\.\d{4,9}/\S+', re.I)
 
@@ -92,6 +93,25 @@ def datacite(start, end, product):
 
 
 SEARCH = dict(zip(SOURCES, (arxiv, scopus, openaire, core, pubmed, datacite)))
+
+
+def ieee(start, end, product):
+    data = fetch('https://ieeexploreapi.ieee.org/api/v1/search/articles', {
+        'apikey': os.environ[KEYS['IEEE Xplore']], 'querytext': product,
+        'start_year': start[:4], 'end_year': end[:4], 'max_records': 100, 'format': 'json',
+    })
+    return [article.get('doi') for article in data.get('articles', [])]
+
+
+def springer(start, end, product):
+    data = fetch('https://api.springernature.com/meta/v2/json', {
+        'api_key': os.environ[KEYS['Springer Nature']],
+        'q': f'{product} onlinedatefrom:{start} onlinedateto:{end}', 'p': 100,
+    })
+    return [record.get('doi') for record in data['records']]
+
+
+SEARCH.update({'IEEE Xplore': ieee, 'Springer Nature': springer})
 
 
 def citations(seed):

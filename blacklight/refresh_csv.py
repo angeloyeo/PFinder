@@ -5,7 +5,8 @@ from pathlib import Path
 from .collector import collect
 from .snapshot import ROOT, SnapshotStore, encode, read, write
 
-PROGRESS_KEYS = ('backfill_cursor', 'backfill_publication_start', 'verification_attempts', 'daily_backfill')
+PROGRESS_KEYS = ('backfill_cursor', 'backfill_publication_start', 'verification_attempts', 'daily_backfill',
+                 'pending_searches', 'pending_verification', 'pending_pmc_pages')
 
 
 def refresh(directory=ROOT, collector=collect):
@@ -22,6 +23,14 @@ def refresh(directory=ROOT, collector=collect):
     report['errors'] = [error for error in report['errors'] if error not in optional_errors]
     store.set_state('collection', report)
     print(json.dumps({'collection': report}, ensure_ascii=False), flush=True)
+    if os.environ.get('GITHUB_STEP_SUMMARY') and 'pending_searches' in report:
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+            summary.write('\n### Daily paper collection\n\nMetric | Count\n--- | ---:\n')
+            for label, key in [('New verified papers', 'new'), ('Awaiting first verification', 'awaiting_first_verification'),
+                               ('Awaiting another full-text check', 'awaiting_reverification'),
+                               ('Pending OpenAlex queries', 'pending_searches'), ('Pending Europe PMC cursors', 'pending_pmc_pages'),
+                               ('Successful OpenAlex search pages', 'searches'), ('OpenAlex returned HTTP 429', 'openalex_rate_limited')]:
+                summary.write(f"{label} | {report[key]}\n")
     if report['errors']:
         raise RuntimeError('Collection reported errors; the tracked snapshot was not changed.')
     if progress_path:
@@ -37,7 +46,8 @@ def refresh(directory=ROOT, collector=collect):
         return encode([{**row, 'checked_date': '', 'contact_checked_date': ''} for row in items])
     changed = content(updated) != content(rows)
     if changed:
-        write(directory, updated, store.state)
+        write(directory, updated, {key: value for key, value in store.state.items()
+                                   if key not in ('pending_verification', 'pending_searches', 'pending_pmc_pages') or not progress_path})
     print(json.dumps({'csv_changed': changed, 'papers': len(updated)}), flush=True)
     return changed
 

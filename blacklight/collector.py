@@ -100,6 +100,7 @@ def verify(paper, meta):
             if quotes:
                 evidence_urls.append(source_url)
             elif not any(re.search(r'\b(?:MATLAB|Simulink)\b', b, re.I) for b in blocks):
+                paper['_complete_negative'] = True
                 log_stage('verification', doi=paper['doi'], status='no_product_in_pmc_body')
                 return None
     log_stage('verification', doi=paper['doi'], status='confirmed' if quotes else 'unverified',
@@ -288,9 +289,11 @@ def collect(engine, now=None, countries_override=None):
 
     def search_part(job):
         nonlocal next_request
-        window_start, window_end, country, term = job
+        window_start, window_end, country, term = job[:4]
+        first_page = job[4] if len(job) > 4 else 1
+        followups = []
         candidates, searches, search_errors = {}, [], []
-        for page in range(1, max_pages+1):
+        for page in range(first_page, first_page + max_pages):
             with pacing:
                 if not rate_limited.is_set():
                     rate_limited.wait(max(0, next_request - time.monotonic()))
@@ -330,9 +333,22 @@ def collect(engine, now=None, countries_override=None):
                     candidates[key] = p
             log_stage('openalex', **searches[-1], candidates=len(candidates),
                       capped=page == max_pages and searches[-1]['total'] > page * params['per-page'])
-            if len(results) < params['per-page']:
+            total = searches[-1]['total']
+            if page == 1 and total > min(500, max_pages * 100) and window_start < window_end:
+                low, high = date.fromisoformat(window_start), date.fromisoformat(window_end)
+                stride = 7 if (high - low).days >= 7 else 1
+                while low <= high:
+                    last = min(high, low + timedelta(days=stride - 1))
+                    followups.append((low.isoformat(), last.isoformat(), country, term, 1))
+                    low = last + timedelta(days=1)
                 break
-        return candidates, searches, search_errors
+            if len(results) < params['per-page'] or (total and page * 100 >= total):
+                break
+        else:
+            followups.append((window_start, window_end, country, term, page + 1))
+        if search_errors:
+            followups.append((window_start, window_end, country, term, page))
+        return candidates, searches, search_errors, followups
 
     query_countries = ['|'.join(countries)] if os.environ.get('COLLECT_GROUP_COUNTRIES') == '1' else countries
     products = ('MATLAB', 'Simulink')
@@ -346,26 +362,46 @@ def collect(engine, now=None, countries_override=None):
         if delayed:
             recent_jobs.extend((*delayed, historical_country, term) for term in products)
         job_groups = [historical_jobs] + [recent_jobs[i:i+8] for i in range(0, len(recent_jobs), 8)]
+    pending = [tuple(job) for job in get_state(engine, 'pending_searches', [])] if daily else []
+    pending = [job for job in pending if start <= job[0] <= job[1] <= end
+               and set(job[2].split('|')).issubset(countries)]
+    if daily:
+        job_groups.insert(1, pending[:128])
+        pending = pending[128:]
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         for group_index, jobs in enumerate(job_groups):
-            for found, completed, failed in pool.map(search_part, jobs):
-                candidates.update(found)
-                searches.extend(completed)
-                search_errors.extend(failed)
-                if daily and group_index == 0:
-                    historical_candidates.update(found)
-                    historical_failed |= bool(failed)
-            if rate_limited.is_set():
-                break
+            while jobs:
+                next_jobs = []
+                for found, completed, failed, followups in pool.map(search_part, jobs):
+                    candidates.update(found)
+                    searches.extend(completed)
+                    search_errors.extend(failed)
+                    if daily:
+                        pending.extend(followups)
+                    elif not failed:
+                        next_jobs.extend(followups)
+                    if daily and group_index == 0:
+                        historical_candidates.update(found)
+                        historical_failed |= bool(failed)
+                jobs = next_jobs
+    openalex_failures = len(search_errors)
     index_searches = {}
-    if daily and not rate_limited.is_set():
+    pmc_pages = [(low, high, tuple(scope), cursor_mark)
+                 for low, high, scope, cursor_mark in get_state(engine, 'pending_pmc_pages', [])
+                 if start <= low <= high <= end and set(scope).issubset(countries)] if daily else []
+    if (daily or os.environ.get('BACKFILL_LABEL')) and not rate_limited.is_set():
         unavailable = set()
-        jobs = [(low, high, [historical_country]) for low, high in windows[1:]]
+        jobs = [(low, high, [historical_country] if daily else countries) for low, high in windows[1:]]
         jobs.append((*windows[0], countries))
-        for index, (low, high, scope) in enumerate(jobs):
+        page_jobs = [(low, high, scope, None) for low, high, scope in jobs]
+        if daily:
+            page_jobs.extend(pmc_pages[:8])
+            pmc_pages = pmc_pages[8:]
+        for index, (low, high, scope, cursor_mark) in enumerate(page_jobs):
             seed = next((row['doi'].removeprefix('https://doi.org/') for row in archived
                          if low <= row['publication_date'] <= high and set(scope).intersection(row['countries'])), None)
-            found, counts, warnings = discover(low, high, scope, known, unavailable, seed)
+            found, counts, warnings = discover(low, high, scope, known, unavailable, seed,
+                                               pending=pmc_pages if daily else None, cursor=cursor_mark)
             log_stage('supplementary', start=low, end=high, sources=counts, resolved=len(found), warnings=len(warnings))
             search_errors.extend(warnings)
             for source, count in counts.items():
@@ -381,6 +417,11 @@ def collect(engine, now=None, countries_override=None):
                     historical_candidates[doi] = paper
     # Rotate unresolved candidates rather than checking the same newest papers every day.
     attempts = get_state(engine, 'verification_attempts', {})
+    if daily:
+        for doi, paper in get_state(engine, 'pending_verification', {}).items():
+            if (doi not in known and start <= paper.get('publication_date', '') <= end
+                    and set(countries).intersection(educational_countries(paper))):
+                candidates.setdefault(doi, paper)
     selected = balanced_candidates(candidates.values(), attempts, verify_limit)
     if daily and historical_candidates:
         historical_limit = verify_limit // 2
@@ -388,6 +429,13 @@ def collect(engine, now=None, countries_override=None):
         preferred_dois = {paper['doi'].lower() for paper in preferred}
         remaining = [paper for key, paper in candidates.items() if key not in preferred_dois]
         selected = preferred + balanced_candidates(remaining, attempts, verify_limit - len(preferred))
+    if daily and attempts:
+        # Reserve some slots for the oldest unresolved full texts even on
+        # days when newly discovered DOIs fill the verification budget.
+        retry = sorted((p for key, p in candidates.items() if key in attempts),
+                       key=lambda p: attempts[p['doi']])[:max(1, verify_limit // 10)]
+        retry_dois = {p['doi'] for p in retry}
+        selected = (retry + [p for p in selected if p['doi'] not in retry_dois])[:verify_limit]
     log_stage('selection', candidates=len(candidates), selected=len(selected), indexes=index_searches)
     print('Checking full-text evidence for ' + str(len(selected)) + ' candidates.', flush=True)
     metadata, epmc_errors = legacy.epmc_lookup(selected)
@@ -423,7 +471,8 @@ def collect(engine, now=None, countries_override=None):
     contacts_refreshed = refresh_contacts(engine, archived, now) if os.environ.get('COLLECT_REFRESH_CONTACTS', '1') == '1' else 0
     report = dict(completed_at=timestamp(now), countries=countries, searches=len(searches),
                   candidates=len(candidates), verified=len(selected), new=added, errors=errors,
-                  verification_failures=verification_failures,
+                  verification_failures=verification_failures, openalex_search_failures=openalex_failures,
+                  openalex_rate_limited=rate_limited.is_set(),
                   publication_start=start, publication_end=end,
                   max_pages=max_pages, verification_limit=verify_limit, searched_windows=windows,
                   backfill_next_cursor=next_cursor, coverage_complete=False,
@@ -440,7 +489,18 @@ def collect(engine, now=None, countries_override=None):
             source: sum(source in candidates[row['doi'].lower()].get('discovery_sources', []) for row in confirmed)
             for source in index_searches
         }
-    if searches:
+    if daily:
+        verified_dois = {row['doi'] for row in confirmed}
+        outstanding = {doi: paper for doi, paper in candidates.items() if doi not in verified_dois
+                       and not paper.pop('_complete_negative', False)}
+        set_state(engine, 'pending_verification', outstanding)
+        set_state(engine, 'pending_searches', list(dict.fromkeys(pending)))
+        set_state(engine, 'pending_pmc_pages', list(dict.fromkeys(pmc_pages)))
+        report['pending_pmc_pages'] = len(set(pmc_pages))
+        report['pending_searches'] = len(set(pending))
+        report['awaiting_first_verification'] = sum(doi not in attempts for doi in outstanding)
+        report['awaiting_reverification'] = len(outstanding) - report['awaiting_first_verification']
+    if searches or (daily and (confirmed or outstanding or pending)):
         if daily and len(windows) > 1:
             if not historical_failed:
                 offsets[historical_country] = next_cursor
