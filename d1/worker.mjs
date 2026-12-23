@@ -117,6 +117,8 @@ export async function handleRequest(request, env, now = new Date()) {
   }
 
   try {
+    // Abort stale clients before expensive scans. The batch still checks for races.
+    if (revision && (await checkpoint(env.DB).first())?.revision !== revision) throw new SnapshotMismatch();
     if (url.pathname === '/api/university') {
       const {account:university, countries} = filters;
       if ((!university && !countries.length) || countries.length > 1) return reply({error:'Select one country or university.'}, 400);
@@ -128,7 +130,9 @@ export async function handleRequest(request, env, now = new Date()) {
         field_months:{published:publishedFields.results, discovered:discoveredFields.results}});
     }
     if (url.pathname === '/feed') {
-      const plan = searchPlan(env.DB, filters, 'seen_desc', now);
+      const earliest = new Date(now.getTime() - 90 * 86400000).toISOString().slice(0,10);
+      const plan = searchPlan(env.DB, {...filters,
+        discovered_from: [filters.discovered_from || '', earliest].sort().pop()}, 'seen_desc', now);
       const papers = [];
       const cutoff = now.getTime() - 90 * 86400000;
       for await (const row of allMatches(plan)) {

@@ -11,7 +11,7 @@ async function archive() {
   if(!archivePromise) archivePromise=fetch('data/papers.json',{cache:'no-cache'}).then(async response=>{
     if(!response.ok) throw new Error('The paper archive could not be loaded. Please try again.');
     return response.json();
-  });
+  }).catch(error => { archivePromise = undefined; throw error; });
   return archivePromise;
 }
 const {matching, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
@@ -20,7 +20,7 @@ const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
 const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 
 async function searchResponse(path, filters, page) {
-  if (localPreview) throw new Error('Use the local archive for preview.');
+  if (localPreview || archivePromise) throw new Error('Use the local archive for preview.');
   const {sort, ...selection} = filters;
   const url = new URL(path, searchWorker);
   url.searchParams.set('filters', JSON.stringify(selection));
@@ -42,6 +42,11 @@ async function searchPapers(filters, requestedPage) {
     const rows = await matchingResearcherPapers(filters);
     return {total:rows.length, page:requestedPage, page_size:6,
       papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
+  }
+  const {sort, view, ...selection} = filters;
+  if (requestedPage === 1 && sort === 'date_desc' && view === 'all' && meta.first_page &&
+      Object.values(selection).every(value => !value || (Array.isArray(value) && value.length === 0))) {
+    return {total:meta.total, page:1, page_size:6, papers:meta.first_page};
   }
   try {
     const response = await searchResponse('/api/papers', filters, requestedPage);

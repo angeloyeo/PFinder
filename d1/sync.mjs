@@ -7,6 +7,9 @@ const upsertPaper = `
       WHEN papers.discovered_at = excluded.discovered_at THEN excluded.record_json
       ELSE json_set(excluded.record_json, '$.discovered_at', papers.discovered_at)
     END
+  WHERE papers.publication_date <> excluded.publication_date
+     OR papers.record_json <> CASE WHEN papers.discovered_at = excluded.discovered_at
+        THEN excluded.record_json ELSE json_set(excluded.record_json, '$.discovered_at', papers.discovered_at) END
 `;
 
 const upsertSearch = `
@@ -14,6 +17,9 @@ const upsertSearch = `
   VALUES (?, ?, ?, ?)
   ON CONFLICT(doi) DO UPDATE SET search_text = excluded.search_text,
     title_key = excluded.title_key, original_doi = excluded.original_doi
+  WHERE paper_search.search_text <> excluded.search_text
+     OR paper_search.title_key <> excluded.title_key
+     OR paper_search.original_doi <> excluded.original_doi
 `;
 
 export async function syncRequest(request, env) {
@@ -28,11 +34,23 @@ export async function syncRequest(request, env) {
 
   if (request.method === 'GET') {
     const state = await env.DB.prepare('SELECT revision, completed_at FROM sync_state WHERE id = 1').first();
-    return reply({revision:state?.revision || null, completed_at:state?.revision ? state.completed_at : null});
+    const pending = state?.revision?.startsWith('pending:');
+    return reply({revision:pending ? null : state?.revision || null,
+      resume:pending ? state.revision.slice(8) : null,
+      completed_at:!pending && state?.revision ? state.completed_at : null});
   }
   if (request.method === 'PATCH') {
-    // A failed or interrupted write must force the next run to replay the snapshot.
-    await env.DB.prepare('DELETE FROM sync_state WHERE id = 1').run();
+    // Invalidate public revision checks but retain the interrupted target.
+    // Only a retry of that exact target can safely resume its delta.
+    const target = request.headers.get('X-Sync-Target');
+    const base = request.headers.get('X-Sync-Base');
+    if (target && base && [target, base].every(v => /^[a-f0-9]{40}$/.test(v))) {
+      const result = await env.DB.prepare('UPDATE sync_state SET revision = ? WHERE id = 1 AND revision IN (?, ?)')
+        .bind('pending:' + base + ':' + target, base, 'pending:' + base + ':' + target).run();
+      if (result.meta.changes !== 1) return reply({error:'Stale sync base'}, 409);
+    } else {
+      await env.DB.prepare('DELETE FROM sync_state WHERE id = 1').run();
+    }
     return reply({revision:null});
   }
   let body;
@@ -56,12 +74,15 @@ export async function syncRequest(request, env) {
         typeof item.search_text === 'string' && typeof item.title_key === 'string')) {
     return reply({error:'Invalid paper batch'}, 400);
   }
-  await env.DB.batch(body.flatMap(({paper, search_text, title_key}) => {
+  const results = await env.DB.batch(body.flatMap(({paper, search_text, title_key}) => {
     const doi = paper.doi.toLowerCase();
     return [
       env.DB.prepare(upsertPaper).bind(doi, paper.publication_date, paper.discovered_at, JSON.stringify(paper)),
       env.DB.prepare(upsertSearch).bind(doi, search_text, title_key, paper.doi),
     ];
   }));
-  return reply({processed:body.length});
+  return reply({processed:body.length,
+    rows_read:results.reduce((sum, row) => sum + (row.meta.rows_read ?? 0), 0),
+    rows_written:results.reduce((sum, row) => sum + (row.meta.rows_written ?? 0), 0)});
+
 }

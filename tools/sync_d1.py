@@ -21,11 +21,12 @@ ENDPOINT = "https://pfinder-d1-preview.angeloyeo.workers.dev/internal/sync"
 BATCH_SIZE = 20
 
 
-def request(token, method, payload=None):
+def request(token, method, payload=None, headers=None):
     data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode()
     req = urllib.request.Request(ENDPOINT, data=data, method=method, headers={
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
+        **(headers or {}),
         "User-Agent": "PFinder-GitHub-Actions/1.0",
     })
     for attempt in range(3):
@@ -68,18 +69,30 @@ def main():
     if state["revision"] == revision:
         print(f"D1 already synchronized to {revision}.")
         return
-    previous = previous_rows(state["revision"])
+    base = state["revision"]
+    resume = state.get("resume") or ""
+    if not base and re.fullmatch(r"[a-f0-9]{40}:" + revision, resume):
+        base = resume[:40]
+    previous = previous_rows(base)
     if previous.keys() - {row["doi"].lower() for row in rows}:
         raise SystemExit("The snapshot removed papers. An explicit deletion migration is required.")
     changed = [row for row in rows if previous.get(row["doi"].lower()) != row]
     if changed:
-        request(token, "PATCH")
+        headers = {"X-Sync-Base": base, "X-Sync-Target": revision} if previous else {}
+        request(token, "PATCH", headers=headers)
+    print(f"D1 snapshot {len(rows)}, changed {len(changed)}, baseline {base or 'full replay'}")
+    reads = writes = 0
     for offset in range(0, len(changed), BATCH_SIZE):
         batch = []
         for row in changed[offset:offset + BATCH_SIZE]:
             search_text, title_key = search_keys(row)
             batch.append({"paper": row, "search_text": search_text, "title_key": title_key})
         result = request(token, "POST", batch)
+        if "rows_written" in result:
+            reads += result["rows_read"]
+            writes += result["rows_written"]
+            if offset % (20 * BATCH_SIZE) == 0 or offset + BATCH_SIZE >= len(changed):
+                print(f"D1 POST batches so far read {reads} rows and wrote {writes} rows")
         if result["processed"] != len(batch):
             raise RuntimeError("D1 sync returned an incomplete batch.")
     request(token, "PUT", {"revision": revision, "total": len(rows)})

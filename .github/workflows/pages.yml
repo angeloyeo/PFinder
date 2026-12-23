@@ -80,7 +80,7 @@ jobs:
           node --check static/app.js
       - name: Restore collection progress
         if: env.REFRESH_DATA == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .cache/collection-progress.json
           key: paper-progress-${{ github.repository }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -92,6 +92,12 @@ jobs:
           COLLECT_QUEUE_ONLY: ${{ inputs.queue_only }}
           COLLECT_DAILY_BACKFILL: ${{ !inputs.full_backfill }}
         run: python -u tools/refresh_github.py
+      - name: Save verification progress before deployment
+        if: env.REFRESH_DATA == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/collection-progress.json
+          key: paper-progress-${{ github.repository }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Configure Pages
         if: steps.refresh.outputs.needs_deploy == 'true'
         uses: actions/configure-pages@v5

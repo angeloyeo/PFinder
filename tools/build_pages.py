@@ -119,7 +119,9 @@ def build(output=None):
                    'semantic_url': semantic_url, 'collection': state.get('collection', {}),
                    'source_revision': revision, 'dataset_sha256': state['dataset_sha256']}}
     (output / 'data/papers.json').write_text(json.dumps(dataset, ensure_ascii=False), encoding='utf-8')
-    (output / 'data/metadata.json').write_text(json.dumps(dataset['metadata'], ensure_ascii=False), encoding='utf-8')
+    first_page = sorted(rows, key=lambda row: (row['publication_date'], row['doi']), reverse=True)[:6]
+    public_metadata = dict(dataset['metadata'], first_page=first_page)
+    (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
     (output / 'data/researchers.json').write_text(

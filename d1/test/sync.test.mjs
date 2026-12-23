@@ -8,7 +8,7 @@ import {syncRequest} from '../sync.mjs';
 test('replayed batches preserve discovery and replace obsolete search relations', async () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
-  for (const file of ['0001_papers.sql','0002_search.sql','0003_sync.sql']) {
+  for (const file of ['0001_papers.sql','0002_search.sql','0003_sync.sql','0005_selective_relations.sql']) {
     db.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'));
   }
   const adapter = {
@@ -35,9 +35,9 @@ test('replayed batches preserve discovery and replace obsolete search relations'
   const previousTimingSafeEqual = crypto.subtle.timingSafeEqual;
   crypto.subtle.timingSafeEqual = (a,b) => timingSafeEqual(new Uint8Array(a),new Uint8Array(b));
   const env = {DB:adapter, D1_SYNC_TOKEN:'test-only'};
-  const request = (method, body, authenticated = true) => syncRequest(new Request('https://preview.test/internal/sync', {
+  const request = (method, body, authenticated = true, extra = {}) => syncRequest(new Request('https://preview.test/internal/sync', {
     method, body:body === undefined ? undefined : JSON.stringify(body),
-    headers:authenticated ? {Authorization:'Bearer test-only'} : {},
+    headers:authenticated ? {Authorization:'Bearer test-only', ...extra} : {},
   }), env);
   try {
     const seed = {
@@ -52,6 +52,13 @@ test('replayed batches preserve discovery and replace obsolete search relations'
     assert.equal((await request('POST', batch(seed, 'original'))).status, 200);
     assert.equal((await request('PUT', {revision,total:1})).status, 200);
     assert.equal((await request('GET').then(r => r.json())).revision, revision);
+    const target = 'b'.repeat(40);
+    const headers = {'X-Sync-Base':revision, 'X-Sync-Target':target};
+    assert.equal((await request('PATCH', undefined, true, headers)).status, 200);
+    const interrupted = await request('GET').then(r => r.json());
+    assert.equal(interrupted.revision, null);
+    assert.equal(interrupted.resume, revision + ':' + target);
+    assert.equal((await request('PATCH', undefined, true, headers)).status, 200);
     assert.equal((await request('PATCH')).status, 200);
     assert.equal((await request('GET').then(r => r.json())).revision, null);
 
@@ -60,6 +67,10 @@ test('replayed batches preserve discovery and replace obsolete search relations'
     for (let i = 0; i < 2; i++) {
       assert.equal((await request('POST', batch(updated, 'updated'))).status, 200);
     }
+    const changes = () => db.prepare('SELECT total_changes() AS n').get().n;
+    const before = changes();
+    await request('POST', batch(updated, 'updated'));
+    assert.equal(changes(), before);
     const records = db.prepare('SELECT discovered_at, record_json FROM papers').all();
     assert.equal(records.length, 1);
     assert.equal(records[0].discovered_at, seed.discovered_at);
