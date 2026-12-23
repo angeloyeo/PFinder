@@ -70,8 +70,11 @@ class BackfillTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, \
              patch.dict(os.environ, env | {'COLLECT_CACHE_DIR': temp}), \
              patch('blacklight.collector.legacy.request', side_effect=request), \
+             patch('blacklight.collector.discover', return_value=({}, {'Crossref': 2}, [])) as discover, \
              patch('blacklight.collector.legacy.epmc_lookup', return_value=({}, [])):
             reports = [collect(store, now, ['DE', 'US', 'JP', 'KR']) for _ in range(6)]
+        self.assertEqual(discover.call_args_list[0].args[:3], ('2022-01-01', '2022-01-31', ['KR']))
+        self.assertEqual(reports[0]['supplementary_searches'], {'Crossref': 4})
         self.assertEqual([r['historical_country'] for r in reports], ['KR', 'JP', 'US', 'DE', 'KR', 'JP'])
         self.assertEqual(reports[0]['searched_windows'][1][0], '2022-01-01')
         self.assertEqual(reports[4]['searched_windows'][1][0], '2022-02-01')

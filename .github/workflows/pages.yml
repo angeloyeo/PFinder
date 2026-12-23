@@ -39,6 +39,8 @@ jobs:
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}
       COLLECT_VERIFY_LIMIT: ${{ inputs.full_backfill && '300' || '150' }}
       OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+      SEMANTIC_SCHOLAR_API_KEY: ${{ secrets.SEMANTIC_SCHOLAR_API_KEY }}
+      CROSSREF_MAILTO: ${{ vars.CROSSREF_MAILTO }}
       PFINDER_SEMANTIC_URL: ${{ vars.PFINDER_SEMANTIC_URL }}
     steps:
       - uses: actions/checkout@v4

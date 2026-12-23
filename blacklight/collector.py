@@ -10,6 +10,7 @@ from urllib.parse import urlencode, urlparse
 
 from . import legacy_monitor as legacy
 from .contacts import html_contacts, unique, xml_contacts
+from .discovery import discover
 from .filters import COUNTRIES, SEARCH_COUNTRIES
 from .institutions import university_countries, combine_countries
 from .store import get_state, load_papers, save_papers, set_state, timestamp, utcnow
@@ -280,6 +281,24 @@ def collect(engine, now=None, countries_override=None):
                     historical_failed |= bool(failed)
             if daily and any('HTTP 429' in error for error in search_errors):
                 break
+    index_searches = {}
+    if daily:
+        unavailable = set()
+        jobs = [(low, high, [historical_country]) for low, high in windows[1:]]
+        jobs.append((*windows[0], countries))
+        for index, (low, high, scope) in enumerate(jobs):
+            found, counts, warnings = discover(low, high, scope, known, unavailable)
+            search_errors.extend(warnings)
+            for source, count in counts.items():
+                index_searches[source] = index_searches.get(source, 0) + count
+            for doi, paper in found.items():
+                if (not set(scope).intersection(educational_countries(paper))
+                        or not low <= (paper.get('publication_date') or '') <= high
+                        or paper.get('type') != 'article'):
+                    continue
+                candidates[doi] = paper
+                if index < len(jobs) - 1:
+                    historical_candidates[doi] = paper
     # Rotate unresolved candidates rather than checking the same newest papers every day.
     attempts = get_state(engine, 'verification_attempts', {})
     selected = balanced_candidates(candidates.values(), attempts, verify_limit)
@@ -323,6 +342,11 @@ def collect(engine, now=None, countries_override=None):
     if daily:
         report['historical_country'] = historical_country
         report['historical_search_failed'] = historical_failed
+        report['supplementary_searches'] = index_searches
+        report['supplementary_new'] = {
+            source: sum(source in candidates[row['doi'].lower()].get('discovery_sources', []) for row in confirmed)
+            for source in index_searches
+        }
     if searches:
         if daily and len(windows) > 1:
             if not historical_failed:
