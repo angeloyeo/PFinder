@@ -14,9 +14,10 @@ function initResearchTopics(setResearchField) {
     '#b65e78','#417f89','#8a8448'];
   const topCount = 5;
   let archive, pending, scope, scopeKey, version = 0, model;
+  let renderedScope;
   let selectedTopic = '', evidenceRows = [], evidenceShown = 0;
   let detailField = '', overviewField = '', returnPeriod = '', overviewScroll = 0, zoomOrigin = '50% 50%', zoom;
-  let tipAnchor;
+  let tipAnchor, highlightedKey = '';
   const colors = new Map();
   const name = key => detailField ? archive.catalog[key].name : key;
 
@@ -163,6 +164,7 @@ function initResearchTopics(setResearchField) {
   }
 
   function highlight(key = '') {
+    highlightedKey = key;
     const active = key || selectedTopic;
     d3.select('#topics-flow').selectAll('.topic-band,.topic-observation')
       .classed('topic-muted', d => Boolean(active) && d.key !== active);
@@ -172,6 +174,7 @@ function initResearchTopics(setResearchField) {
   }
 
   function clearTip() {
+    if (tip.hidden && !highlightedKey) return;
     tip.hidden = true;
     tipAnchor = null;
     highlight('');
@@ -331,7 +334,7 @@ function initResearchTopics(setResearchField) {
     // The two publication cohorts have independently measured endpoint widths.
     const ribbon = d3.area().curve(d3.curveBumpX).x(p => p.x)
       .y0(p => p.y - p.thickness / 2).y1(p => p.y + p.thickness / 2);
-    const centerline = d3.sankeyLinkHorizontal().source(d => [d.a.x,d.a.y]).target(d => [d.b.x,d.b.y]);
+    const centerline = d3.linkHorizontal().source(d => [d.a.x,d.a.y]).target(d => [d.b.x,d.b.y]);
     const bands = svg.append('g').selectAll('g').data(links).join('g').attr('class','topic-band');
     bands.append('path').attr('class','topic-ribbon').attr('d', d => ribbon([d.a,d.b])).attr('fill', d => colors.get(d.key));
     bands.append('path').attr('class','topic-hit-line').attr('d',centerline);
@@ -404,13 +407,14 @@ function initResearchTopics(setResearchField) {
     model = groupPapers();
     rankSeries();
     selectTopic(detailField && model.byKey.has(selectedTopic) ? selectedTopic : '');
+    renderedScope = scope;
   }
 
   async function update() {
     const request = ++version;
     cancelZoom();
     clearTip();
-    if (el('topics-body').hidden || !scope) return;
+    if (el('topics-body').hidden || !scope || renderedScope === scope) return;
     el('topics-retry').hidden = true;
     el('topics-content').hidden = true;
     el('topics-status').textContent = 'Loading topic data…';
@@ -420,7 +424,7 @@ function initResearchTopics(setResearchField) {
           if (!response.ok) throw new Error('Topic archive unavailable');
           return response.json();
         }).catch(error => {pending = null; throw error;});
-        archive = await pending;
+        [archive] = await Promise.all([pending, loadChartLibrary()]);
       }
       if (request !== version || el('topics-body').hidden) return;
       rebuild();

@@ -18,7 +18,8 @@ with sync_playwright() as p:
     assert page.locator('#dashboard-rss').inner_html()==page.locator('#rss-updates').inner_html()
     assert page.locator('#dashboard-country option:checked').inner_text()=='All countries in the list'
     assert page.locator('#dashboard-university option:checked').inner_text()=='All universities'
-    assert page.locator('#dashboard-period').input_value()=='all'
+    assert page.locator('#dashboard-period option').all_text_contents()[:2]==['All time','Last 5 years']
+    assert page.locator('#dashboard-period option:checked').inner_text()=='Last 5 years'
     page.locator('#dashboard-fields li').first.wait_for()
     assert page.locator('#result-count').inner_text().split()[0]==page.locator('#dashboard-paper-count').inner_text()
     assert page.locator('#more-filters').get_attribute('open') is None
@@ -37,9 +38,11 @@ with sync_playwright() as p:
     assert page.locator('.header-help a').first.get_attribute('href')=='mailto:angeloyeo@gmail.com'
     assert page.locator('#alert-dialog').count()==0
     dataset=page.evaluate('async () => await archive()')
+    start,end=page.evaluate('() => [filters().from, filters().to]')
+    default_papers=[row for row in dataset['papers'] if start <= row['publication_date'] <= end]
     for metric, product in [('matlab','MATLAB'), ('simulink','Simulink')]:
         page.locator(f'#dashboard-metrics [data-metric={metric}]').click()
-        expected_product=sum(product in row['products'] for row in dataset['papers'])
+        expected_product=sum(product in row['products'] for row in default_papers)
         page.wait_for_function("expected => document.getElementById('result-count').textContent.startsWith(Number(expected).toLocaleString()+' ')", arg=expected_product)
         page.wait_for_function("product => JSON.parse(sessionStorage.getItem('pfinder-filters') || '{}').product===product", arg=product)
     page.reload(wait_until='networkidle')
@@ -78,7 +81,7 @@ with sync_playwright() as p:
     assert {c['code'] for c in dataset['metadata']['countries']}=={'US','CN','JP','KR','DE','FR','IT','ES','GB','SG','TH','AU','NZ','IN'}
     page.locator('#dashboard-country').select_option('US')
     page.wait_for_function("() => JSON.parse(sessionStorage.getItem('pfinder-filters') || '{}').countries?.includes('US')")
-    expected=sum('US' in row['countries'] for row in dataset['papers'])
+    expected=sum('US' in row['countries'] for row in default_papers)
     assert page.locator('#result-count').inner_text().split()[0]==f'{expected:,}'
     assert 'United States' in page.locator('#applied-filters').inner_text()
     mapping=dataset['metadata']['university_countries']

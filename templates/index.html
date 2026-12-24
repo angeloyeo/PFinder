@@ -1,12 +1,18 @@
 {% macro rss_button_content() -%}<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="4" fill="#ee802f"/><circle cx="7" cy="17" r="1.5" fill="#fff"/><path d="M6 11a7 7 0 0 1 7 7M6 6a12 12 0 0 1 12 12" fill="none" stroke="#fff" stroke-width="2"/></svg>RSS updates{%- endmacro -%}
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='pfinder-icon.svg') }}"><link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}"><link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}"><link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}"><title>PFinder · Research discovery</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script defer src="{{ url_for('static', filename='filters.js') }}"></script><script defer src="{{ url_for('static', filename='vendor/d3-7.9.0.min.js') }}"></script><script defer src="{{ url_for('static', filename='vendor/d3-sankey-0.12.3.min.js') }}"></script><script defer src="{{ url_for('static', filename='research-topics.js') }}"></script><script defer src="{{ url_for('static', filename='app.js') }}"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="preload" href="data/metadata.json" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="data/dashboard.json" as="fetch" crossorigin="anonymous">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='pfinder-icon.svg') }}"><link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}"><link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}"><link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}"><title>PFinder · Research discovery</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script defer src="{{ url_for('static', filename='filters.js') }}"></script><script defer src="{{ url_for('static', filename='research-topics.js') }}"></script><script id="pfinder-app" defer src="{{ url_for('static', filename='app.js') }}" data-d3="{{ url_for('static', filename='vendor/d3-7.9.0.min.js') }}"></script></head>
 <body><div class="shell"><header><a class="brand" href="./" aria-label="PFinder home"><span class="brand-symbol">P</span> PFinder</a><nav aria-label="Main navigation"><a href="#research">Search</a><a href="#university-dashboard">Universities</a><a href="#about">How it works</a><a href="#faq">FAQ</a></nav><p class="header-help">Need help or have feedback?<br>Contact <a href="mailto:angeloyeo@gmail.com">Angelo Yeo</a> or <a href="https://github.com/angeloyeo/PFinder/issues/new" target="_blank" rel="noopener noreferrer">open an issue</a>.</p></header>
 <main><section class="intro" aria-label="Research discovery">
   <div class="intro-copy"><h1>Find papers that<br>mention MATLAB<br>or Simulink.</h1><p><strong>Prospect professors with papers.</strong><br>Follow the papers to the researchers and universities behind the work.</p></div>
-  <img class="intro-illustration" src="{{ url_for('static', filename='paper-detective.png') }}"
-    width="1536" height="1024" alt="A young detective sorts through papers at a desk and finds MATLAB highlighted on a page.">
+  <picture class="intro-illustration">
+    <source type="image/webp" srcset="{{ url_for('static', filename='paper-detective.webp') }}">
+    <img src="{{ url_for('static', filename='paper-detective.png') }}" width="1536" height="1024"
+      alt="A young detective sorts through papers at a desk and finds MATLAB highlighted on a page.">
+  </picture>
 </section>
 <section class="search-status" aria-label="Archived publication dates and last refresh"><div class="last-search"><p id="archive-date-coverage">Loading publication dates…</p><p id="last-refreshed">Loading last refresh time…</p></div></section>
 <section class="dashboard" id="university-dashboard" aria-labelledby="dashboard-title">
@@ -18,7 +24,7 @@
     <label>University<select id="dashboard-university" disabled><option value="">All universities</option></select></label>
     <label>Research field<select id="dashboard-field" disabled><option value="">All fields</option></select></label>
     <label>Period<select id="dashboard-period" disabled>
-      <option value="all">All time</option><option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option>
+      <option value="all">All time</option><option value="60" selected>Last 5 years</option><option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option>
     </select></label>
   </div>
   <p id="dashboard-status" class="dashboard-status" role="status">Loading research activity…</p>
@@ -61,21 +67,27 @@
       </h3>
       <div class="dashboard-section-body" id="researcher-section-body" hidden>
       <p id="dashboard-researchers-status" role="status"></p>
+      <div class="researcher-group-navigation" id="researcher-group-navigation" hidden>
+        <button type="button" class="button" id="researcher-groups-back">← Back to all groups</button>
+      </div>
+      <div class="researcher-chart-stage">
       <div id="researcher-network" hidden>
+        <div class="researcher-chart-header">
         <div class="dashboard-metrics researcher-grouping" id="researcher-grouping" role="group" aria-label="Group researchers by">
           <button type="button" data-grouping="field" aria-pressed="true">Research Field</button>
           <button type="button" data-grouping="account" aria-pressed="false">Account</button>
         </div>
         <p id="researcher-grouping-description"></p>
-        <div class="researcher-group-navigation" id="researcher-group-navigation" hidden>
-          <button type="button" class="button" id="researcher-groups-back">← Back to all groups</button>
-        </div>
-        <label class="researcher-filter" hidden>Zoom into a coauthor group<select id="researcher-coauthor-filter"></select></label>
         <div id="researcher-field-key" class="researcher-field-key" hidden>
-          <strong id="researcher-field-key-title">Primary research field</strong>
-          <ul id="researcher-field-key-items" aria-label="Research field colors"></ul>
+          <button type="button" id="researcher-field-key-toggle" aria-expanded="false" aria-controls="researcher-field-key-items" disabled>
+            <strong id="researcher-field-key-title">Primary research field</strong>
+            <span id="researcher-field-key-hint">(click to expand)</span>
+          </button>
+          <div class="researcher-field-key-preview">
+            <ul id="researcher-field-key-items" aria-label="Research field colors"></ul>
+          </div>
         </div>
-        <div class="researcher-chart-stage">
+        </div>
         <div class="researcher-chart-search">
           <input id="researcher-chart-query" type="search" aria-label="Find a researcher" placeholder="Find a researcher…" autocomplete="off" aria-controls="researcher-chart-results">
           <button type="button" class="button" id="researcher-chart-clear" hidden>Clear highlights</button>
@@ -103,13 +115,19 @@
           <button type="button" class="button" id="researcher-coauthor-back" hidden>← Zoom out</button>
           <div id="researcher-zoom-out-hint" role="status" hidden>Press Esc or double-click the empty background to zoom out.</div>
         </div>
-        </div>
+        <div class="researcher-chart-footer">
         <p id="researcher-network-detail" aria-live="polite"></p>
         <div id="researcher-zoom-hint" role="status" hidden></div>
         <details class="researcher-browse" id="researcher-legend">
           <summary id="researcher-legend-heading">Research field legend</summary>
           <ul id="researcher-network-legend" aria-label="Research fields"></ul>
         </details>
+        </div>
+      </div>
+      <fieldset class="researcher-network-filters" id="researcher-network-filters" aria-label="Filter researchers" disabled>
+        <label>Minimum papers per researcher<input id="researcher-min-papers" type="number" min="1" step="1" value="1" required></label>
+        <label title="Count coauthors who meet the same minimum in this network."><input id="researcher-with-coauthors" type="checkbox">Has a coauthor in the filtered network</label>
+      </fieldset>
       </div>
       <details id="dashboard-researchers-browse" class="researcher-browse" hidden>
         <summary>Browse all matching researchers</summary>
