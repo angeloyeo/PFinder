@@ -82,6 +82,14 @@ def test_network_field():
         assert set(from_bubble) == {'A', 'B', 'C'}
         assert '2 coauthors shown' in from_bubble['B'][1]
         assert '1 coauthor shown' in from_bubble['C'][1]
+        assert 'Included through coauthorship with B' in from_bubble['C'][1]
+        assert 'Paper 2' not in from_bubble['C'][1]
+        browse = page.locator('#dashboard-researchers-browse')
+        browse.locator('summary').click()
+        coauthor = page.locator('#dashboard-researchers-list li').filter(has=page.get_by_text('C', exact=True))
+        expect(coauthor).to_contain_text('No papers tagged ' + field)
+        expect(coauthor.locator('a')).to_have_count(0)
+        browse.locator('summary').click()
         page.locator('.researcher-network-node[data-researcher="B"]').press('Enter')
         page.keyboard.press('Escape')
         expect(explore).to_be_focused()
@@ -246,27 +254,30 @@ def test_selected_researcher_papers():
         external = page.locator(f'[data-researcher="{collaborator}"]')
         titles = page.locator('.paper-title a')
         for grouping, group in [('Account', university[seed]), ('Research Field', field)]:
+            selected_titles = ['Joint study'] if grouping == 'Research Field' else ['Independent study', 'Joint study']
             page.get_by_role('button', name=grouping, exact=True).click()
             page.get_by_role('button', name='Explore ' + group, exact=True).press('Enter')
             expect(titles).to_have_text(['Joint study', 'Local study'])
             external.press('Enter')
             expect(tip).to_contain_text('2 papers')
-            expect(tip.locator('a')).to_have_text('Independent study')
-            expect(titles).to_have_text(['Independent study', 'Joint study'])
+            expect(tip.locator('a')).to_have_text(selected_titles[0])
+            expect(titles).to_have_text(selected_titles)
+            if grouping == 'Research Field':
+                expect(tip).to_contain_text('1 paper in ' + field)
             expect(titles.first).to_have_attribute('href', tip.locator('a').get_attribute('href'))
             page.locator('.paper-mention summary').first.click()
             expect(page.locator('.paper-mention blockquote').first).to_be_visible()
             page.locator('#query').fill('Joint')
             expect(titles).to_have_text(['Joint study'])
             page.locator('#query').fill('')
-            expect(titles).to_have_text(['Independent study', 'Joint study'])
+            expect(titles).to_have_text(selected_titles)
             external.press('Enter')
             expect(titles).to_have_text(['Joint study', 'Local study'])
             page.locator(f'[data-researcher="{seed}"]').press('Enter')
             tip.get_by_role('button', name='Zoom into coauthor group').click()
             expect(titles).to_have_text(['Joint study'])
             external.press('Enter')
-            expect(titles).to_have_text(['Independent study', 'Joint study'])
+            expect(titles).to_have_text(selected_titles)
             external.press('Enter')
             expect(titles).to_have_text(['Joint study'])
             page.locator('#researcher-coauthor-back').click()
