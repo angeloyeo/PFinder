@@ -41,7 +41,7 @@ function initResearchTopics(setResearchField) {
     }
     const byKey = new Map();
     const field = scope.topic;
-    let total = 0, assigned = 0;
+    let total = 0;
     for (const paper of archive.papers) {
       if (!months.has(paper.date.slice(0, 7)) ||
           (scope.account && !paper.universities.includes(scope.account)) ||
@@ -51,7 +51,6 @@ function initResearchTopics(setResearchField) {
       total++;
       const bin = bins.get(interval(paper.date));
       bin.total++;
-      if (paper.topics.length) assigned++;
       const keys = detailField ? paper.topics : (field ? [field] : new Set(fields));
       for (const key of keys) {
         if (!byKey.has(key)) byKey.set(key, []);
@@ -60,7 +59,7 @@ function initResearchTopics(setResearchField) {
         bin.series.get(key).papers.push(paper);
       }
     }
-    return {total, assigned, bins:[...bins.values()], byKey};
+    return {total, bins:[...bins.values()], byKey};
   }
 
   function rankSeries() {
@@ -382,20 +381,12 @@ function initResearchTopics(setResearchField) {
   function render() {
     const inField = Boolean(detailField);
     back.hidden = !inField;
-    search.hidden = !inField || !model.assigned;
+    search.hidden = !inField || !model.eligible.length;
     el('topics-chart-title').textContent = inField ? detailField + ' · OpenAlex topics' : 'Research fields over time';
     el('topics-field-guide').hidden = inField;
     el('topics-detail-guide').hidden = !inField;
     legend.setAttribute('aria-label', inField ? 'OpenAlex topic color legend' : 'Research field color legend');
-    const total = integer.format(model.total) + (model.total === 1 ? ' MATLAB paper' : ' MATLAB papers');
-    if (!model.total) {
-      el('topics-status').textContent = 'No MATLAB papers match this selection.';
-    } else if (inField) {
-      el('topics-status').textContent = 'OpenAlex topics cover ' + integer.format(model.assigned) + ' of ' + total + ' in this field.';
-    } else {
-      el('topics-status').textContent = total + ' in ' + integer.format(model.eligible.length) +
-        (model.eligible.length === 1 ? ' research field.' : ' research fields.');
-    }
+    el('topics-status').textContent = model.total ? '' : 'No MATLAB papers match this selection.';
     el('topics-evidence').hidden = true;
     el('topics-content').hidden = !model.total && !inField;
     plot.hidden = !model.total;
@@ -426,9 +417,9 @@ function initResearchTopics(setResearchField) {
     if (el('topics-body').hidden || !scope || renderedScope === scope) return;
     el('topics-retry').hidden = true;
     el('topics-content').hidden = true;
-    el('topics-status').textContent = 'Loading topic data…';
     try {
       if (!archive) {
+        el('topics-status').textContent = 'Loading topic data…';
         pending ||= fetch('data/research-topics.json', {cache:'no-cache'}).then(response => {
           if (!response.ok) throw new Error('Topic archive unavailable');
           return response.json();

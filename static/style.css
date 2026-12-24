@@ -300,7 +300,8 @@ dialog::backdrop { background:#0006; }
 #topics-matches button { width:100%; padding:7px; border:0; text-align:left; background:transparent; color:var(--dashboard-ink); cursor:pointer; }
 #topics-matches button:hover,#topics-matches button:focus-visible { background:#eaf2f5; }
 .research-topics h4 { margin:0; font-size:17px; color:var(--dashboard-ink); }
-.research-topics .topic-figure { margin:22px 0 0; }
+#topics-status:empty { margin:0; }
+.research-topics .topic-figure { margin:0; }
 .topic-figure figcaption p { margin:4px 0 12px; }
 .topic-viewport { overflow:clip; border-radius:10px; }
 .topic-scroll { max-width:100%; overflow:auto; border:1px solid var(--dashboard-line); border-radius:10px; }

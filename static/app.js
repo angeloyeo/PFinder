@@ -2153,7 +2153,7 @@ function initRecentResearchers(onGroupChange) {
       orderedMembers = orderGroupPages(groupMembers,pageSize);
     }
     const members = group ? orderedMembers : groupMembers;
-    const locateId = activeCamera?.researcher.id ?? selectedId;
+    const locateId = paperResearcher?.id ?? activeCamera?.researcher.id;
     if (locateId) {
       const index = members.findIndex(member => member.id === locateId);
       if (index !== -1) groupPage = Math.floor(index/pageSize);
@@ -2163,9 +2163,8 @@ function initRecentResearchers(onGroupChange) {
     const start = groupPage*pageSize;
     const chartMatches = group ? members.slice(start,start+pageSize) : members;
     paperPageResearchers = group && pages > 1 ? new Set(chartMatches.map(member => member.id)) : undefined;
-    const extras = group && (markedResearchers.size || selectedId && activeCamera)
-      ? members.filter(member => (markedResearchers.has(member.id) || member.id === selectedId) && !chartMatches.includes(member))
-      : [];
+    // Resizing can put the pinned researcher and the camera center on different pages.
+    if (activeCamera && !chartMatches.some(member => member.id === activeCamera.researcher.id)) activeCamera = undefined;
     function updateNavigation() {
       coauthorBack.hidden = !activeCamera;
       navigation.hidden = !group;
@@ -2176,14 +2175,13 @@ function initRecentResearchers(onGroupChange) {
       if (!pageStatus.hidden) {
         const range = `${(start+1).toLocaleString()}–${(start+chartMatches.length).toLocaleString()} of ${members.length.toLocaleString()} researchers`;
         pageStatus.textContent = pages > 1
-          ? `${range} · Page ${groupPage+1} of ${pages}${extras.length ? ` · plus ${extras.length} highlighted` : ''}`
+          ? `${range} · Page ${groupPage+1} of ${pages}`
           : range;
       }
     }
     if (!zoomFrom?.preview) updateNavigation();
     const coauthorActions = new Map();
-    const chartResearchers = extras.length ? [...chartMatches,...extras] : chartMatches;
-    for (const member of group ? chartResearchers : []) {
+    for (const member of group ? chartMatches : []) {
       if (!groupNeighbors.get(member.id)?.size) continue;
       coauthorActions.set(member.id,() => {
         zoomCoauthors(member);
@@ -2195,9 +2193,9 @@ function initRecentResearchers(onGroupChange) {
       if (key !== overviewCache?.key) overviewCache = {key};
     }
     const {signal} = packingController;
-    renderResearcherPacking(chartResearchers,paperAuthors,signal,{
+    renderResearcherPacking(chartMatches,paperAuthors,signal,{
       grouping, animate, zoomFrom, camera:activeCamera, focusedGroup:group, openCoauthorGroup:coauthorActions, layouts,
-      overviewCache:group ? undefined : overviewCache, limit:group ? chartResearchers.length : pageSize,
+      overviewCache:group ? undefined : overviewCache, limit:group ? chartMatches.length : pageSize,
       commitNavigation:zoomFrom?.preview ? () => { render(); updateNavigation(); } : undefined,
       registerFieldView(view) { fieldView = {...view,updateNavigation}; },
       marks:markedResearchers, pinnedId:pinnedResearcherId,

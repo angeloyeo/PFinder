@@ -308,6 +308,7 @@ def test_zoom_on_paged_network():
         check_back_button_layout(page)
         hub.press('Enter')
         original = plot.evaluate_handle("p => [...p.querySelectorAll('[data-researcher]')]")
+        first_page_ids = set(original.evaluate('ns => ns.map(n => n.dataset.researcher)'))
         layout = nodes.evaluate_all('ns => ns.map(n => [n.style.left,n.style.top,n.style.width])')
 
         def check_nodes():
@@ -369,10 +370,46 @@ def test_zoom_on_paged_network():
         expect(status).to_contain_text('Page 2 of 2')
         expect(plot.locator('[aria-pressed="true"]')).to_have_attribute('data-researcher', absent)
         expect(tip.locator('strong')).to_have_text(absent)
+        page_two_ids = set(nodes.evaluate_all('ns => ns.map(n => n.dataset.researcher)'))
+        assert not first_page_ids.intersection(page_two_ids)
+        assert first_page_ids | page_two_ids == {'Hub', *names}
         page_two = plot.evaluate_handle("p => [...p.querySelectorAll('[data-researcher]')]")
         back.click()
         assert page_two.evaluate('ns => ns.every(n => n.isConnected)')
         expect(status).to_contain_text('Page 2 of 2')
+
+        # Both highlights survive in the overview. Each appears only on its own group page.
+        page.locator('#researcher-groups-back').click()
+        expect(plot.locator('.researcher-network-node.researcher-search-mark')).to_have_count(2)
+        page.get_by_role('button', name='Explore ' + field, exact=True).press('Enter')
+        expect(status).to_contain_text('Page 1 of 2')
+        expect(plot.locator('.researcher-network-node.researcher-search-mark')).to_have_attribute('data-researcher', 'Hub')
+        expect(nodes).to_have_count(len(first_page_ids))
+        assert set(nodes.evaluate_all('ns => ns.map(n => n.dataset.researcher)')) == first_page_ids
+        page.locator('#researcher-group-next').click()
+        expect(nodes).to_have_count(len(page_two_ids))
+        assert set(nodes.evaluate_all('ns => ns.map(n => n.dataset.researcher)')) == page_two_ids
+        query.fill('Hub')
+        query.press('Enter')
+        expect(status).to_contain_text('Page 1 of 2')
+        expect(hub).to_have_attribute('aria-pressed', 'true')
+
+        # A smaller viewport can separate a pinned researcher from the camera center.
+        page.set_viewport_size({'width': 1280, 'height': 900})
+        expect(nodes).to_have_count(len(names) + 1)
+        pinned = plot.locator(f'[data-researcher="{absent}"]')
+        pinned.press('Enter')
+        expect(pinned).to_have_attribute('aria-pressed', 'true')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        expect(status).to_contain_text('Page 2 of 2')
+        expect(hub).to_have_count(0)
+        expect(pinned).to_have_attribute('aria-pressed', 'true')
+        expect(back).to_be_hidden()
+        page.locator('#researcher-groups-back').click()
+        pinned.press('Enter')
+        expect(status).to_contain_text('Page 2 of 2')
+        expect(pinned).to_have_attribute('aria-pressed', 'true')
+        expect(hub).to_have_count(0)
         browser.close()
 
 
