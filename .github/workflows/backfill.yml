@@ -9,8 +9,15 @@ on:
       start_date:
         description: 'First quarter start date'
         default: '2021-01-01'
+      end_date:
+        description: 'Optional last publication date'
+        type: string
+      publish_run_id:
+        description: 'Optional prior run ID whose artifacts should be published without collecting again'
+        type: string
 
 env:
+  BACKFILL_END: ${{ inputs.end_date }}
   BACKFILL_START: ${{ inputs.start_date || '2021-01-01' }}
   COLLECT_COUNTRIES: ${{ inputs.countries || 'AU,CN,FR,DE,IN,IT,JP,NZ,SG,KR,ES,TH,GB,US' }}
 
@@ -23,6 +30,7 @@ permissions:
 
 jobs:
   plan:
+    if: inputs.publish_run_id == ''
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -85,10 +93,11 @@ jobs:
           retention-days: 7
 
   publish:
-    if: always() && needs.plan.result == 'success'
+    if: always() && (inputs.publish_run_id != '' || needs.plan.result == 'success')
     needs: [plan, collect]
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
       pages: write
       id-token: write
@@ -108,13 +117,15 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.publish_run_id || github.run_id }}
           pattern: backfill-*
           path: _backfill-downloads
       - name: Merge and commit verified papers
         id: merge
         run: python tools/backfill.py merge _backfill-downloads
         env:
-          BACKFILL_END: ${{ needs.plan.outputs.end }}
+          BACKFILL_END: ${{ inputs.end_date || needs.plan.outputs.end }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
       - uses: actions/configure-pages@v5
       - run: python tools/build_pages.py
