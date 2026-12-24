@@ -59,24 +59,24 @@ export async function handleRequest(request, env, ctx, fetcher = fetch, cache = 
   const pages = (env.PAGES_URL || 'https://angeloyeo.github.io/PFinder').replace(/\/$/, '');
   const source = new Request(pages + '/data/papers.json');
   try {
-    let snapshot = await cache?.match(source);
-    if(!snapshot) {
-      const upstream = await fetcher(source, {signal:AbortSignal.timeout(20000), cache:'no-store'});
+    const key = new Request(url);
+    let feed = await cache?.match(key);
+    if(!feed) {
+      const upstream = await fetcher(source, {signal:AbortSignal.timeout(20000),
+        cf:{cacheEverything:true,cacheTtlByStatus:{'200':900,'400-599':0}}});
       if(!upstream.ok) throw new Error('Archive unavailable.');
-      // Validate before caching; an unavailable archive must never look like an empty feed.
-      const data = await upstream.json();
-      if(!Array.isArray(data.papers) || !data.metadata?.dataset_sha256) throw new Error('Invalid archive.');
-      snapshot = new Response(JSON.stringify(data), {headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=900'}});
-      if(cache) ctx.waitUntil(cache.put(source, snapshot.clone()));
+      const dataset = await upstream.json();
+      if(!Array.isArray(dataset.papers) || !dataset.metadata?.dataset_sha256) throw new Error('Invalid archive.');
+      if(f.topic && f.topic !== unclassified && !dataset.metadata.fields.includes(f.topic)) return new Response('Unknown application area.', {status:400});
+      const body = renderFeed(dataset, f, url, pages);
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
+      const etag = '"' + [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('') + '"';
+      feed = new Response(body,{headers:{'Content-Type':'application/rss+xml; charset=utf-8','Cache-Control':'public, max-age=900',ETag:etag,'X-Content-Type-Options':'nosniff'}});
+      if(cache) ctx.waitUntil(cache.put(key, feed.clone()));
     }
-    const dataset = await snapshot.json();
-    if(f.topic && f.topic !== unclassified && !dataset.metadata.fields.includes(f.topic)) return new Response('Unknown application area.', {status:400});
-    const body = renderFeed(dataset, f, url, pages);
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
-    const etag = '"' + [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('') + '"';
-    const headers = {'Content-Type':'application/rss+xml; charset=utf-8', 'Cache-Control':'public, max-age=900', ETag:etag, 'X-Content-Type-Options':'nosniff'};
+    const headers = feed.headers, etag = headers.get('ETag');
     if(request.headers.get('If-None-Match')?.split(',').some(value => value.trim().replace(/^W\//,'') === etag || value.trim() === '*')) return new Response(null, {status:304, headers});
-    return new Response(request.method === 'HEAD' ? null : body, {headers});
+    return request.method === 'HEAD' ? new Response(null,{headers}) : feed;
   } catch {
     return new Response('The paper archive is temporarily unavailable. Please retry later.', {status:503, headers:{'Retry-After':'300','Cache-Control':'no-store'}});
   }

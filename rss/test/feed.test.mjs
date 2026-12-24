@@ -70,6 +70,32 @@ test('invalid requests are rejected before upstream access', async () => {
   assert.equal((await handleRequest(new Request('https://rss.example/absent'),{}, {},fetcher,null)).status,404);
 });
 
+test('cached feeds keep their field filters and reuse equivalent subscriptions', async () => {
+  const stored = new Map(), writes = [];
+  const cache = {match:key=>stored.get(key.url)?.clone(), put:(key,value)=>stored.set(key.url,value)};
+  const ctx = {waitUntil:promise=>writes.push(promise)};
+  const current = {...row, discovered_at:new Date().toISOString()};
+  const data = {...dataset,papers:[current,{...current,doi:'https://doi.org/unclassified',fields:[]}]};
+  let fetches = 0;
+  const fetcher = () => {fetches++; return Response.json(data);};
+  async function read(topic) {
+    const url = new URL(feedUrl);
+    url.searchParams.set('filters', JSON.stringify({topic}));
+    const response = await handleRequest(new Request(url),{},ctx,fetcher,cache);
+    assert.equal(response.status,200);
+    return response.text();
+  }
+  const classified = await read('Control Systems');
+  const unclassified = await read('Unclassified');
+  assert.match(classified, /<guid[^>]*>https:\/\/doi\.org\/10\.1234\/abc</);
+  assert.doesNotMatch(classified, /<guid[^>]*>https:\/\/doi\.org\/unclassified</);
+  assert.match(unclassified, /<guid[^>]*>https:\/\/doi\.org\/unclassified</);
+  assert.doesNotMatch(unclassified, /<guid[^>]*>https:\/\/doi\.org\/10\.1234\/abc</);
+  await Promise.all(writes);
+  assert.equal(await read(' Control Systems '),classified);
+  assert.equal(fetches,2);
+});
+
 test('discovery ranges are inclusive and independent of publication dates', () => {
   const {matching} = globalThis.PFinderFilters;
   const selected = filters({discovered_from:'2026-12-16',discovered_to:'2026-12-16'});
