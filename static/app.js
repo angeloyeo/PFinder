@@ -726,14 +726,15 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
     updateColorKeyDisclosure();
   },{signal});
   function renderColorKey(researchers) {
-    const counts = d3.rollup(researchers,items => items.length,category);
+    const counts = d3.rollups(researchers,items => items.length,category)
+      .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b));
     fieldKey.replaceChildren();
-    for (const field of colorFields.filter(field => counts.has(field))) {
+    for (const [field, count] of counts) {
       const item = document.createElement('li');
       const swatch = document.createElement('span');
       swatch.style.backgroundColor = palette.get(field);
       swatch.setAttribute('aria-hidden','true');
-      item.append(swatch,`${field} (${counts.get(field)})`);
+      item.append(swatch,`${field} (${count})`);
       fieldKey.append(item);
     }
     if (focusedGroup) updateColorKeyDisclosure();
