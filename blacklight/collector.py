@@ -1,5 +1,6 @@
 """Bounded public-literature search using the original BlackLight evidence parser."""
 import concurrent.futures
+from collections import Counter
 import json
 import os
 import re
@@ -16,6 +17,7 @@ from .contacts import html_contacts, unique, xml_contacts
 from .discovery import canonical_doi, discover
 from .filters import COUNTRIES, SEARCH_COUNTRIES
 from .institutions import university_countries, combine_countries
+from .oa_pdf import pdf_body, pdf_locations
 from .store import get_state, load_papers, save_papers, set_state, timestamp, utcnow
 
 DEFAULT_COUNTRIES = ','.join(SEARCH_COUNTRIES)
@@ -33,15 +35,76 @@ def educational_countries(paper, author=None):
                    if institution.get('type') == 'education' and institution.get('country_code') in COUNTRIES})
 
 
-def evidence_blocks(blocks):
+PRODUCT = re.compile(r'\b(MATLAB|Simulink)\b', re.I)
+# Evaluate local clauses, not a whole paragraph: "Previous work used MATLAB;
+# we use Python" must not become evidence just because both words are present.
+CLAUSE_BREAK = re.compile(r'(?<!(?i:et al\.))(?<=[.!?])\s+|[;]\s*|,?\s+(?=(?i:whereas|while|but|however|rather than|instead of)\b)|(?:,\s*|\s+and\s+)(?=(?i:not)\b)')
+ACTION = re.compile(r'\b(?:us(?:e[ds]?|ing)|implement\w*|perform\w*|develop\w*|process\w*|comput\w*|calculat\w*|simulat\w*|analy[sz]\w*|model(?:ed|led|ing|ling)|execut\w*|conduct\w*|generat\w*|design\w*|writ(?:ten|ing|e)|interfac\w*|acquir\w*|collect\w*)\b', re.I)
+VERSION = re.compile(r'\bR20\d{2}[ab]\b', re.I)
+ATTRIBUTED = re.compile(r'\b(?:(?:previous|prior|earlier|other|related|existing|published)\s+(?:research|stud(?:y|ies)|work|methods?|authors?|approaches?)|et\s+al\.?|[\w]+[’\u0027]s\s+(?:research|stud(?:y|ies)|work|method|approach))\b', re.I)
+# Author-year citations parenthesized in a description of this study are not
+# themselves attribution of the activity to a different study.
+CITATION = re.compile(r'\([^()]{0,100}\bet\s+al\.?[^()]{0,50}\b(?:19|20)\d{2}[^()]{0,20}\)', re.I)
+NEGATIVE_BEFORE = re.compile(r'\b(?:without|rather than|instead of|no\s+(?:use\s+of\s+)?|not(?!\s+(?:solely|only|just)\b)|never|didn.t|wasn.t|weren.t|isn.t)\b(?:\W+\w+){0,5}\W*$', re.I)
+NEGATIVE_AFTER = re.compile(r'^\W*(?:software\W+|tool(?:box)?\W+|environment\W+)?(?:was|were|is|are|has\s+been|have\s+been)?\W*(?:not(?!\s+(?:only|just)\b)|never)\s+(?:used?|implemented|performed|employed|involved|selected|required)', re.I)
+# Follow only a coordinated list of product names, not other clauses or verbs.
+COORDINATED_PRODUCTS = re.compile(r'^(?:\s*(?:/|&|,|and\b|or\b|nor\b)\s*(?:MATLAB|Simulink)\b)+', re.I)
+NEITHER_PRODUCT = re.compile(r'\bneither\s+(?:(?:MATLAB|Simulink)\s+nor\s+)?$', re.I)
+GENERIC = re.compile(r'\b(?:widely\s+used|commonly\s+used|popular\s+software|(?:in use|available)\s+include|other\s+\w+s?\s+include|compatib\w*\s+with|interoperab\w*\s+with)\b', re.I)
+ILLUSTRATIVE = re.compile(r'\bsuch as\b', re.I)
+ACTUAL_PASSIVE = re.compile(r'\b(?:was|were|has been|have been)\s+(?:\w+\s+){0,2}(?:used|implemented|performed|developed|processed|computed|calculated|simulated|analy[sz]ed|conducted|acquired|collected)\b', re.I)
+CURRENT = re.compile(r'\b(?:we|our|this (?:study|work|paper|research|experiment)|the (?:model|data|results|analysis|simulations?|experiments?|experimenta\w* setup|proposed \w+))\b', re.I)
+HYPOTHETICAL = re.compile(r'\b(?:can|could|may|might|would)\s+(?:also\s+|fully\s+)?(?:be\s+)?(?:used?|implemented|performed|developed|processed|computed|calculated|simulated|analy[sz]ed|programmed|exported|aggregated|use|simulate)\b', re.I)
+
+
+def evidence_matches(blocks):
+    """Conservative, clause-local evidence; this is not an independent usage audit."""
     evidence = []
     for block in blocks:
-        if len(block) < 75 or re.search(r'^\s*\d+[.)]?\s*.*\b(?:doi|ISBN)\b', block, re.I):
+        if re.search(r'^\s*\d+[.)]?\s*.*\b(?:doi|ISBN)\b', block, re.I):
             continue
-        product = re.search(r'\b(MATLAB|Simulink)\b', block, re.I)
-        if product and re.search(r'used|using|implemented|performed|developed|processed|computed|calculat|simulat|analy[sz]|MathWorks|R20\d\d|toolbox|software', block, re.I):
-            evidence.append(block[max(0, product.start()-220):min(len(block), product.end()+450)])
+        for clause in CLAUSE_BREAK.split(block):
+            clause = clause.strip()
+            if not PRODUCT.search(clause):
+                continue
+            # Preserve actual-use statements with unrelated negations and ordinary citations.
+            # Generic lists, interoperability or hypothetical actions remain unverified
+            # unless this clause explicitly identifies a current study activity.
+            context = CITATION.sub('', clause)
+            current = bool(CURRENT.search(context))
+            if HYPOTHETICAL.search(context) or (GENERIC.search(context) and not current):
+                continue
+            if ILLUSTRATIVE.search(context) and not (current or ACTUAL_PASSIVE.search(context)):
+                continue
+            if re.search(r'\b(?:compatib\w*|interoperab\w*)\s+with\b', context, re.I):
+                continue
+            # Retain the whole short clause, but for unusually long clauses
+            # require the usage cue within the excerpt surrounding a product.
+            for product in PRODUCT.finditer(clause):
+                attribution = ATTRIBUTED.search(context)
+                if attribution and not (re.search(r'\b(?:we|our)\b', clause[:product.start()], re.I)
+                                        and ACTION.search(clause[:product.start()])
+                                        and attribution.start() > product.end()
+                                        and len(list(PRODUCT.finditer(clause))) == 1):
+                    continue
+                excerpt = clause[max(0, product.start()-220):min(len(clause), product.end()+450)]
+                before, after = clause[:product.start()], clause[product.end():]
+                coordinated = COORDINATED_PRODUCTS.match(after)
+                if (NEGATIVE_BEFORE.search(before) or NEITHER_PRODUCT.search(before)
+                        or NEGATIVE_AFTER.search(after)
+                        or (coordinated and NEGATIVE_AFTER.search(after[coordinated.end():]))):
+                    continue
+                near = clause[max(0, product.start()-150):min(len(clause), product.end()+100)]
+                if not (ACTION.search(near) or VERSION.search(near)):
+                    continue
+                match = (product.group(0).lower(), excerpt)
+                if match not in evidence:
+                    evidence.append(match)
     return evidence
+
+
+def evidence_blocks(blocks):
+    return list(dict.fromkeys(excerpt for _, excerpt in evidence_matches(blocks)))
 
 
 def log_stage(stage, **details):
@@ -64,6 +127,14 @@ def pmc_body(meta):
 
 def verify(paper, meta):
     quotes, evidence_urls, checked, errors = [], [], [], []
+    blocked_hosts = set()
+    accepted_products = set()
+    paper.pop('_verification_reason', None)
+
+    def inspect(blocks):
+        matches = evidence_matches(blocks)
+        accepted_products.update(product for product, _ in matches)
+        return list(dict.fromkeys(excerpt for _, excerpt in matches))
     corresponding_names = [a.get('author', {}).get('display_name', '') for a in paper.get('authorships', []) if a.get('is_corresponding')]
     contacts = []
     urls = legacy.fulltext_urls(paper, meta)
@@ -79,13 +150,14 @@ def verify(paper, meta):
         contacts.extend(html_contacts(raw, corresponding_names, result.get('url', url)))
         if result.get('error') or re.search(r'Checking your browser|Just a moment|Access Denied|sgcaptcha|Enable JavaScript and cookies', raw[:6000], re.I):
             errors.append('Full text unavailable or blocked')
+            blocked_hosts.update((parsed.hostname, urlparse(result.get('url', url)).hostname))
             continue
         parser = legacy.Paragraphs()
         parser.feed(raw)
         if sum(map(len, parser.blocks)) < 2500:
             continue
         checked.append(result['url'])
-        found = evidence_blocks(parser.blocks)
+        found = inspect(parser.blocks)
         if found:
             quotes.extend(found)
             evidence_urls.append(result['url'])
@@ -96,15 +168,36 @@ def verify(paper, meta):
         blocks, source_url = pmc_body(meta)
         if sum(map(len, blocks)) >= 2500:
             checked.append(source_url)
-            quotes = evidence_blocks(blocks)
+            quotes = inspect(blocks)
             if quotes:
                 evidence_urls.append(source_url)
             elif not any(re.search(r'\b(?:MATLAB|Simulink)\b', b, re.I) for b in blocks):
                 paper['_complete_negative'] = True
+                paper['_verification_reason'] = 'no_product_in_complete_pmc_body'
                 log_stage('verification', doi=paper['doi'], status='no_product_in_pmc_body')
                 return None
+    if not quotes:
+        # Explicit OA metadata only; never retry a provider that denied access,
+        # and never infer a negative result from incomplete PDF extraction.
+        for index, url in enumerate(pdf_locations(paper, PUBLISHERS, blocked_hosts)):
+            if index >= 2:
+                break
+            try:
+                blocks, source_url = pdf_body(url, PUBLISHERS, blocked_hosts)
+            except Exception:
+                errors.append('Open PDF unavailable or unreadable')
+                continue
+            if sum(map(len, blocks)) < 2500:
+                continue
+            checked.append(source_url)
+            quotes = inspect(blocks)
+            if quotes:
+                evidence_urls.append(source_url)
+                break
+    paper['_verification_reason'] = ('confirmed' if quotes else 'insufficient_evidence' if checked
+                                     else 'blocked_or_unavailable' if errors else 'no_readable_full_text')
     log_stage('verification', doi=paper['doi'], status='confirmed' if quotes else 'unverified',
-              parsed=len(checked), blocked_or_failed=len(errors))
+              reason=paper['_verification_reason'], parsed=len(checked), blocked_or_failed=len(errors))
     if not quotes:
         return None
     authors = paper.get('authorships', [])
@@ -119,7 +212,7 @@ def verify(paper, meta):
                 first_author_countries=first, corresponding_author_countries=corresponding,
                 corresponding_names=corresponding_names, corresponding_authors=unique(contacts),
                 affiliations=' | '.join(sorted({s for a in authors for s in a.get('raw_affiliation_strings', [])})),
-                quotes=' | '.join(quotes), products=[p for p in ['MATLAB', 'Simulink'] if re.search(r'\b'+p+r'\b', ' '.join(quotes), re.I)],
+                quotes=' | '.join(quotes), products=[p for p in ['MATLAB', 'Simulink'] if p.lower() in accepted_products],
                 evidence_urls=evidence_urls, source_url=paper.get('id', '').replace('https://openalex.org/', 'https://api.openalex.org/works/'),
                 checked_date=utcnow().date().isoformat(), source='OpenAlex metadata + accessible public full text')
     return add_xml_contacts(row, meta)
@@ -452,6 +545,7 @@ def collect(engine, now=None, countries_override=None):
     if epmc_errors:
         errors.append('Europe PMC metadata lookup partially failed')
     confirmed = []
+    verification_outcomes = Counter()
     verification_failures = 0
     workers = int(os.environ.get('COLLECT_VERIFY_WORKERS', '4'))
     if not 1 <= workers <= 16:
@@ -465,9 +559,14 @@ def collect(engine, now=None, countries_override=None):
                 row = future.result()
                 if row:
                     confirmed.append(row)
+                    p['_verification_reason'] = 'confirmed'
+                elif not p.get('_verification_reason'):
+                    p['_verification_reason'] = 'unverified'
             except Exception as exc:
+                p['_verification_reason'] = 'error'
                 verification_failures += 1
                 log_stage('verification', doi=p['doi'], status='error', error=type(exc).__name__)
+            verification_outcomes[p['_verification_reason']] += 1
             if completed % 25 == 0:
                 print(f'Verified {completed}/{len(selected)} candidates; confirmed: {len(confirmed)}', flush=True)
     if verification_failures:
@@ -480,6 +579,7 @@ def collect(engine, now=None, countries_override=None):
     contacts_refreshed = refresh_contacts(engine, archived, now) if not queue_only and os.environ.get('COLLECT_REFRESH_CONTACTS', '1') == '1' else 0
     report = dict(completed_at=timestamp(now), countries=countries, searches=len(searches),
                   candidates=len(candidates), verified=len(selected), new=added, errors=errors,
+                  verification_outcomes=dict(sorted(verification_outcomes.items())),
                   verification_failures=verification_failures, openalex_search_failures=openalex_failures,
                   openalex_rate_limited=rate_limited.is_set(),
                   publication_start=start, publication_end=end,
@@ -509,6 +609,8 @@ def collect(engine, now=None, countries_override=None):
         report['pending_searches'] = len(set(map(tuple, pending)))
         report['awaiting_first_verification'] = sum(doi not in attempts for doi in outstanding)
         report['awaiting_reverification'] = len(outstanding) - report['awaiting_first_verification']
+        report['pending_verification_reasons'] = dict(Counter(
+            paper.get('_verification_reason', 'unknown') for paper in outstanding.values()))
     if queue_only or searches or (daily and (confirmed or outstanding or pending)):
         if daily and not queue_only and len(windows) > 1:
             if not historical_failed:

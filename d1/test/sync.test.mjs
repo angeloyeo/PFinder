@@ -8,7 +8,7 @@ import {syncRequest} from '../sync.mjs';
 test('replayed batches preserve discovery and replace obsolete search relations', async () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
-  for (const file of ['0001_papers.sql','0002_search.sql','0003_sync.sql','0005_selective_relations.sql']) {
+  for (const file of ['0001_papers.sql','0002_search.sql','0003_sync.sql','0005_selective_relations.sql','0006_search_trigram.sql']) {
     db.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'));
   }
   const adapter = {
@@ -79,6 +79,8 @@ test('replayed batches preserve discovery and replace obsolete search relations'
     assert.equal(db.prepare('SELECT field FROM paper_fields').get().field, 'New field');
     assert.equal(db.prepare('SELECT product FROM paper_products').get().product, 'Simulink');
     assert.equal(db.prepare('SELECT search_text FROM paper_search').get().search_text, 'updated');
+    assert.equal(db.prepare("SELECT count(*) AS n FROM paper_search_trigram WHERE paper_search_trigram MATCH 'original'").get().n, 0);
+    assert.equal(db.prepare("SELECT count(*) AS n FROM paper_search_trigram WHERE paper_search_trigram MATCH 'updated'").get().n, 1);
   } finally {
     if (previousTimingSafeEqual) crypto.subtle.timingSafeEqual = previousTimingSafeEqual;
     else delete crypto.subtle.timingSafeEqual;

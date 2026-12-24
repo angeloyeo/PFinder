@@ -60,6 +60,7 @@ function matching(rows, f, today=new Date()) {
     const roleCountries=selected.size?selected:new Set(row.countries);
     if(f.first && !row.first_author_countries.some(code=>roleCountries.has(code))) return false;
     if(f.corresponding && !row.corresponding_author_countries.some(code=>roleCountries.has(code))) return false;
+    if (!tokens.length) return true;
     const text=[row.title,row.journal,row.doi,row.quotes,row.affiliations,...row.authors,...row.universities,...row.fields].join(' ').toLowerCase();
     return tokens.every(token=>text.includes(token));
   });

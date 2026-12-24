@@ -31,6 +31,10 @@ def refresh(directory=ROOT, collector=collect):
                                ('Pending OpenAlex queries', 'pending_searches'), ('Pending Europe PMC cursors', 'pending_pmc_pages'),
                                ('Successful OpenAlex search pages', 'searches'), ('OpenAlex returned HTTP 429', 'openalex_rate_limited')]:
                 summary.write(f"{label} | {report[key]}\n")
+            for reason, count in sorted(report.get('verification_outcomes', {}).items()):
+                summary.write(f"Verification: {reason} | {count}\n")
+            for reason, count in sorted(report.get('pending_verification_reasons', {}).items()):
+                summary.write(f"Pending: {reason} | {count}\n")
     if report['errors']:
         raise RuntimeError('Collection reported errors; the tracked snapshot was not changed.')
     if progress_path:

@@ -122,6 +122,16 @@ def build(output=None):
                    'semantic_url': semantic_url, 'collection': state.get('collection', {}),
                    'source_revision': revision, 'dataset_sha256': state['dataset_sha256']}}
     (output / 'data/papers.json').write_text(json.dumps(dataset, ensure_ascii=False), encoding='utf-8')
+    if semantic_url:
+        # Semantic retrieval needs exact structured filters and DOI identity,
+        # not usage excerpts, contacts, or the rest of each paper record.
+        scope_keys = ('doi', 'publication_date', 'discovered_at', 'countries', 'universities',
+                      'fields', 'products', 'first_author_countries', 'corresponding_author_countries')
+        scope = {'source_revision': revision, 'papers': [
+            {key: row[key] for key in scope_keys} for row in rows
+        ]}
+        (output / 'data/semantic-scope.json').write_text(
+            json.dumps(scope, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     first_page = sorted(rows, key=lambda row: (row['publication_date'], row['doi']), reverse=True)[:6]
     public_metadata = dict(dataset['metadata'], first_page=first_page)
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
