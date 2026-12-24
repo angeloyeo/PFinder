@@ -12,6 +12,7 @@ on:
 
 env:
   BACKFILL_START: ${{ inputs.start_date || '2021-01-01' }}
+  BACKFILL_END: '2021-12-31'
   COLLECT_COUNTRIES: ${{ inputs.countries || 'AU,CN,FR,DE,IN,IT,JP,NZ,SG,KR,ES,TH,GB,US' }}
 
 concurrency:
