@@ -171,7 +171,7 @@ function mentionBlock(quote) {
   if (!quote?.trim()) return '';
   const keywords = /\b(?:MATLAB|Simulink|MathWorks|Simscape|Stateflow)(?=\b|R?\d|TM\b)/gi;
   const highlighted = esc(quote).replace(keywords, '<mark>$&</mark>');
-  return `<details class="paper-mention"><summary>MATLAB or Simulink mention</summary><blockquote>${highlighted}</blockquote></details>`;
+  return `<details class="paper-mention"><summary>How is MATLAB/Simulink mentioned? (click to expand)</summary><blockquote>${highlighted}</blockquote></details>`;
 }
 function card(row, index) {
   const doi=safeUrl(row.doi);
