@@ -35,9 +35,11 @@ usage excerpts are sent to Workers AI during indexing.
 
 Set the GitHub Actions repository variables `CLOUDFLARE_ACCOUNT_ID` and
 `PFINDER_SEMANTIC_URL` (the deployed Worker's HTTPS base URL) and repository
-secret `PFINDER_VECTORIZE_TOKEN` before merging. The Pages workflow syncs
-Vectorize after publishing the snapshot. The search control appears on Pages
-builds with `PFINDER_SEMANTIC_URL` configured.
+secret `PFINDER_VECTORIZE_TOKEN` before merging. Natural language search is
+paused by default. To resume the search control and the post-publication
+Vectorize sync, set the repository variable `PFINDER_ENABLE_SEMANTIC_SEARCH`
+to `true` and rebuild the site. Local test builds use the same environment
+variables.
 
 After deployment, submit a Korean and an English research phrase on Pages.
 Check that the returned paper cards match the topic and that the product,

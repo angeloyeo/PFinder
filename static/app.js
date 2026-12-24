@@ -14,7 +14,7 @@ async function archive() {
   }).catch(error => { archivePromise = undefined; throw error; });
   return archivePromise;
 }
-const {matching, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
+const {matching, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
 let semanticQuery = '', semanticRequest;
 const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
 const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
@@ -123,10 +123,10 @@ async function semanticPapers(filters) {
 }
 
 async function matchingResearcherPapers(filters) {
-  const {account,unclassified,dois} = filters.researcherGroup;
+  const {account,topic,dois} = filters.researcherGroup;
   const rows = (await archive()).papers.filter(row =>
     (!account || row.universities.includes(account)) &&
-    (!unclassified || !row.fields.length) &&
+    (!topic || fieldGroups(row.fields).includes(topic)) &&
     (!dois || dois.has(row.doi.toLowerCase())));
   return matching(rows,filters);
 }
@@ -138,7 +138,8 @@ function formatDate(value) {
 }
 
 function filters() {
-  return {...paperScope, ...discoveryWindow, researcherGroup:researcherPaperScope, query:$('semantic-mode').checked ? semanticQuery : $('query').value, first:$('first').checked,
+  return {...paperScope, ...discoveryWindow, topic:paperScope.topic || researcherPaperScope?.topic || '',
+    researcherGroup:researcherPaperScope, query:$('semantic-mode').checked ? semanticQuery : $('query').value, first:$('first').checked,
     corresponding:$('corresponding').checked, sort:$('sort').value, view};
 }
 function countryName(code) { return meta.countries.find(c=>c.code===code)?.name || code; }
@@ -191,7 +192,7 @@ function showAppliedFilters(f, selection) {
     chip.textContent = label;
     return chip;
   };
-  applied.replaceChildren(...labels.map(chip));
+  applied.replaceChildren(...Array.from(new Set(labels),chip));
   if (inferred.length) {
     const group = document.createElement('div');
     group.className = 'inferred-filters';
@@ -1667,7 +1668,8 @@ function initRecentResearchers(onGroupChange) {
   let grouping = 'field';
   let paperAuthors = [];
   const groupingControls = $('researcher-grouping');
-  const groupFilter = $('researcher-group-filter');
+  let activeGroup = '';
+  let groupMembers = [], seedIds = new Set();
   const coauthorFilter = $('researcher-coauthor-filter');
   const coauthorBack = $('researcher-coauthor-back');
   let coauthorGroups = [];
@@ -1731,12 +1733,11 @@ function initRecentResearchers(onGroupChange) {
         const usedColors = new Set([...markedResearchers.values()].map(mark => mark.color));
         markedResearchers.set(researcher.id,{name:researcher.name,color:markColors.find(color => !usedColors.has(color))});
         chartQuery.value = '';
-        if (groupFilter.value && groupMembers(groupFilter.value).some(({id}) => id === researcher.id)) {
+        if (activeGroup && groupMembers.some(({id}) => id === researcher.id)) {
           updateCoauthorGroups();
           drawPacking(false,undefined,undefined,researcher.id);
-        } else if (groupFilter.value) {
-          groupFilter.value = '';
-          changeGroup();
+        } else if (activeGroup) {
+          changeGroup('');
         } else {
           drawPacking();
         }
@@ -1760,36 +1761,28 @@ function initRecentResearchers(onGroupChange) {
     chartQuery.value = '';
     redrawAfterRemovingHighlight();
   });
-  let fieldAuthors = new Map();
-  function groupSeeds(group) {
-    if (grouping === 'field') return fieldAuthors.get(group) || new Set();
-    return new Set(matches.filter(researcher => researcher.institutions.includes(group)).map(researcher => researcher.id));
-  }
-  function groupMembers(group) {
-    if (!group) return matches;
-    const seeds = groupSeeds(group);
-    const connected = new Set(seeds);
-    for (const {authors} of paperAuthors) {
-      if (authors.some(id => seeds.has(id))) for (const id of authors) connected.add(id);
-    }
-    return matches.filter(researcher => connected.has(researcher.id));
-  }
-  function updateGroups() {
+  function selectGroup(group) {
+    activeGroup = group;
     groupPage = 0;
-    const counts = new Map();
-    for (const researcher of matches) {
-      if (grouping === 'field') continue;
-      for (const name of researcher.institutions) counts.set(name,(counts.get(name) || 0)+1);
+    seedIds = new Set();
+    groupMembers = matches;
+    if (group) {
+      for (const researcher of matches) {
+        const belongs = grouping === 'account' ? researcher.institutions.includes(group)
+          : researcher.fields.has(group) || (!researcher.fields.size && group === unclassified);
+        if (belongs) seedIds.add(researcher.id);
+      }
+      // Add direct coauthors on any paper within the current date, affiliation and product filters.
+      const connected = new Set(seedIds);
+      for (const {authors} of paperAuthors) {
+        if (authors.some(id => seedIds.has(id))) for (const id of authors) connected.add(id);
+      }
+      groupMembers = matches.filter(researcher => connected.has(researcher.id));
     }
-    if (grouping === 'field') for (const [field,authors] of fieldAuthors) counts.set(field,authors.size);
-    const all = grouping === 'account' ? 'All universities' : 'All research fields';
-    groupFilter.replaceChildren(new Option(all,''), ...[...counts.keys()]
-      .sort((a,b) => a.localeCompare(b))
-      .map(name => new Option(`${name} (${counts.get(name).toLocaleString()})`,name)));
     updateCoauthorGroups();
   }
   function updateCoauthorGroups() {
-    const members = groupFilter.value ? groupMembers(groupFilter.value) : [];
+    const members = activeGroup ? groupMembers : [];
     const parent = new Map(members.map(member => [member.id,member.id]));
     groupNeighbors = new Map(members.map(member => [member.id,new Set()]));
     function root(id) {
@@ -1854,18 +1847,22 @@ function initRecentResearchers(onGroupChange) {
     }
     return ordered;
   }
-  function drawPacking(animate = false, zoomFrom, camera, locateId = zoomFrom?.researcherId) {
+  let papersFollowNetwork = false;
+  function drawPacking(...args) {
+    drawNetwork(...args);
+    syncGroupPapers();
+  }
+  function drawNetwork(animate = false, zoomFrom, camera, locateId = zoomFrom?.researcherId) {
     paperResearcher = matches.find(({id}) => id === zoomFrom?.researcherId);
     renderChartSearch();
     packingController?.abort();
     packingController = new AbortController();
-    const group = groupFilter.value;
+    const group = activeGroup;
     const pageSize = matchMedia('(max-width:760px)').matches ? 96 : 240;
     const coauthorZoom = coauthorFilter.value !== '';
     coauthorBack.hidden = !group || !coauthorZoom;
-    const seeds = group ? groupSeeds(group) : undefined;
-    const members = group ? orderGroupPages(groupMembers(group)
-      .sort((a,b) => Number(Boolean(seeds?.has(b.id)))-Number(Boolean(seeds?.has(a.id))) ||
+    const members = group ? orderGroupPages([...groupMembers]
+      .sort((a,b) => Number(seedIds.has(b.id))-Number(seedIds.has(a.id)) ||
         b.paperCount-a.paperCount || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),pageSize) : matches;
     if (locateId) {
       const index = members.findIndex(member => member.id === locateId);
@@ -1911,34 +1908,32 @@ function initRecentResearchers(onGroupChange) {
       });
     }
     renderResearcherPacking([...chartMatches,...extras],paperAuthors,packingController.signal,grouping,animate,group ? null : (name,origin) => {
-      groupFilter.value = name;
-      changeGroup(true,origin);
+      changeGroup(name,true,origin);
       $('researcher-groups-back').focus({preventScroll:true});
     },zoomFrom,coauthorActions,camera,group,markedResearchers,researcher => {
       paperResearcher = researcher;
       syncGroupPapers();
     });
-    syncGroupPapers();
   }
-  function changeGroup(animate = false, zoomFrom) {
-    groupPage = 0;
-    updateCoauthorGroups();
+  function changeGroup(name, animate = false, zoomFrom) {
+    selectGroup(name);
     drawPacking(animate,zoomFrom);
     visible = pageSize;
     render();
   }
   function syncGroupPapers() {
-    const group = groupFilter.value;
+    papersFollowNetwork = true;
+    const group = activeGroup;
     const coauthors = coauthorFilter.value ? coauthorGroups[Number(coauthorFilter.value)] : undefined;
     const account = grouping === 'account' ? group : '';
-    const unclassified = grouping === 'field' && group === 'Unclassified';
+    const topic = grouping === 'field' ? group : '';
     const pageResearchers = !coauthors && !paperResearcher ? paperPageResearchers : undefined;
     let scope;
-    if (account || unclassified || coauthors || paperResearcher || pageResearchers) {
+    if (account || topic || coauthors || paperResearcher || pageResearchers) {
       const label = paperResearcher ? `Researcher: ${paperResearcher.name}`
         : coauthors ? `Coauthor group: ${coauthors[0].name} and coauthors`
         : pageResearchers ? `Researchers on chart page ${groupPage+1}` : group;
-      scope = {label,account,unclassified,key:JSON.stringify([
+      scope = {label,account,topic,key:JSON.stringify([
         grouping,group,coauthorFilter.value,paperResearcher?.id,pageResearchers && [...pageResearchers]
       ])};
       if (coauthors || paperResearcher || pageResearchers) {
@@ -1950,7 +1945,7 @@ function initRecentResearchers(onGroupChange) {
         ).map(({doi}) => doi.toLowerCase()));
       }
     }
-    onGroupChange(grouping === 'field' && !unclassified ? group : '',scope);
+    onGroupChange(scope);
   }
   let activeCamera;
   function zoomCoauthors(selectedId, deeper = false) {
@@ -1972,30 +1967,33 @@ function initRecentResearchers(onGroupChange) {
   }
   coauthorBack.addEventListener('click',leaveCoauthorGroup);
   $('researcher-network-plot').addEventListener('dblclick',event => {
-    if (!groupFilter.value || event.target.closest('button')) return;
+    if (!activeGroup || event.target.closest('button')) return;
     event.preventDefault();
     if (coauthorFilter.value) leaveCoauthorGroup();
     else leaveChartGroup();
   });
   document.addEventListener('keydown',event => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.repeat ||
-        !groupFilter.value || $('researcher-network').hidden ||
+        !activeGroup || $('researcher-network').hidden ||
         event.target.closest('input, textarea, [contenteditable], dialog[open]')) return;
     event.preventDefault();
     if (coauthorFilter.value) leaveCoauthorGroup();
     else leaveChartGroup();
   });
-  groupFilter.addEventListener('change',() => changeGroup(false,{x:.5,y:.5,scale:groupFilter.value ? .68 : 1.22}));
   function leaveChartGroup() {
-    groupFilter.value = '';
-    changeGroup(false,{x:.5,y:.5,scale:1.22});
-    groupFilter.focus({preventScroll:true});
+    const previous = activeGroup;
+    changeGroup('',false,{x:.5,y:.5,scale:1.22});
+    const label = $('researcher-field-labels').querySelector(`[data-group="${CSS.escape(previous)}"]`);
+    (label || groupingControls.querySelector('[aria-pressed="true"]')).focus({preventScroll:true});
   }
   $('researcher-groups-back').addEventListener('click',leaveChartGroup);
   previousPage.addEventListener('click',() => { groupPage--; drawPacking(); });
   nextPage.addEventListener('click',() => { groupPage++; drawPacking(); });
   matchMedia('(max-width:760px)').addEventListener('change',() => {
-    if (matches.length) drawPacking(false,undefined,coauthorFilter.value ? activeCamera : undefined);
+    if (matches.length) {
+      drawNetwork(false,undefined,coauthorFilter.value ? activeCamera : undefined);
+      if (papersFollowNetwork) syncGroupPapers();
+    }
   });
   groupingControls.addEventListener('click',event => {
     const button = event.target.closest('[data-grouping]');
@@ -2004,16 +2002,12 @@ function initRecentResearchers(onGroupChange) {
     for (const option of groupingControls.querySelectorAll('button')) {
       option.setAttribute('aria-pressed',String(option === button));
     }
-    const wasOverview = !groupFilter.value;
-    updateGroups();
-    drawPacking(wasOverview);
-    visible = pageSize;
-    render();
+    changeGroup('',!activeGroup);
   });
 
   function render() {
     const query = normalize(search.value.trim());
-    const scoped = groupMembers(groupFilter.value);
+    const scoped = groupMembers;
     browse.hidden = !scoped.length;
     status.textContent = scoped.length
       ? `${scoped.length.toLocaleString()} ${scoped.length === 1 ? 'researcher' : 'researchers'} · ${researcherDateRange} · Archived papers with OpenAlex author IDs`
@@ -2040,9 +2034,11 @@ function initRecentResearchers(onGroupChange) {
 
   return async ({countries, account, from, to, topic, product}, dateRange) => {
     const request = ++version;
+    papersFollowNetwork = false;
     packingController?.abort();
     visible = pageSize;
     matches = [];
+    groupMembers = matches;
     search.value = '';
     list.replaceChildren();
     browse.hidden = true;
@@ -2080,14 +2076,9 @@ function initRecentResearchers(onGroupChange) {
         matchedPapers.push({authors:[...coauthors],doi,title});
       }
       matches = [...researchers.values()];
-      fieldAuthors = new Map();
       for (const researcher of matches) {
         researcher.field = [...researcher.fields.keys()].sort((a,b) =>
-          researcher.fields.get(b)-researcher.fields.get(a) || a.localeCompare(b))[0] || 'Unclassified';
-        for (const field of researcher.fields.size ? researcher.fields.keys() : ['Unclassified']) {
-          if (!fieldAuthors.has(field)) fieldAuthors.set(field,new Set());
-          fieldAuthors.get(field).add(researcher.id);
-        }
+          researcher.fields.get(b)-researcher.fields.get(a) || a.localeCompare(b))[0] || unclassified;
       }
       paperAuthors = matchedPapers;
       if (topic) {
@@ -2095,12 +2086,12 @@ function initRecentResearchers(onGroupChange) {
         for (const button of groupingControls.querySelectorAll('button')) {
           button.setAttribute('aria-pressed',String(button.dataset.grouping === grouping));
         }
-        if (!fieldAuthors.has(topic)) fieldAuthors.set(topic,new Set());
       }
-      updateGroups();
-      groupFilter.value = topic || '';
-      updateCoauthorGroups();
-      drawPacking(false,topic ? {x:.5,y:.5,scale:.68} : undefined);
+      selectGroup(topic || '');
+      // Keep search, Back and regrouping within the dashboard field's expanded network.
+      if (topic) matches = groupMembers;
+      // Refresh the network without narrowing a publication selection to its first page of researchers.
+      drawNetwork(false,topic ? {x:.5,y:.5,scale:.68} : undefined);
       researcherDateRange = dateRange;
       render();
     } catch {
@@ -2110,17 +2101,19 @@ function initRecentResearchers(onGroupChange) {
 }
 
 function initUniversityDashboard() {
-  const updateResearchers = initRecentResearchers((field,scope) => {
+  let openTopics = location.hash === '#research-topics';
+  const updateResearchers = initRecentResearchers(scope => {
     const scopeChanged = researcherPaperScope?.key !== scope?.key;
     researcherPaperScope = scope;
-    if (selectedField !== field) {
-      selectedField = field;
-      render(true,false);
-    }
     if (scopeChanged) changed();
   });
   const country = $('dashboard-country');
   const university = $('dashboard-university');
+  const field = $('dashboard-field');
+  const updateTopics = initResearchTopics(nextField => {
+    field.value = nextField;
+    render();
+  });
   const period = $('dashboard-period');
   const status = $('dashboard-status');
   const results = $('dashboard-results');
@@ -2132,7 +2125,7 @@ function initUniversityDashboard() {
   const shortMonth = new Intl.DateTimeFormat('en-US', {month:'short',timeZone:'UTC'});
   const fullMonth = new Intl.DateTimeFormat('en-US', {month:'long',year:'numeric',timeZone:'UTC'});
   const products = {papers:'',matlab:'MATLAB',simulink:'Simulink'};
-  let dashboard, requestVersion = 0, selectedInterval = '', selectedField = '', metric = 'papers';
+  let dashboard, requestVersion = 0, selectedInterval = '', metric = 'papers';
   let activeMonths = [], archiveDistribution;
   const listedCountries = new Set(meta.countries.map(item => item.code));
   const universityCountries = name => (meta.university_countries?.[name] || []).filter(code => listedCountries.has(code));
@@ -2198,7 +2191,7 @@ function initUniversityDashboard() {
     for (const row of rows) {
       const month = row.publication_date.slice(0,7);
       tally(published,month,{month},row);
-      for (const field of new Set(row.fields)) {
+      for (const field of new Set(fieldGroups(row.fields))) {
         tally(fields,JSON.stringify([month,field]),{month,field},row);
       }
     }
@@ -2206,7 +2199,7 @@ function initUniversityDashboard() {
       field_months:{published:[...fields.values()]}};
   }
 
-  function applyDashboardFilters(sync, refreshResearchers) {
+  function applyDashboardFilters(sync) {
     const {account, countries:selection} = scope();
     let from = '', to = '';
     if((period.value !== 'all' || selectedInterval) && activeMonths.length) {
@@ -2215,14 +2208,13 @@ function initUniversityDashboard() {
       end.setUTCDate(0);
       to = end.toISOString().slice(0,10);
     }
-    const next = {countries:selection,account,topic:selectedField,product:products[metric],from,to,rolling_days:0};
-    if (refreshResearchers) {
-      if (researcherPaperScope) {
-        researcherPaperScope = undefined;
-        if (sync) changed();
-      }
-      updateResearchers(next,$('dashboard-period-label').textContent);
+    const next = {countries:selection,account,topic:field.value,product:products[metric],from,to,rolling_days:0};
+    updateTopics({account, countries:selection, topic:field.value, months:activeMonths});
+    if (researcherPaperScope) {
+      researcherPaperScope = undefined;
+      if (sync) changed();
     }
+    updateResearchers(next,$('dashboard-period-label').textContent);
     if(!sync || JSON.stringify(next) === JSON.stringify(paperScope) && view === 'all' && !Object.keys(discoveryWindow).length) return;
     paperScope = next;
     view = 'all';
@@ -2278,44 +2270,39 @@ function initUniversityDashboard() {
   function renderFields(fields) {
     const visible = fields.filter(row => row[metric] > 0)
       .sort((a,b) => b[metric]-a[metric] || a.field.localeCompare(b.field));
-    if(!visible.some(row => row.field === selectedField)) selectedField = '';
-    const selected = visible.find(row => row.field === selectedField);
+    const selected = visible.find(row => row.field === field.value);
     const peak = visible[0]?.[metric] || 1;
-    fieldList.innerHTML = visible.map(row => `<li><button type="button" class="dashboard-field" data-field="${esc(row.field)}" aria-pressed="${row === selected}"><span>${esc(row.field)}</span><strong>${count.format(row[metric])}</strong><span class="dashboard-field-track" aria-hidden="true"><span style="width:${100*row[metric]/peak}%"></span></span></button></li>`).join('');
+    fieldList.innerHTML = visible.map(row => `<li class="dashboard-field"><span>${esc(row.field)}</span><strong>${count.format(row[metric])}</strong><span class="dashboard-field-track" aria-hidden="true"><span style="width:${100*row[metric]/peak}%"></span></span></li>`).join('');
     const percent = (n, denominator) => Math.round(100*n/denominator);
     $('dashboard-field-note').textContent = selected
-      ? `${selected.field} · ${count.format(selected.papers)} papers. MATLAB ${count.format(selected.matlab)} (${percent(selected.matlab,selected.papers)}%) · Simulink ${count.format(selected.simulink)} (${percent(selected.simulink,selected.papers)}%). Papers can use both products.`
-      : visible.length ? 'Select a field to see product shares and narrow the paper list.'
-        : 'No papers match this period and product.';
+      ? `${selected.field} · ${count.format(selected.papers)} papers${selected.field === unclassified ? ' without a PFinder research field' : ''}. MATLAB ${count.format(selected.matlab)} (${percent(selected.matlab,selected.papers)}%) · Simulink ${count.format(selected.simulink)} (${percent(selected.simulink,selected.papers)}%). Papers can use both products.`
+      : visible.length ? 'A paper can appear in more than one research field.' : 'No papers match these filters.';
   }
 
-  function render(sync = true, refreshResearchers = true) {
+  function render(sync = true) {
     const months = currentMonths();
     const intervals = chartIntervals(months);
     activeMonths = intervals.find(interval => interval.key === selectedInterval)?.months || months;
-    const rows = new Map(dashboard.published.map(row => [row.month,row]));
+    const fieldMonths = dashboard.field_months.published.filter(row => !field.value || row.field === field.value);
+    const trend = field.value ? fieldMonths : dashboard.published;
+    const rows = new Map(trend.map(row => [row.month,row]));
     const active = new Set(activeMonths);
     const fields = new Map();
-    for(const row of dashboard.field_months.published) {
+    for(const row of fieldMonths) {
       if(!active.has(row.month)) continue;
       const total = fields.get(row.field) || {field:row.field,papers:0,matlab:0,simulink:0};
       for(const key of Object.keys(products)) total[key] += row[key];
       fields.set(row.field,total);
     }
     renderFields([...fields.values()]);
-    const paperCount = selectedField ? fields.get(selectedField)[metric]
-      : activeMonths.reduce((total,key) => total+(rows.get(key)?.[metric] || 0),0);
+    const paperCount = activeMonths.reduce((total,key) => total+(rows.get(key)?.[metric] || 0),0);
     $('dashboard-paper-count').textContent = count.format(paperCount);
-    $('dashboard-field-count').textContent = count.format([...fields.values()].filter(row => row[metric] > 0).length);
+    $('dashboard-field-count').textContent = count.format([...fields.values()].filter(row => row.field !== unclassified && row[metric] > 0).length);
     const from = fullMonth.format(monthDate(activeMonths[0]));
     const to = fullMonth.format(monthDate(activeMonths.at(-1)));
     $('dashboard-period-label').textContent = from === to ? from : `${from} – ${to}`;
     renderTrend(intervals,rows);
-    applyDashboardFilters(sync,refreshResearchers);
-  }
-
-  function clearSelection() {
-    selectedInterval = selectedField = '';
+    applyDashboardFilters(sync);
   }
 
   async function load(sync = true) {
@@ -2324,13 +2311,13 @@ function initUniversityDashboard() {
     const ready = country.value !== 'other' || Boolean(selection.account);
     if (sync && (paperScope.account !== selection.account ||
         paperScope.countries.join(',') !== selection.countries.join(','))) {
-      paperScope = {...paperScope,...selection,topic:''};
+      paperScope = {...paperScope,...selection,topic:field.value};
       researcherPaperScope = undefined;
       view = 'all';
       setDiscoveryWindow();
       changed();
     }
-    results.hidden = retry.hidden = period.disabled = true;
+    results.hidden = retry.hidden = period.disabled = field.disabled = true;
     status.hidden = false;
     status.textContent = ready ? 'Loading research activity…' : 'Choose a university to see its research activity.';
     if(!ready) return;
@@ -2365,11 +2352,16 @@ function initUniversityDashboard() {
       }
       if(version !== requestVersion) return;
       dashboard = data;
-      clearSelection();
+      selectedInterval = '';
       updatePeriods();
       render(sync);
-      results.hidden = period.disabled = false;
+      results.hidden = period.disabled = field.disabled = false;
       status.hidden = true;
+      if (openTopics) {
+        openTopics = false;
+        if ($('topics-body').hidden) $('topics-toggle').click();
+        $('research-topics').scrollIntoView();
+      }
     } catch {
       if(version !== requestVersion) return;
       status.textContent = 'University statistics are temporarily unavailable.';
@@ -2378,18 +2370,19 @@ function initUniversityDashboard() {
   }
 
   const availableCountries = new Set(meta.universities.flatMap(universityCountries));
+  field.append(...[...meta.fields, unclassified].map(name => new Option(name,name)));
   country.append(...meta.countries.filter(item => availableCountries.has(item.code)).map(item => new Option(item.name,item.code)));
   if(meta.universities.some(name => !universityCountries(name).length)) country.add(new Option('Other affiliations','other'));
   country.addEventListener('change',() => refillUniversityOptions(true));
   university.addEventListener('change',() => load());
-  period.addEventListener('change',() => {clearSelection(); render();});
+  field.addEventListener('change',() => render());
+  period.addEventListener('change',() => {selectedInterval = ''; render();});
   retry.addEventListener('click',() => load());
-  $('dashboard-clear-month').addEventListener('click',() => {clearSelection(); render(); monthList.querySelector('button').focus();});
+  $('dashboard-clear-month').addEventListener('click',() => {selectedInterval = ''; render(); monthList.querySelector('button').focus();});
   monthList.addEventListener('click',event => {
     const button = event.target.closest('[data-interval]');
     if(!button) return;
     selectedInterval = selectedInterval === button.dataset.interval ? '' : button.dataset.interval;
-    selectedField = '';
     render();
     monthList.querySelector(`[data-interval="${button.dataset.interval}"]`).focus({preventScroll:true});
   });
@@ -2400,18 +2393,14 @@ function initUniversityDashboard() {
     metrics.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed',String(item === button)));
     render();
   });
-  fieldList.addEventListener('click',event => {
-    const button = event.target.closest('[data-field]');
-    if(!button) return;
-    selectedField = selectedField === button.dataset.field ? '' : button.dataset.field;
-    render();
-    [...fieldList.querySelectorAll('button')].find(item => item.dataset.field === button.dataset.field)?.focus({preventScroll:true});
-  });
   country.value = '';
+  field.value = paperScope.topic;
   period.value = 'all';
   refillUniversityOptions(false);
   return () => {
     country.value = '';
+    field.value = '';
+    researcherPaperScope = undefined;
     period.value = 'all';
     metric = 'papers';
     metrics.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.metric === metric)));
@@ -2437,7 +2426,7 @@ async function init() {
       restored = previous ? saved : {query, sort, first, corresponding, semantic};
     }
   } catch {}
-  history.replaceState(null,'',location.pathname);
+  history.replaceState(null,'',location.pathname + (location.hash === '#research-topics' ? location.hash : ''));
   document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',event=>{
     const target=document.getElementById(link.getAttribute('href').slice(1));
     if(target) {event.preventDefault(); target.scrollIntoView({behavior:'smooth'});}

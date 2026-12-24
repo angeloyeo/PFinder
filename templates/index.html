@@ -1,7 +1,7 @@
 {% macro rss_button_content() -%}<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="4" fill="#ee802f"/><circle cx="7" cy="17" r="1.5" fill="#fff"/><path d="M6 11a7 7 0 0 1 7 7M6 6a12 12 0 0 1 12 12" fill="none" stroke="#fff" stroke-width="2"/></svg>RSS updates{%- endmacro -%}
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='pfinder-icon.svg') }}"><link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}"><link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}"><link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}"><title>PFinder · Research discovery</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script defer src="{{ url_for('static', filename='filters.js') }}"></script>{% if researcher_preview %}<script defer src="{{ url_for('static', filename='vendor/d3-7.9.0.min.js') }}"></script>{% endif %}<script defer src="{{ url_for('static', filename='app.js') }}"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token }}"><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='pfinder-icon.svg') }}"><link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}"><link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}"><link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}"><title>PFinder · Research discovery</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script defer src="{{ url_for('static', filename='filters.js') }}"></script><script defer src="{{ url_for('static', filename='vendor/d3-7.9.0.min.js') }}"></script><script defer src="{{ url_for('static', filename='vendor/d3-sankey-0.12.3.min.js') }}"></script><script defer src="{{ url_for('static', filename='research-topics.js') }}"></script><script defer src="{{ url_for('static', filename='app.js') }}"></script></head>
 <body><div class="shell"><header><a class="brand" href="./" aria-label="PFinder home"><span class="brand-symbol">P</span> PFinder</a><nav aria-label="Main navigation"><a href="#research">Search</a><a href="#university-dashboard">Universities</a><a href="#about">How it works</a><a href="#faq">FAQ</a></nav><p class="header-help">Need help or have feedback?<br>Contact <a href="mailto:angeloyeo@gmail.com">Angelo Yeo</a> or <a href="https://github.com/angeloyeo/PFinder/issues/new" target="_blank" rel="noopener noreferrer">open an issue</a>.</p></header>
 <main><section class="intro" aria-label="Research discovery">
   <div class="intro-copy"><h1>Find papers that<br>mention MATLAB<br>or Simulink.</h1><p><strong>Prospect professors with papers.</strong><br>Follow the papers to the researchers and universities behind the work.</p></div>
@@ -11,11 +11,12 @@
 <section class="search-status" aria-label="Archived publication dates and last refresh"><div class="last-search"><p id="archive-date-coverage">Loading publication dates…</p><p id="last-refreshed">Loading last refresh time…</p></div></section>
 <section class="dashboard" id="university-dashboard" aria-labelledby="dashboard-title">
   <div class="dashboard-heading">
-    <div><h2 id="dashboard-title">Prospect your account</h2><p>Choose a country or university to see publication trends and filter the papers below.</p></div>
+    <div><h2 id="dashboard-title">Prospect your account</h2><p>Filter the charts, researcher networks, and archived papers by country, university, research field, and period.</p></div>
   </div>
   <div class="dashboard-controls">
     <label>Country<select id="dashboard-country"><option value="">All countries in the list</option></select></label>
     <label>University<select id="dashboard-university" disabled><option value="">All universities</option></select></label>
+    <label>Research field<select id="dashboard-field" disabled><option value="">All fields</option></select></label>
     <label>Period<select id="dashboard-period" disabled>
       <option value="all">All time</option><option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option>
     </select></label>
@@ -48,7 +49,7 @@
           <button type="button" data-metric="matlab" aria-pressed="false">MATLAB</button>
           <button type="button" data-metric="simulink" aria-pressed="false">Simulink</button>
         </div>
-        <ol class="dashboard-fields" id="dashboard-fields" aria-label="Select a research field"></ol>
+        <ol class="dashboard-fields" id="dashboard-fields" aria-labelledby="dashboard-fields-title"></ol>
         <p id="dashboard-field-note"></p>
       </section>
     </div>
@@ -66,7 +67,6 @@
           <button type="button" data-grouping="account" aria-pressed="false">Account</button>
         </div>
         <p id="researcher-grouping-description"></p>
-        <label class="researcher-filter">Chart group<select id="researcher-group-filter"></select></label>
         <div class="researcher-group-navigation" id="researcher-group-navigation" hidden>
           <button type="button" class="button" id="researcher-groups-back">← Back to all groups</button>
         </div>
@@ -121,9 +121,18 @@
       </div>
     </section>
     {% endif %}
+    {% include "research-topics.html" %}
   </div>
 </section>
-<section class="workspace" id="research" aria-label="Paper search"><div class="view-bar"><h2 class="papers-heading">Archived papers</h2><div class="view-actions"><button class="button" id="suggest-paper" type="button" aria-haspopup="dialog">Suggest a paper</button><button class="button" id="export"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="3" width="13" height="18" rx="2" fill="#21a366"/><path d="M12 8h6M12 12h6M12 16h6" stroke="#fff" stroke-width="1.2" opacity=".8"/><rect x="2" y="6" width="12" height="12" rx="1.5" fill="#107c41"/><path d="m6 9 4 6m0-6-4 6" stroke="#fff" stroke-width="1.8"/></svg>Export to CSV</button><button class="button rss-button" id="rss-updates" type="button" disabled title="Subscribe to papers matching your current filters">{{ rss_button_content() }}</button></div></div>
+<section class="workspace" id="research" aria-label="Paper search"><div class="view-bar"><h2 class="papers-heading">Archived papers</h2><div class="view-actions">
+<button class="button" id="suggest-paper" type="button" aria-haspopup="dialog">
+  <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <rect x="1" y="4" width="22" height="16" rx="3" fill="#2563a8"/>
+    <path d="m3 6 9 7 9-7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  Suggest a paper
+</button>
+<button class="button" id="export"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="3" width="13" height="18" rx="2" fill="#21a366"/><path d="M12 8h6M12 12h6M12 16h6" stroke="#fff" stroke-width="1.2" opacity=".8"/><rect x="2" y="6" width="12" height="12" rx="1.5" fill="#107c41"/><path d="m6 9 4 6m0-6-4 6" stroke="#fff" stroke-width="1.8"/></svg>Export to CSV</button><button class="button rss-button" id="rss-updates" type="button" disabled title="Subscribe to papers matching your current filters">{{ rss_button_content() }}</button></div></div>
 <div class="filters">
   <div class="search-controls"><label class="wide">Search within results<input id="query" type="search" placeholder="Title, author, institution, or usage context" maxlength="250"></label><label>Sort by<select id="sort"><option value="date_desc">Newest publication</option><option value="date_asc">Oldest publication</option><option value="seen_desc">Recently added to PFinder</option><option value="title">Title A–Z</option></select></label></div>
   <div class="search-actions" id="semantic-controls" hidden>
@@ -170,7 +179,7 @@
   <div class="guide-heading"><h2>How PFinder works</h2></div>
   <div class="source-note">
     <p>PFinder searches OpenAlex and Europe PMC for papers that mention MATLAB or Simulink. PFinder archives publicly available paper metadata and excerpts that mention MATLAB or Simulink. The excerpts document what the source says. PFinder does not independently verify software use or research findings. Older papers are added as they are found, so the charts show the archive’s coverage over time.</p>
-    <p>Countries and universities come from author affiliations in the paper. Research fields are inferred from titles and abstracts. Use the paper’s excerpt and source link to review the work. For current roles and contact details, check the researcher’s university profile.</p>
+    <p>Countries and universities come from author affiliations in the paper. PFinder infers research fields from titles and abstracts. For papers that still have no field, it uses OpenAlex topics matched by DOI. Use the paper’s excerpt and source link to review the work. For current roles and contact details, check the researcher’s university profile.</p>
   </div>
 </section>
 <section class="faq-section" id="faq"><h2>Frequently asked questions</h2><details><summary>What does the publication date range mean?</summary><p>It runs from the earliest to the latest publication in the archive.</p></details><details><summary>Why is an author's email sometimes missing?</summary><p>An email is displayed when a public article source clearly associates it with the corresponding author. Availability depends on the information published with each paper.</p></details><details><summary>How do RSS updates work?</summary><p>Choose your filters and select RSS updates. Copy the subscription URL into your RSS reader. Items are ordered by when PFinder first discovered them, so an older publication can appear as a new item. Your first subscription may include existing papers. The feed keeps matching papers discovered in the last 90 days; reader polling controls when updates appear.</p></details></section></main><footer><a class="brand" href="./">PFinder</a><div><a href="#research">Search papers</a><a href="#about">How it works</a><a href="#faq">FAQ</a></div><span>Research discovery through MATLAB &amp; Simulink papers</span></footer></div>

@@ -1,0 +1,47 @@
+<section id="research-topics" class="dashboard-card research-topics" aria-labelledby="research-topics-title">
+  <h3 class="researcher-section-heading" id="research-topics-title">
+    <button class="section-toggle" id="topics-toggle" type="button" aria-expanded="false" aria-controls="topics-body">Research topic trends</button>
+  </h3>
+  <div class="dashboard-section-body" id="topics-body" hidden>
+    <p id="topics-status" role="status"></p>
+    <button id="topics-retry" class="button" type="button" hidden>Retry</button>
+    <div id="topics-content" hidden>
+      <figure class="topic-figure">
+        <figcaption>
+          <div class="topic-figure-heading">
+            <button id="topics-back" class="button" type="button" aria-label="Back to research fields" title="Back to research fields" hidden><span aria-hidden="true">←</span> Back</button>
+            <h4 id="topics-chart-title">Research fields over time</h4>
+            <div class="topic-search" hidden>
+              <div class="topic-search-box">
+                <input id="topics-query" type="search" aria-label="Find a research topic" placeholder="Search OpenAlex topics" autocomplete="off" aria-controls="topics-matches">
+                <button id="topics-clear" type="button" hidden>Clear</button>
+              </div>
+              <ul id="topics-matches" aria-label="Matching research topics" hidden></ul>
+            </div>
+          </div>
+          <p id="topics-chart-guide"><span id="topics-field-guide">Select a field to explore its OpenAlex topics and filter the dashboard and archived papers. Ribbon width shows papers in that field per 1,000 MATLAB papers in each period.</span><span id="topics-detail-guide" hidden>Ribbons show topics that reach the top five in any period, plus any topic you select. Width shows papers on that topic per 1,000 MATLAB papers in this field and period. Select a period marker to see its papers.</span></p>
+        </figcaption>
+        <div class="topic-viewport">
+          <div class="topic-scroll" tabindex="0" role="region" aria-labelledby="topics-chart-title">
+            <svg id="topics-flow" role="group" aria-labelledby="topics-chart-title" aria-describedby="topics-chart-guide"></svg>
+          </div>
+        </div>
+        <ul id="topics-legend" aria-label="Research field color legend"></ul>
+        <div class="topic-tip" id="topics-tip" role="tooltip" hidden><strong></strong><span></span></div>
+      </figure>
+      <section id="topics-evidence" class="topic-evidence" aria-labelledby="topics-evidence-title" hidden>
+        <h4 id="topics-evidence-title" tabindex="-1"></h4>
+        <p id="topics-evidence-count"></p>
+        <ul id="topics-paper-list"></ul>
+        <button id="topics-more" class="button" type="button" hidden>Show more papers</button>
+      </section>
+    </div>
+    <details class="topic-methods">
+      <summary>How papers are tagged and counted</summary>
+      <p>The Research field filter at the top of the dashboard selects the MATLAB papers shown here. Their OpenAlex topics are matched by DOI. A paper can belong to several PFinder fields, and the same topic can appear in several fields.</p>
+      <p>When PFinder has no field for a paper, it checks the paper’s OpenAlex topics for a matching PFinder field. A paper stays in Unclassified if it has no topic tags or none maps to a PFinder field.</p>
+      <p>The overview counts each paper once per field. Its denominator counts each MATLAB paper in the current filters once per publication period. Opening a field limits the denominator to papers in that field, including papers without OpenAlex tags. Each paper counts once per topic.</p>
+      <p>Each column ranks fields or topics by paper count. Ties share a rank, with alphabetical order at the top-five topic cutoff. A gap means there are no matching papers for that field or topic in that period. Publication delays and partial years can affect comparisons. <a href="https://github.com/ourresearch/openalex-topic-classification" target="_blank" rel="noopener noreferrer">OpenAlex topic classification</a></p>
+    </details>
+  </div>
+</section>

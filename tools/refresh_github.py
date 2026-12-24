@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from blacklight.refresh_csv import refresh
 from blacklight.snapshot import read
+from tools.refresh_openalex_topics import refresh as refresh_topics
 
 
 def git(*args):
@@ -27,15 +28,16 @@ def main():
         remote = git('ls-remote', 'origin', 'refs/heads/main').split()[0]
         if remote != head:
             raise RuntimeError('main changed during collection. Run a new workflow; no force push is performed.')
+        changed = refresh_topics() or changed
         if changed:
             git('config', 'user.name', 'github-actions[bot]')
             git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
-            git('add', '--', 'data/papers.csv', 'data/collection.json')
+            git('add', '--', 'data/papers.csv', 'data/collection.json', 'data/research-topic-annotations.jsonl')
             git('commit', '-m', 'Refresh verified paper snapshot [skip ci]')
             git('push', 'origin', 'HEAD:main')
             print('Refreshed data committed and pushed: ' + git('rev-parse', 'HEAD'))
         else:
-            print('No substantive paper changes; no data commit.')
+            print('No changes to papers or topic annotations.')
     _, state = read()
     revision = git('rev-parse', 'HEAD')
     needs_deploy = True

@@ -1,0 +1,483 @@
+/* global d3 */
+function initResearchTopics(setResearchField) {
+  const {fieldGroups} = globalThis.PFinderFilters;
+  const el = id => document.getElementById(id);
+  const query = el('topics-query'), matches = el('topics-matches');
+  const legend = el('topics-legend'), tip = el('topics-tip');
+  const search = query.closest('.topic-search'), back = el('topics-back');
+  const plot = el('topics-flow').parentElement;
+  const integer = new Intl.NumberFormat('en-US');
+  const decimal = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
+  const palette = ['#127c77','#466fae','#b07626','#8761ab','#598345','#ac5483','#558e9d',
+    '#854c68','#9a7046','#64783e','#94637b','#bb783f','#606f9b','#77852d','#a54f60',
+    '#776046','#647eaa','#745c93','#ad5b45','#b78934','#467e64','#9d6657','#486477',
+    '#b65e78','#417f89','#8a8448'];
+  const topCount = 5;
+  let archive, pending, scope, scopeKey, version = 0, model;
+  let selectedTopic = '', evidenceRows = [], evidenceShown = 0;
+  let detailField = '', overviewField = '', returnPeriod = '', overviewScroll = 0, zoomOrigin = '50% 50%', zoom;
+  let tipAnchor;
+  const colors = new Map();
+  const name = key => detailField ? archive.catalog[key].name : key;
+
+  function rate(count, total) {
+    return total ? decimal.format(1000 * count / total) : '—';
+  }
+
+  function intervalLabel(key) {
+    return key.length === 4 ? key : new Intl.DateTimeFormat('en-US', {
+      month:'short', year:'numeric', timeZone:'UTC',
+    }).format(new Date(key + '-01T00:00:00Z'));
+  }
+
+  function groupPapers() {
+    const months = new Set(scope.months);
+    const yearly = months.size > 12;
+    const interval = date => date.slice(0, yearly ? 4 : 7);
+    const bins = new Map();
+    for (const key of scope.months.map(interval)) {
+      if (!bins.has(key)) bins.set(key, {key, total:0, series:new Map()});
+    }
+    const byKey = new Map();
+    const field = scope.topic;
+    let total = 0, assigned = 0;
+    for (const paper of archive.papers) {
+      if (!months.has(paper.date.slice(0, 7)) ||
+          (scope.account && !paper.universities.includes(scope.account)) ||
+          (scope.countries.length && !paper.countries.some(code => scope.countries.includes(code)))) continue;
+      const fields = fieldGroups(paper.fields);
+      if (field && !fields.includes(field)) continue;
+      total++;
+      const bin = bins.get(interval(paper.date));
+      bin.total++;
+      if (paper.topics.length) assigned++;
+      const keys = detailField ? paper.topics : (field ? [field] : new Set(fields));
+      for (const key of keys) {
+        if (!byKey.has(key)) byKey.set(key, []);
+        byKey.get(key).push(paper);
+        if (!bin.series.has(key)) bin.series.set(key, {key, papers:[]});
+        bin.series.get(key).papers.push(paper);
+      }
+    }
+    return {total, assigned, bins:[...bins.values()], byKey};
+  }
+
+  function rankSeries() {
+    model.eligible = [...model.byKey.keys()].sort((a,b) =>
+      model.byKey.get(b).length - model.byKey.get(a).length || name(a).localeCompare(name(b)) || a.localeCompare(b));
+    for (const bin of model.bins) {
+      bin.ranked = [...bin.series.values()].sort((a,b) => b.papers.length - a.papers.length ||
+        name(a.key).localeCompare(name(b.key)) || a.key.localeCompare(b.key));
+      let rank = 0;
+      bin.ranked.forEach((topic, index, ranked) => {
+        if (topic.papers.length !== ranked[index - 1]?.papers.length) rank = index + 1;
+        topic.rank = rank;
+        topic.tied = topic.papers.length === ranked[index - 1]?.papers.length ||
+          topic.papers.length === ranked[index + 1]?.papers.length;
+        topic.share = 1000 * topic.papers.length / bin.total;
+      });
+    }
+  }
+
+  function selectTopic(key) {
+    selectedTopic = key;
+    query.value = key ? name(key) : '';
+    el('topics-clear').hidden = !key;
+    matches.hidden = true;
+    render();
+  }
+
+  function searchTopics() {
+    const words = query.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    if (selectedTopic && query.value !== name(selectedTopic)) {
+      selectedTopic = '';
+      render();
+    }
+    el('topics-clear').hidden = !query.value;
+    matches.replaceChildren();
+    matches.hidden = !words.length || Boolean(selectedTopic) || !model;
+    if (matches.hidden) return;
+    const results = model.eligible.filter(key => words.every(word => name(key).toLocaleLowerCase().includes(word)));
+    for (const key of results.slice(0, 10)) {
+      const item = document.createElement('li'), button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name(key);
+      button.onclick = () => {selectTopic(key); query.focus({preventScroll:true});};
+      item.append(button);
+      matches.append(item);
+    }
+    if (!results.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'No matching topics in this selection.';
+      matches.append(empty);
+    }
+  }
+
+  function appendEvidence() {
+    const next = evidenceRows.slice(evidenceShown, evidenceShown + 10);
+    for (const paper of next) {
+      const item = document.createElement('li'), link = document.createElement('a');
+      link.href = paper.doi;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = paper.title;
+      const info = document.createElement('small');
+      info.textContent = paper.date;
+      item.append(link, info);
+      el('topics-paper-list').append(item);
+    }
+    evidenceShown += next.length;
+    el('topics-more').hidden = evidenceShown >= evidenceRows.length;
+  }
+
+  function showEvidence(key, papers, context, description, scroll) {
+    evidenceRows = [...papers].sort((a,b) => b.date.localeCompare(a.date) || a.doi.localeCompare(b.doi));
+    evidenceShown = 0;
+    el('topics-evidence-title').textContent = [name(key), context].filter(Boolean).join(' · ');
+    el('topics-evidence-count').textContent = description;
+    el('topics-paper-list').replaceChildren();
+    el('topics-evidence').hidden = false;
+    appendEvidence();
+    if (scroll) el('topics-evidence-title').focus();
+  }
+
+  function nodeDescription(point) {
+    const {topic, bin} = point;
+    const rank = (topic.tied ? 'Tied for rank ' : 'Rank ') + integer.format(topic.rank);
+    return rank + ' · ' + integer.format(topic.papers.length) + ' of ' + integer.format(bin.total) +
+      ' MATLAB papers · ' + decimal.format(topic.share) + ' per 1,000';
+  }
+
+  function assignColors(keys) {
+    const used = new Set(), unassigned = [];
+    for (const key of keys) {
+      const color = colors.get(key);
+      if (color && !used.has(color)) used.add(color);
+      else unassigned.push(key);
+    }
+    const available = palette.filter(color => !used.has(color));
+    unassigned.forEach((key,i) => {
+      const color = available[i] || d3.hcl((i * 137.5) % 360, 48, 53).formatHex();
+      colors.set(key, color);
+    });
+  }
+
+  function highlight(key = '') {
+    const active = key || selectedTopic;
+    d3.select('#topics-flow').selectAll('.topic-band,.topic-observation')
+      .classed('topic-muted', d => Boolean(active) && d.key !== active);
+    for (const button of legend.querySelectorAll('button')) {
+      button.classList.toggle('topic-highlight',button.dataset.topic === active);
+    }
+  }
+
+  function clearTip() {
+    tip.hidden = true;
+    tipAnchor = null;
+    highlight('');
+  }
+
+  function positionTip(event) {
+    if (tip.hidden) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX ?? (box.left + box.width / 2);
+    const y = event.clientY ?? box.bottom;
+    const left = Math.max(6, Math.min(x + 12, document.documentElement.clientWidth - tip.offsetWidth - 6));
+    const top = y + 12 + tip.offsetHeight <= window.innerHeight
+      ? y + 12 : Math.max(6, y - tip.offsetHeight - 10);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+
+  function showTip(event, key, details) {
+    tipAnchor = event.type === 'focus' ? event.currentTarget : null;
+    highlight(key);
+    tip.style.setProperty('--topic-color', colors.get(key));
+    tip.querySelector('strong').textContent = name(key);
+    tip.querySelector('span').textContent = details;
+    tip.hidden = false;
+    positionTip(event);
+  }
+
+  function cancelZoom() {
+    if (zoom) {
+      zoom.onfinish = null;
+      zoom.cancel();
+      zoom = null;
+    }
+  }
+
+  function navigate(field, event, period = '') {
+    cancelZoom();
+    const previousField = detailField;
+    if (field) {
+      overviewField = scope.topic;
+      returnPeriod = period;
+      overviewScroll = plot.scrollLeft;
+      zoomOrigin = '50% 50%';
+      if (plot.contains(event.currentTarget)) {
+        const bounds = plot.getBoundingClientRect(), target = event.currentTarget.getBoundingClientRect();
+        const x = event.clientX ?? (target.left + target.width / 2);
+        const y = event.clientY ?? (target.top + target.height / 2);
+        const percent = value => Math.max(0, Math.min(100, 100 * value)) + '%';
+        zoomOrigin = percent((x - bounds.left) / bounds.width) + ' ' + percent((y - bounds.top) / bounds.height);
+      }
+    }
+    const swap = () => {
+      detailField = field;
+      selectedTopic = '';
+      const nextFilter = field || overviewField;
+      if (nextFilter === scope.topic) rebuild();
+      else setResearchField(nextFilter);
+      let focusTarget = back;
+      if (!field) {
+        plot.scrollLeft = overviewScroll;
+        const point = d3.select('#topics-flow').selectAll('.topic-observation')
+          .filter(p => p.key === previousField && p.bin.key === returnPeriod).node();
+        focusTarget = (!plot.hidden && point) || [...legend.querySelectorAll('button')]
+          .find(button => button.dataset.topic === previousField) || el('topics-toggle');
+      }
+      focusTarget.focus({preventScroll:true});
+      const bounds = focusTarget.getBoundingClientRect();
+      if (bounds.bottom > innerHeight || bounds.top < 0) {
+        focusTarget.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+      }
+    };
+    if (plot.hidden || !plot.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      swap();
+      return;
+    }
+    clearTip();
+    plot.style.transformOrigin = zoomOrigin;
+    const normal = {transform:'scale(1)', opacity:1};
+    const near = {transform:'scale(1.45)', opacity:0};
+    const far = {transform:'scale(.78)', opacity:0};
+    zoom = plot.animate([normal, field ? near : far], {duration:160, easing:'ease-in'});
+    zoom.onfinish = () => {
+      if (el('topics-body').closest('[hidden]')) return;
+      swap();
+      zoom = plot.animate([field ? far : near, normal], {duration:240, easing:'ease-out'});
+    };
+  }
+
+  function drawLegend(keys) {
+    legend.replaceChildren(...keys.map(key => {
+      const item = document.createElement('li'), button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.topic = key;
+      button.style.setProperty('--topic-color',colors.get(key));
+      button.textContent = name(key);
+      if (detailField) button.setAttribute('aria-pressed',String(selectedTopic === key));
+      button.onpointerenter = button.onfocus = () => highlight(key);
+      button.onpointerleave = button.onblur = clearTip;
+      button.onclick = event => {
+        if (!detailField) return navigate(key, event);
+        selectTopic(selectedTopic === key ? '' : key);
+        query.focus({preventScroll:true});
+      };
+      item.append(button);
+      return item;
+    }));
+  }
+
+  function drawTimeline() {
+    clearTip();
+    const bins = model.bins;
+    const visible = detailField
+      ? new Set(bins.flatMap(bin => bin.ranked.slice(0, topCount).map(t => t.key)))
+      : new Set(model.eligible);
+    if (selectedTopic) visible.add(selectedTopic);
+    assignColors(visible);
+    const columns = bins.map(bin => bin.ranked.filter(t => visible.has(t.key)));
+    const gap = 2, top = 54;
+    const maxCount = Math.max(1,...columns.map(c => c.length));
+    const height = Math.min(340, Math.max(64, maxCount * 32));
+    const bottom = top + height;
+    // A single scale preserves the per-1,000 unit across every column.
+    const totals = columns.map(column => d3.sum(column, t => t.share));
+    const scale = d3.min(columns, (column,i) => totals[i] ?
+      (height - gap * (column.length - 1)) / totals[i] : undefined) || 1;
+    const width = Math.max(el('topics-flow').parentElement.clientWidth, bins.length * 90);
+    const svg = d3.select('#topics-flow').attr('viewBox', [0,0,width,bottom + 30].join(' '))
+      .attr('width',width).attr('height',bottom + 30);
+    svg.selectAll('*').remove();
+    const x = index => bins.length === 1 ? width / 2 : 49 + index * (width - 98) / (bins.length - 1);
+    const points = [], links = [];
+    let previous = new Map();
+    bins.forEach((bin, index) => {
+      const column = svg.append('g').attr('class','topic-period').attr('data-period',bin.key);
+      column.append('line').attr('x1',x(index)).attr('x2',x(index)).attr('y1',48).attr('y2',bottom + 8);
+      column.append('text').attr('x',x(index)).attr('y',22).text(intervalLabel(bin.key));
+      column.append('text').attr('class','topic-denominator').attr('x',x(index)).attr('y',39)
+        .text(integer.format(bin.total) + (bin.total === 1 ? ' paper' : ' papers'));
+      if (!columns[index].length) {
+        column.append('text').attr('class','topic-empty').attr('x',x(index)).attr('y',top + height / 2)
+          .text(bin.total ? 'No topics' : 'No papers');
+      }
+      const current = new Map();
+      const columnHeight = totals[index] * scale + Math.max(0, columns[index].length - 1) * gap;
+      let cursor = top + (height - columnHeight) / 2;
+      columns[index].forEach(topic => {
+        const thickness = topic.share * scale;
+        const point = {key:topic.key, topic, bin, x:x(index), y:cursor + thickness / 2, thickness};
+        cursor += thickness + gap;
+        points.push(point);
+        current.set(point.key, point);
+        if (previous.has(point.key)) links.push({key:point.key, a:previous.get(point.key), b:point});
+      });
+      previous = current;
+    });
+
+    // The two publication cohorts have independently measured endpoint widths.
+    const ribbon = d3.area().curve(d3.curveBumpX).x(p => p.x)
+      .y0(p => p.y - p.thickness / 2).y1(p => p.y + p.thickness / 2);
+    const centerline = d3.sankeyLinkHorizontal().source(d => [d.a.x,d.a.y]).target(d => [d.b.x,d.b.y]);
+    const bands = svg.append('g').selectAll('g').data(links).join('g').attr('class','topic-band');
+    bands.append('path').attr('class','topic-ribbon').attr('d', d => ribbon([d.a,d.b])).attr('fill', d => colors.get(d.key));
+    bands.append('path').attr('class','topic-hit-line').attr('d',centerline);
+    function periodSummary(p) {
+      return intervalLabel(p.bin.key) + ' · ' + (p.topic.tied ? 'Tied #' : '#') + p.topic.rank +
+        ' · ' + decimal.format(p.topic.share) + ' per 1,000';
+    }
+    bands.on('pointerenter', (event,d) => showTip(event, d.key, periodSummary(d.a) + '\n' + periodSummary(d.b)))
+      .on('pointermove',positionTip).on('pointerleave', clearTip)
+      .on('click', (event,d) => {
+        if (detailField) selectTopic(selectedTopic === d.key ? '' : d.key);
+        else navigate(d.key, event);
+      });
+    const nodes = svg.append('g').selectAll('g').data(points).join('g')
+      .attr('class','topic-observation').attr('transform', p => 'translate(' + p.x + ',' + p.y + ')')
+      .attr('tabindex',0).attr('role','button')
+      .attr('aria-label', p => name(p.key) + ' · ' + intervalLabel(p.bin.key) + ' · ' + nodeDescription(p));
+    function inspect(event, p) {
+      if (detailField) showEvidence(p.key, p.topic.papers, intervalLabel(p.bin.key), nodeDescription(p), true);
+      else navigate(p.key, event, p.bin.key);
+    }
+    nodes.on('pointerenter focus', (event,p) => showTip(event, p.key, periodSummary(p) +
+        '\n' + integer.format(p.topic.papers.length) + ' of ' + integer.format(p.bin.total) + ' MATLAB papers'))
+      .on('pointermove',positionTip).on('pointerleave blur', clearTip).on('click', inspect)
+      .on('keydown', (event, p) => {
+        if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); inspect(event, p);}
+      });
+    nodes.append('rect').attr('class','topic-hit-box').attr('x',-12).attr('y',p => -(p.thickness + gap) / 2)
+      .attr('width',24).attr('height',p => p.thickness + gap);
+    nodes.append('rect').attr('x',-4).attr('width',8).attr('y',p => -p.thickness/2)
+      .attr('height',p => p.thickness).attr('fill',p => colors.get(p.key));
+    drawLegend([...visible]);
+    highlight();
+  }
+
+  function render() {
+    const inField = Boolean(detailField);
+    back.hidden = !inField;
+    search.hidden = !inField || !model.assigned;
+    el('topics-chart-title').textContent = inField ? detailField + ' · OpenAlex topics' : 'Research fields over time';
+    el('topics-field-guide').hidden = inField;
+    el('topics-detail-guide').hidden = !inField;
+    legend.setAttribute('aria-label', inField ? 'OpenAlex topic color legend' : 'Research field color legend');
+    const total = integer.format(model.total) + (model.total === 1 ? ' MATLAB paper' : ' MATLAB papers');
+    if (!model.total) {
+      el('topics-status').textContent = 'No MATLAB papers match this selection.';
+    } else if (inField) {
+      el('topics-status').textContent = 'OpenAlex topics cover ' + integer.format(model.assigned) + ' of ' + total + ' in this field.';
+    } else {
+      el('topics-status').textContent = total + ' in ' + integer.format(model.eligible.length) +
+        (model.eligible.length === 1 ? ' research field.' : ' research fields.');
+    }
+    el('topics-evidence').hidden = true;
+    el('topics-content').hidden = !model.total && !inField;
+    plot.hidden = !model.total;
+    if (!model.total) {
+      legend.replaceChildren();
+      return;
+    }
+    drawTimeline();
+    if (selectedTopic) {
+      const papers = model.byKey.get(selectedTopic);
+      const description = integer.format(papers.length) + ' of ' + integer.format(model.total) + ' MATLAB papers · ' +
+        rate(papers.length, model.total) + ' per 1,000';
+      showEvidence(selectedTopic, papers, 'Selected period', description, false);
+    }
+  }
+
+  function rebuild() {
+    model = groupPapers();
+    rankSeries();
+    selectTopic(detailField && model.byKey.has(selectedTopic) ? selectedTopic : '');
+  }
+
+  async function update() {
+    const request = ++version;
+    cancelZoom();
+    clearTip();
+    if (el('topics-body').hidden || !scope) return;
+    el('topics-retry').hidden = true;
+    el('topics-content').hidden = true;
+    el('topics-status').textContent = 'Loading topic data…';
+    try {
+      if (!archive) {
+        pending ||= fetch('data/research-topics.json', {cache:'no-cache'}).then(response => {
+          if (!response.ok) throw new Error('Topic archive unavailable');
+          return response.json();
+        }).catch(error => {pending = null; throw error;});
+        archive = await pending;
+      }
+      if (request !== version || el('topics-body').hidden) return;
+      rebuild();
+    } catch (error) {
+      if (request !== version) return;
+      el('topics-content').hidden = true;
+      el('topics-status').textContent = 'Topic data could not be displayed.';
+      el('topics-retry').hidden = false;
+      console.error(error);
+    }
+  }
+  el('topics-toggle').addEventListener('click', update);
+  back.addEventListener('click', event => navigate('', event));
+  el('topics-retry').addEventListener('click', update);
+  el('topics-more').addEventListener('click', appendEvidence);
+  new ResizeObserver(([entry]) => {
+    if (!entry.contentRect.width || !model || plot.hidden || el('topics-content').hidden) return;
+    const width = Math.max(entry.target.clientWidth, model.bins.length * 90);
+    if (Number(el('topics-flow').getAttribute('width')) !== width) drawTimeline();
+  }).observe(plot);
+  document.addEventListener('keydown', event => {if (event.key === 'Escape' && !tip.hidden) clearTip();});
+  document.addEventListener('scroll', () => {
+    if (tip.hidden) return;
+    if (tipAnchor && tipAnchor === document.activeElement) {
+      const rect = tipAnchor.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth) {
+        positionTip({currentTarget:tipAnchor});
+        return;
+      }
+    }
+    clearTip();
+  }, true);
+  query.addEventListener('input',searchTopics);
+  query.addEventListener('focus',searchTopics);
+  el('topics-clear').onclick = () => {selectTopic(''); query.focus();};
+  search.addEventListener('focusout', event => {if (!search.contains(event.relatedTarget)) matches.hidden = true;});
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {query.focus(); matches.hidden = true; return;}
+    if (matches.hidden) return;
+    const buttons = [...matches.querySelectorAll('button')];
+    if (!buttons.length) return;
+    if (event.key === 'Enter' && event.target === query) {event.preventDefault(); buttons[0].click();}
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = buttons.indexOf(event.target) + (event.key === 'ArrowDown' ? 1 : -1);
+      (next < 0 ? query : buttons[Math.min(next, buttons.length - 1)]).focus();
+    }
+  });
+  return selection => {
+    const key = JSON.stringify(selection);
+    if (key === scopeKey) return;
+    scopeKey = key;
+    if (selection.topic !== scope?.topic && selection.topic !== detailField) {
+      detailField = '';
+      selectedTopic = '';
+    }
+    scope = selection;
+    update();
+  };
+}

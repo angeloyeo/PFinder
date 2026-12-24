@@ -21,10 +21,9 @@ export function universityQueries(db, {account, countries}) {
     GROUP BY month ORDER BY month
   `).bind(...values);
   const fields = date => db.prepare(`
-    SELECT ${date ? `substr(p.${date}, 1, 7) AS month, ` : ''}f.field,
+    SELECT ${date ? `substr(p.${date}, 1, 7) AS month, ` : ''}coalesce(f.field, 'Unclassified') AS field,
            count(*) AS papers, count(m.doi) AS matlab, count(s.doi) AS simulink
-    FROM papers p JOIN paper_fields f ON f.doi = p.doi
-
+    FROM papers p LEFT JOIN paper_fields f ON f.doi = p.doi
     LEFT JOIN paper_products m ON m.doi = p.doi AND m.product = 'MATLAB'
     LEFT JOIN paper_products s ON s.doi = p.doi AND s.product = 'Simulink'
     WHERE ${selection} ${date ? `AND p.${date} <> ''` : ''}

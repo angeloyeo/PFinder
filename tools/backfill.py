@@ -112,11 +112,13 @@ if __name__ == '__main__':
             raise SystemExit(1)
     elif command == 'merge':
         merge(sys.argv[2])
+        from tools.refresh_openalex_topics import refresh as refresh_topics
+        refresh_topics()
         from tools.refresh_github import git
         if git('ls-remote', 'origin', 'refs/heads/main').split()[0] != git('rev-parse', 'HEAD'):
             raise RuntimeError('main changed; merged data was not pushed.')
         git('config', 'user.name', 'github-actions[bot]')
         git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
-        git('add', '--', 'data/papers.csv', 'data/collection.json')
+        git('add', '--', 'data/papers.csv', 'data/collection.json', 'data/research-topic-annotations.jsonl')
         git('commit', '-m', 'Merge historical paper collection [skip ci]')
         git('push', 'origin', 'HEAD:main')

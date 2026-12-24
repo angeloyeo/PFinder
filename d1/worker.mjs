@@ -3,7 +3,7 @@ import {syncRequest} from './sync.mjs';
 import {parseFilters, renderFeed} from '../rss/worker.mjs';
 import '../static/filters.js';
 
-const {recentPublicationWindow, csvLines} = globalThis.PFinderFilters;
+const {recentPublicationWindow, csvLines, unclassified} = globalThis.PFinderFilters;
 const sorts = new Map([
   ['date_desc', 'p.publication_date DESC, s.original_doi DESC'],
   ['date_asc', 'p.publication_date, s.original_doi'],
@@ -34,8 +34,12 @@ function conditions(filters, today) {
   if (f.to) add('p.publication_date <= ?', f.to);
   if (f.discovered_from) add('p.discovered_at >= ?', f.discovered_from);
   if (f.discovered_to) add("p.discovered_at <> '' AND substr(p.discovered_at, 1, 10) <= ?", f.discovered_to);
+  if (f.topic === unclassified) {
+    add('NOT EXISTS (SELECT 1 FROM paper_fields f WHERE f.doi = p.doi)');
+  } else if (f.topic) {
+    add('p.doi IN (SELECT doi FROM paper_fields WHERE field = ?)', f.topic);
+  }
   for (const [key, table, column] of [
-    ['topic', 'paper_fields', 'field'],
     ['product', 'paper_products', 'product'],
     ['account', 'paper_universities', 'university'],
   ]) {

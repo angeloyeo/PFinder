@@ -117,6 +117,7 @@ jobs:
         run: python tools/backfill.py merge _backfill-downloads
         env:
           BACKFILL_END: ${{ needs.plan.outputs.end }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
       - uses: actions/configure-pages@v5
       - run: python tools/build_pages.py
       - uses: actions/upload-pages-artifact@v3

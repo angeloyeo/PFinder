@@ -1,5 +1,9 @@
 /* Shared by the search page and RSS Worker. */
 (function () {
+const unclassified = 'Unclassified';
+function fieldGroups(fields) {
+  return fields.length ? fields : [unclassified];
+}
 function recentPublicationWindow(today=new Date()) {
   const end=today.toISOString().slice(0,10);
   const month=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()-3,1));
@@ -47,7 +51,7 @@ function matching(rows, f, today=new Date()) {
   const {from,to}=publicationWindow(f,today);
   const result=rows.filter(row=>{
     if(selected.size && !row.countries.some(code=>selected.has(code))) return false;
-    if(f.topic && !row.fields.includes(f.topic)) return false;
+    if(f.topic && !fieldGroups(row.fields).includes(f.topic)) return false;
     if(f.product && !(row.products || []).includes(f.product)) return false;
     if(f.account && !row.universities.includes(f.account)) return false;
     if((from && row.publication_date<from) || (to && row.publication_date>to)) return false;
@@ -89,5 +93,5 @@ function* csvLines(rows, includeHeader = true) {
 
 }
 
- globalThis.PFinderFilters = {matching, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines};
+ globalThis.PFinderFilters = {matching, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines};
 })();

@@ -29,7 +29,7 @@ def encode(rows):
     return output.getvalue().replace('\r\n', '\n').replace('\r', '\n').encode('utf-8')
 
 
-def read(directory=ROOT):
+def read(directory=ROOT, *, normalize=True):
     directory = Path(directory)
     raw = (directory / 'papers.csv').read_bytes()
     reader = csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
@@ -54,7 +54,8 @@ def read(directory=ROOT):
         seen.add(row['doi'].lower())
         if row['doi'].lower() in EXCLUDED_DOIS:
             continue
-        row['fields'] = normalize_fields(row)
+        if normalize:
+            row['fields'] = normalize_fields(row)
         rows.append(row)
     state = json.loads((directory / 'collection.json').read_text(encoding='utf-8'))
     digest = hashlib.sha256(raw).hexdigest()

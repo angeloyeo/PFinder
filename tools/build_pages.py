@@ -13,6 +13,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from blacklight.snapshot import read
+from blacklight.research_topics import topic_archive
 from blacklight.filters import SEARCH_COUNTRIES, FIELDS
 
 
@@ -24,7 +25,7 @@ def archive_distribution(rows):
         published[month]['papers'] += 1
         published[month]['matlab'] += 'MATLAB' in row['products']
         published[month]['simulink'] += 'Simulink' in row['products']
-        for field in set(row['fields']):
+        for field in set(row['fields']) or {'Unclassified'}:
             counts = fields[month, field]
             counts['papers'] += 1
             counts['matlab'] += 'MATLAB' in row['products']
@@ -89,7 +90,9 @@ def build(output=None):
     output = Path(output or ROOT / '_site')
     rows, state = read(ROOT / 'data')
     rss_url = json.loads((ROOT / 'rss/site-config.json').read_text(encoding='utf-8')).get('rss_url', '')
-    semantic_url = os.environ.get('PFINDER_SEMANTIC_URL', '').strip()
+    semantic_url = ''
+    if os.environ.get('PFINDER_ENABLE_SEMANTIC_SEARCH') == 'true':
+        semantic_url = os.environ.get('PFINDER_SEMANTIC_URL', '').strip()
     for name, url in [('RSS', rss_url), ('Natural language search', semantic_url)]:
         if not url:
             continue
@@ -124,6 +127,9 @@ def build(output=None):
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
+    topics = topic_archive(rows, ROOT / 'data/research-topic-annotations.jsonl')
+    (output / 'data/research-topics.json').write_text(
+        json.dumps(topics, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (output / 'data/researchers.json').write_text(
         json.dumps(researchers, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f"Researcher data covers {len(researchers['papers'])} of {researchers['eligible_papers']} verified papers.")

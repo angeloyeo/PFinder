@@ -1,6 +1,6 @@
 import '../static/filters.js';
 
-const {matching} = globalThis.PFinderFilters;
+const {matching, unclassified} = globalThis.PFinderFilters;
 const keys = ['query', 'countries', 'account', 'topic', 'product', 'from', 'to', 'discovered_from', 'discovered_to', 'rolling_days', 'first', 'corresponding', 'view'];
 const defaults = {query:'', countries:[], account:'', topic:'', product:'', from:'', to:'', discovered_from:'', discovered_to:'', rolling_days:0, first:false, corresponding:false, view:'all'};
 const xml = value => String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -70,7 +70,7 @@ export async function handleRequest(request, env, ctx, fetcher = fetch, cache = 
       if(cache) ctx.waitUntil(cache.put(source, snapshot.clone()));
     }
     const dataset = await snapshot.json();
-    if(f.topic && !dataset.metadata.fields.includes(f.topic)) return new Response('Unknown application area.', {status:400});
+    if(f.topic && f.topic !== unclassified && !dataset.metadata.fields.includes(f.topic)) return new Response('Unknown application area.', {status:400});
     const body = renderFeed(dataset, f, url, pages);
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
     const etag = '"' + [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('') + '"';
