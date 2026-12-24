@@ -86,13 +86,15 @@ input[type=checkbox] { accent-color:#111; width:14px; height:14px; flex-shrink:0
 .contact+.contact { margin-top:7px; }
 .contact .unavailable { color:#8a8a8f; font-size:12px; }
 .contact-source { font-size:11px; }
-.quote { background:white; border-left:2px solid #d1d1d6; margin:15px 0; padding:7px 15px; font-size:15px; line-height:1.8; color:#626269; overflow-wrap:anywhere; }
-.quote-label { display:block; font-size:10px; letter-spacing:.7px; font-weight:600; color:#888; margin-bottom:5px; }
 .paper-links { display:flex; flex-wrap:wrap; gap:18px; font-size:13px; }
 .verified { color:#548064; font-size:11px; }
 .paper details { font-size:12px; color:#777; margin-top:13px; }
 .paper details summary { cursor:pointer; width:max-content; }
 .paper details p { background:#fafafb; border-radius:4px; padding:15px; overflow-wrap:anywhere; }
+.paper .paper-mention { margin:8px 0; }
+.paper-mention summary { max-width:100%; padding:4px 0; color:#52525b; font-weight:600; }
+.paper-mention blockquote { margin:2px 0 10px; padding:4px 14px; border-inline-start:2px solid var(--line); color:#52525b; font-size:15px; line-height:1.7; white-space:pre-line; overflow-wrap:anywhere; }
+.paper-mention mark { background:rgba(250,190,50,.28); color:inherit; border-radius:2px; }
 .pagination { display:flex; justify-content:center; align-items:center; gap:20px; padding:19px; border-top:1px solid var(--line); }
 .pagination span { font-size:12px; color:#777; }
 .pagination .button { padding:7px 13px; }
