@@ -60,6 +60,30 @@ def search_index(source, start, end, product):
     return [(row.get('externalIds') or {}).get('DOI') for row in data['data'][:40]]
 
 
+def lookup_dois(dois, countries):
+    """Resolve canonical DOIs through OpenAlex without losing a failed batch."""
+    works, warnings = {}, []
+    for offset in range(0, len(dois), 40):
+        batch = dois[offset:offset + 40]
+        suffixes = [key.removeprefix('https://doi.org/') for key in batch]
+        params = {'filter': 'doi:' + '|'.join(suffixes) + ',authorships.countries:' +
+                  '|'.join(c.lower() for c in countries), 'per-page': len(batch)}
+        if os.environ.get('OPENALEX_API_KEY'):
+            params['api_key'] = os.environ['OPENALEX_API_KEY']
+        response = legacy.request('https://api.openalex.org/works?' + urlencode(params), cache=False)
+        try:
+            results = json.loads(response['body'])['results']
+        except (ValueError, KeyError):
+            warnings.append('Supplementary DOI affiliation lookup failed')
+            break
+        for work in results:
+            doi = canonical_doi(work.get('doi'))
+            if doi in batch:
+                work['doi'] = doi
+                works[doi] = work
+    return works, warnings
+
+
 def discover(start, end, countries, known, unavailable, seed=None, *, pending=None, cursor=None):
     dois, counts, warnings = {}, {}, []
     sources = ('Europe PMC', 'Crossref', 'Semantic Scholar', *SEARCH)
@@ -69,7 +93,6 @@ def discover(start, end, countries, known, unavailable, seed=None, *, pending=No
         sources = ('Europe PMC',)
     next_cursor = None
     page_read = False
-    resolved = True
     for source in sources:
         if source in unavailable:
             continue
@@ -100,30 +123,14 @@ def discover(start, end, countries, known, unavailable, seed=None, *, pending=No
                 key = canonical_doi(doi)
                 if key and key not in known:
                     dois.setdefault(key.removeprefix('https://doi.org/'), set()).add(source)
-    works = {}
-    keys = list(dois)
-    for offset in range(0, len(keys), 40):
-        batch = keys[offset:offset+40]
-        params = {'filter': 'doi:' + '|'.join(batch) + ',authorships.countries:' +
-                  '|'.join(c.lower() for c in countries), 'per-page': len(batch)}
-        if os.environ.get('OPENALEX_API_KEY'):
-            params['api_key'] = os.environ['OPENALEX_API_KEY']
-        response = legacy.request('https://api.openalex.org/works?' + urlencode(params), cache=False)
-        try:
-            results = json.loads(response['body'])['results']
-        except (ValueError, KeyError):
-            warnings.append(f'Supplementary DOI affiliation lookup failed for {start}')
-            resolved = False
-            break
-        for work in results:
-            doi = canonical_doi(work.get('doi'))
-            suffix = doi.removeprefix('https://doi.org/')
-            if doi.startswith('https://doi.org/') and suffix in dois:
-                work['doi'] = doi
-                work['discovery_sources'] = sorted(dois[suffix])
-                works[doi] = work
+    works, lookup_errors = lookup_dois(['https://doi.org/' + suffix for suffix in dois], countries)
+    warnings.extend(lookup_errors)
+    for doi, work in works.items():
+        work['discovery_sources'] = sorted(dois[doi.removeprefix('https://doi.org/')])
     if pending is not None:
-        resume = next_cursor if page_read and resolved else (cursor or '*')
-        if resume:
-            pending.append((start, end, tuple(countries), resume))
+        if lookup_errors:
+            # Replay all sources that contributed the unresolved DOI batch.
+            pending.append((start, end, tuple(countries), cursor))
+        elif not page_read or next_cursor:
+            pending.append((start, end, tuple(countries), next_cursor or cursor or '*'))
     return works, counts, warnings

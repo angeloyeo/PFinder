@@ -17,6 +17,8 @@ class Paragraphs(HTMLParser):
     def handle_starttag(self,tag,attrs):
         attrs=dict(attrs); marker=' '.join(str(attrs.get(k,'')) for k in ['id','class'])
         skip=tag in ('script','style','nav','footer') or bool(re.search(r'(?:^|\s)(?:ref-list|references|bibliography|citation-list|reference-list)(?:\b|[-_])',marker,re.I))
+        if re.search(r'(?:^|[\s_-])abstract(?:brief|id\d+|\d+)?(?:$|[\s_-])', marker, re.I):
+            skip = True
         parent=self.stack[-1][1] if self.stack else False
         if tag not in ('meta','link','img','br','hr','input','source','wbr'): self.stack.append((tag,parent or skip))
         if tag in ('h2','h3'): self.heading=[]

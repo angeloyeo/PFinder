@@ -1,15 +1,18 @@
 """Collect historical periods independently, then merge validated snapshots."""
+import calendar
+import hashlib
 import json
 import os
-import shutil
+import re
 import sys
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from blacklight.collector import collect
-from blacklight.refresh_csv import refresh
+from blacklight.collector import collect, DEFAULT_COUNTRIES
+from blacklight.filters import SEARCH_COUNTRIES
 from blacklight.snapshot import SnapshotStore, read, write
 from blacklight.institutions import combine_countries
 
@@ -34,44 +37,132 @@ def output(key, value):
             stream.write(f'{key}={value}\n')
 
 
-def collect_period(directory):
+def month_state(start, end, country, previous=None):
+    """Initialize new work, retaining unfinished DOIs when the current month grows."""
+    if previous and (previous['start'], previous['country']) != (start, country):
+        raise ValueError('Backfill checkpoint does not match its country and month.')
+    if previous and previous['end'] == end:
+        return previous
+    if previous and previous['end'] > end:
+        raise ValueError('Refusing to shorten a saved backfill month.')
+    return dict(start=start, end=end, country=country,
+                pending_searches=[[start, end, country, term, 1] for term in ('MATLAB', 'Simulink')],
+                pending_pmc_pages=[None], pending_verification=(previous or {}).get('pending_verification', {}),
+                negative_dois=(previous or {}).get('negative_dois', {}), updated_at='')
+
+
+def remaining(scope):
+    return dict(search_pages=len(scope['pending_searches']) + len(scope['pending_pmc_pages']),
+                pending_dois=len(scope['pending_verification']))
+
+
+def file_digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+
+
+def collect_period(directory, *, source=None):
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    for name in ['papers.csv', 'collection.json']:
-        shutil.copy2(ROOT / 'data' / name, directory / name)
-    captured = {}
-    def collector(store):
-        captured.update(collect(store))
-        return captured
-    status, error = 'complete', ''
+    source = Path(source or ROOT / 'data')
+    rows, state = read(source, normalize=False)
+    store = SnapshotStore(rows, state)
+    start, end = (date.fromisoformat(os.environ[key]) for key in
+                  ('COLLECT_PUBLICATION_START', 'COLLECT_PUBLICATION_END'))
+    countries = sorted({code.strip().upper() for code in os.environ.get('COLLECT_COUNTRIES', DEFAULT_COUNTRIES).split(',')})
+    if not countries or not set(countries) <= SEARCH_COUNTRIES.keys():
+        raise ValueError('Historical collection requires supported country codes.')
+    if start.day != 1 or start > end:
+        raise ValueError('Historical collection must start on the first day of a month.')
+    scopes, baselines = {}, {}
+    low = start
+    while low <= end:
+        high = min(end, low.replace(day=calendar.monthrange(low.year, low.month)[1]))
+        for country in countries:
+            key = f'{country}/{low:%Y-%m}.json'
+            path = source / 'backfill' / key
+            previous = json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
+            scopes[key] = month_state(low.isoformat(), high.isoformat(), country, previous)
+            baselines[key] = file_digest(path)
+        low = high + timedelta(days=1)
+    work = sorted((key for key, scope in scopes.items() if any(remaining(scope).values())),
+                  key=lambda key: (scopes[key]['updated_at'], key))
+    budget = int(os.environ.get('COLLECT_VERIFY_LIMIT', '300'))
+    if not 1 <= budget <= 1000:
+        raise ValueError('Verification budget must be between 1 and 1000.')
+    deadline = time.monotonic() + 40 * 60
+    captured = dict(new=0, verified=0, searches=0, warnings=[], countries=countries)
+    known = set(store.rows)
+    original_attempts = dict(state.get('verification_attempts', {}))
+    error, checkpoints = '', {}
+    def save_pass():
+        # The uploaded delta and its checkpoints are merged in the same Git commit.
+        # A job interrupted during a later month still has a usable earlier pass.
+        attempts = {doi: when for doi, when in store.state.get('verification_attempts', {}).items()
+                    if when != original_attempts.get(doi)}
+        write(directory, [store.rows[doi] for doi in store.rows.keys() - known],
+              dict(verification_attempts=attempts, university_countries=store.state.get('university_countries', {})))
+        outstanding = {key: remaining(scope) for key, scope in scopes.items()}
+        status = 'partial' if any(any(counts.values()) for counts in outstanding.values()) else 'complete'
+        report = dict(label=os.environ['BACKFILL_LABEL'], start=start.isoformat(), end=end.isoformat(),
+                      status='failed' if error else status, error=error, remaining=outstanding,
+                      checkpoints=checkpoints, collection=captured)
+        temporary = directory / 'run-report.tmp'
+        temporary.write_text(json.dumps(report), encoding='utf-8')
+        temporary.replace(directory / 'run-report.json')
+        return report
+
+    report = save_pass()
     try:
-        refresh(directory, collector)
-        if captured.get('openalex_search_failures') or not set(map(tuple, captured['searched_windows'])).issubset(
-                map(tuple, captured['successful_windows'])):
-            status = 'partial'
+        for key in work:
+            if budget <= 0 or time.monotonic() >= deadline:
+                break
+            scope = scopes[key]
+            result = collect(store, countries_override=[scope['country']], period=scope, period_limit=budget)
+            for metric in ('new', 'verified', 'searches'):
+                captured[metric] += result[metric]
+            captured['warnings'].extend(result['errors'] + result['warnings'])
+            budget -= result['scheduled']
+            path = directory / 'backfill' / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(scope, sort_keys=True, indent=2) + '\n', encoding='utf-8', newline='\n')
+            checkpoints[key] = baselines[key]
+            report = save_pass()
+            if result['openalex_rate_limited']:
+                break
     except Exception as exception:
-        status, error = 'failed', str(exception)
-    report = dict(label=os.environ['BACKFILL_LABEL'], start=os.environ['COLLECT_PUBLICATION_START'],
-                  end=os.environ['COLLECT_PUBLICATION_END'], status=status, error=error,
-                  collection=captured)
-    (directory / 'run-report.json').write_text(json.dumps(report), encoding='utf-8')
-    print(json.dumps({'period': report['label'], 'status': status, 'new': captured.get('new', 0)}), flush=True)
-    return status == 'complete'
+        error = str(exception)
+        report = save_pass()
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+            summary.write('\nCountry / month | Pending searches | Pending DOIs\n--- | ---: | ---:\n')
+            for key, counts in report['remaining'].items():
+                summary.write(f"{key[:-5]} | {counts['search_pages']} | {counts['pending_dois']}\n")
+    print(json.dumps({'period': report['label'], 'status': report['status'], 'error': error, 'new': captured['new']}), flush=True)
+    return report['status'] == 'complete'
 
 
 def merge(directory, destination=None, expected=None):
     destination = Path(destination or ROOT / 'data')
-    rows, state = read(destination)
+    rows, state = read(destination, normalize=False)
     store = SnapshotStore(rows, state)
-    known = set(store.rows)
     now = datetime.now(timezone.utc)
-    reports = []
+    reports, checkpoint_updates = [], {}
     attempts = dict(state.get('verification_attempts', {}))
     for report_path in sorted(Path(directory).glob('*/run-report.json')):
         report = json.loads(report_path.read_text(encoding='utf-8'))
-        incoming, incoming_state = read(report_path.parent)
-        store.save_papers([row for row in incoming if row['doi'].lower() not in known], now)
-        attempts.update(incoming_state.get('verification_attempts', {}))
+        incoming, incoming_state = read(report_path.parent, normalize=False)
+        for key, baseline in report.get('checkpoints', {}).items():
+            path = Path(key)
+            if len(path.parts) != 2 or path.parts[0] not in SEARCH_COUNTRIES or not re.fullmatch(r'\d{4}-\d{2}\.json', path.name):
+                raise ValueError('Invalid backfill checkpoint path.')
+            target = destination / 'backfill' / path
+            saved = report_path.parent / 'backfill' / path
+            if file_digest(target) not in (baseline, file_digest(saved)):
+                raise RuntimeError('Backfill month changed concurrently: ' + key)
+            checkpoint_updates[target] = saved.read_bytes()
+        store.save_papers([row for row in incoming if row['doi'].lower() not in store.rows], now)
+        for doi, when in incoming_state.get('verification_attempts', {}).items():
+            attempts[doi] = max(when, attempts.get(doi, ''))
         store.state['university_countries'] = combine_countries(
             store.state.get('university_countries', {}), incoming_state.get('university_countries', {}))
         reports.append(report)
@@ -83,7 +174,8 @@ def merge(directory, destination=None, expected=None):
     summaries = [{key: report[key] for key in ['label', 'start', 'end', 'status']} |
                  {'new': report['collection'].get('new', 0),
                   'verified': report['collection'].get('verified', 0),
-                  'warnings': len(report['collection'].get('warnings', []))} for report in reports]
+                  'warnings': len(report['collection'].get('warnings', [])),
+                  'remaining': report.get('remaining', {})} for report in reports]
     added = len(store.rows) - len(rows)
     report = dict(completed_at=now.isoformat(), publication_start='2021-01-01',
                   publication_end=now.date().isoformat(), new=added, errors=[],
@@ -95,6 +187,9 @@ def merge(directory, destination=None, expected=None):
     store.state.update(collection=report, verification_attempts=attempts,
                        backfill_publication_start='2021-01-01', backfill_cursor=0)
     write(destination, store.load_papers(), store.state)
+    for path, payload in checkpoint_updates.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
     print(json.dumps({'added': added, 'papers': len(store.rows), 'batches': len(reports), 'needs_retry': missing}))
     output('incomplete', str(bool(missing)).lower())
     return report
@@ -119,6 +214,6 @@ if __name__ == '__main__':
             raise RuntimeError('main changed; merged data was not pushed.')
         git('config', 'user.name', 'github-actions[bot]')
         git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
-        git('add', '--', 'data/papers.csv', 'data/collection.json', 'data/research-topic-annotations.jsonl')
+        git('add', '--', 'data/papers.csv', 'data/collection.json', 'data/research-topic-annotations.jsonl', 'data/backfill')
         git('commit', '-m', 'Merge historical paper collection [skip ci]')
         git('push', 'origin', 'HEAD:main')

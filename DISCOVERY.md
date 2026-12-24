@@ -73,3 +73,27 @@ query eligibility, not a work's rank or inclusion in a particular run.
 The historical workflow runs up to six workers sharing one key. Pace the
 combined search traffic below 30 requests per second and retry a short
 Retry-After once. Daily exhaustion stops the run's further requests.
+
+## Resuming historical collection
+
+The quarterly workflow records progress for each affiliation country and
+calendar month in `data/backfill/<country>/<YYYY-MM>.json`. OpenAlex search
+pages, Europe PMC cursors, and DOIs awaiting full-text evidence are saved
+alongside the verified paper delta. An inaccessible body stays in the queue.
+A checked full body with no product mention has a recorded source URL.
+
+Rerun the historical workflow for the same countries and starting quarter.
+Each worker reads the published checkpoints, visits the least recently
+checked unfinished months first, and shares its verification budget across
+them. The job summary reports outstanding searches and DOIs per month. A
+quarter completes when both counts reach zero for all requested months and
+countries. This describes the configured searches, including their filters
+and the supplementary providers' result limits.
+
+The June 2022 Korean MATLAB search returned 174 records, including 163
+distinct DOIs with a Korean university affiliation. The December 2026
+review checked the 140 candidates outside the archive. The initial checkpoint
+records the completed MATLAB pages, outstanding full-text checks, and the
+separate Simulink and supplementary searches. The offline Gimpo Airport
+regression starts from a country, month, and keyword, builds the site, and
+tests the search filter shipped to the browser.

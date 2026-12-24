@@ -64,8 +64,6 @@ jobs:
           BACKFILL_LABEL: ${{ matrix.label }}
           COLLECT_PUBLICATION_START: ${{ matrix.start }}
           COLLECT_PUBLICATION_END: ${{ matrix.end }}
-          COLLECT_BACKFILL_MONTHS: '120'
-          COLLECT_GROUP_COUNTRIES: '1'
           COLLECT_MAX_PAGES: '5'
           COLLECT_VERIFY_LIMIT: '300'
           COLLECT_VERIFY_WORKERS: '8'
@@ -132,5 +130,5 @@ jobs:
       - name: Mark periods needing retry
         if: steps.merge.outputs.incomplete == 'true'
         run: |
-          echo "Some monthly searches failed. Successful verified results were published; retry failed collection jobs."
+          echo "Country-month checkpoints and verified papers were published. Rerun the remaining quarters to resume pending pages and DOI checks."
           exit 1
