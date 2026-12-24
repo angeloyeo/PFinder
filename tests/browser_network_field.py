@@ -57,7 +57,7 @@ def test_network_field():
         def network():
             expect(page.locator('#researcher-chart-title')).to_have_text(field)
             nodes = page.locator('.researcher-network-node')
-            expect(nodes).to_have_count(3)
+            expect(nodes).to_have_count(2)
             result = {}
             for node in nodes.all():
                 node.focus()
@@ -79,16 +79,16 @@ def test_network_field():
         explore.click()
         from_bubble = network()
         check_back_button_layout(page)
-        assert set(from_bubble) == {'A', 'B', 'C'}
-        assert '2 coauthors shown' in from_bubble['B'][1]
-        assert '1 coauthor shown' in from_bubble['C'][1]
-        assert 'Included through coauthorship with B' in from_bubble['C'][1]
-        assert 'Paper 2' not in from_bubble['C'][1]
+        assert set(from_bubble) == {'A', 'B'}
+        assert '1 coauthor shown' in from_bubble['B'][1]
+        assert '1 paper in ' + field in from_bubble['B'][1]
         browse = page.locator('#dashboard-researchers-browse')
         browse.locator('summary').click()
         coauthor = page.locator('#dashboard-researchers-list li').filter(has=page.get_by_text('C', exact=True))
-        expect(coauthor).to_contain_text('No papers tagged ' + field)
-        expect(coauthor.locator('a')).to_have_count(0)
+        expect(coauthor).to_have_count(0)
+        page.locator('#researcher-chart-query').fill('C')
+        expect(page.locator('#researcher-chart-results')).to_be_hidden()
+        page.locator('#researcher-chart-query').fill('')
         browse.locator('summary').click()
         page.locator('.researcher-network-node[data-researcher="B"]').press('Enter')
         page.keyboard.press('Escape')
@@ -114,9 +114,9 @@ def test_network_field():
         page.locator('#dashboard-field').select_option(field)
         assert network() == from_bubble
         page.locator('#researcher-groups-back').click()
-        expect(page.locator('#dashboard-researchers-status')).to_contain_text('3 researchers')
+        expect(page.locator('#dashboard-researchers-status')).to_contain_text('2 researchers')
         page.get_by_role('button', name='Account', exact=True).click()
-        expect(page.locator('.researcher-network-node')).to_have_count(3)
+        expect(page.locator('.researcher-network-node')).to_have_count(2)
         page.locator('#dashboard-field').select_option('')
         minimum = page.get_by_role('spinbutton', name='Minimum papers per researcher')
         coauthors = page.get_by_role('checkbox', name='Has a coauthor in the filtered network')
@@ -146,9 +146,11 @@ def test_network_field():
         minimum.fill('2')
         coauthors.check()
         page.get_by_role('button', name='Research Field', exact=True).click()
-        # B and C both have Control Systems as their primary field. AI is still
-        # reachable from the dashboard, with A excluded by the current minimum.
+        # A and B each have one AI paper. B's two Control Systems papers
+        # count only when that field is selected.
         page.locator('#dashboard-field').select_option(field)
+        expect(status).to_contain_text('No researchers match the network filters')
+        page.locator('#dashboard-field').select_option(other)
         check_members('BC')
         researcher = page.locator('.researcher-network-node[data-researcher="B"]')
         pressed = page.locator('.researcher-network-node[aria-pressed="true"]')
@@ -158,8 +160,8 @@ def test_network_field():
         expect(paper_filter).to_be_visible()
         minimum.fill('1')
         expect(researcher).to_have_attribute('aria-pressed', 'true')
-        expect(tip).to_contain_text('2 coauthors shown')
-        minimum.fill('3')
+        expect(tip).to_contain_text('1 coauthor shown')
+        minimum.fill('2')
         expect(researcher).to_have_attribute('aria-pressed', 'true')
         expect(tip.locator('strong')).to_have_text('B')
         expect(tip).to_contain_text('1 coauthor shown')
@@ -170,15 +172,14 @@ def test_network_field():
         expect(page.locator('#researcher-network')).to_be_hidden()
         expect(page.locator('#researcher-groups-back')).to_be_visible()
         minimum.fill('1')
-        check_members('ABC')
+        check_members('BCDFG')
         expect(pressed).to_have_count(0)
         expect(paper_filter).to_have_count(0)
         page.locator('#dashboard-field').select_option('')
         page.get_by_role('button', name='Explore ' + field, exact=True).click()
+        check_members('AB')
         minimum.fill('2')
-        check_members('BC')
-        page.locator('#researcher-chart-query').fill('A')
-        expect(page.locator('#researcher-chart-results')).to_be_hidden()
+        expect(status).to_contain_text('No researchers match the network filters')
         page.locator('#reset').click()
         check_members('ABCDEFG')
         expect(minimum).to_have_value('1')
@@ -201,14 +202,17 @@ def test_network_field():
         query.press('Escape')
         expect(zoom_out).to_be_hidden()
         expect(page.locator('#researcher-chart-title')).to_contain_text(field)
+        query.fill('C')
+        expect(page.locator('#researcher-chart-results')).to_be_hidden()
+        page.locator('#researcher-groups-back').click()
         find('C')
-        expect(page.locator('#researcher-chart-title')).to_contain_text(field)
+        expect(page.locator('#researcher-chart-title')).to_contain_text(other)
         find('E')
         expect(page.locator('#researcher-chart-title')).to_contain_text(other)
         expect(zoom_out).to_be_hidden()
         expect(tip).to_contain_text('No coauthors shown')
         expect(page.locator('#applied-filters')).to_contain_text('Researcher: E')
-        for name in ['F', 'G', 'B', 'A']:
+        for name in ['F', 'G', 'B']:
             find(name)
             expect(zoom_out).to_be_visible()
         expect(page.locator('#researcher-chart-marked li')).to_have_count(5)

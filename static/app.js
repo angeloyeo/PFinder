@@ -532,16 +532,10 @@ function visibleCoauthorship(groupById, fields, paperAuthors) {
   return {papersByGroup,coauthors};
 }
 
-function researcherPublication(researcher, field, fieldEvidence) {
+function researcherPublication(researcher, field) {
   const detail = document.createElement('span');
-  const evidence = fieldEvidence.get(researcher.id);
-  if (field && !evidence?.paper) {
-    detail.textContent = `No papers tagged ${field} in this selection.`;
-    if (evidence?.coauthor) detail.append(` Included through coauthorship with ${evidence.coauthor}.`);
-    return detail;
-  }
-  const paper = field ? evidence.paper : researcher;
-  if (field) detail.append(`${evidence.count} ${evidence.count === 1 ? 'paper' : 'papers'} in ${field} · `);
+  const paper = field ? researcher.fieldPaper : researcher;
+  if (field) detail.append(`${researcher.paperCount} ${researcher.paperCount === 1 ? 'paper' : 'papers'} in ${field} · `);
   const link = document.createElement('a');
   link.href = safeUrl(paper.doi);
   link.textContent = paper.title;
@@ -555,7 +549,7 @@ function researcherPublication(researcher, field, fieldEvidence) {
 }
 
 async function renderResearcherPacking(researchers, paperAuthors, signal, {
-  grouping, animate, openGroup, zoomFrom, openCoauthorGroup, camera, focusedGroup, fieldEvidence, marks, pinnedId, selectResearcher, layouts, overviewCache, limit, commitNavigation, registerFieldView
+  grouping, animate, openGroup, zoomFrom, openCoauthorGroup, camera, focusedGroup, marks, pinnedId, selectResearcher, layouts, overviewCache, limit, commitNavigation, registerFieldView
 }) {
   const plot = $('researcher-network-plot');
   const zoomHint = $('researcher-zoom-hint');
@@ -1340,8 +1334,9 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
     affiliation.textContent = node.institutions.join(' · ');
     const context = document.createElement('span');
     const field = byAccount ? '' : focusedGroup;
-    context.textContent = `${node.field} · ${node.paperCount} ${node.paperCount === 1 ? 'paper' : 'papers'}${field ? ' across all fields' : ''}`;
-    const latest = researcherPublication(node,field,fieldEvidence);
+    const total = field ? node.totalPaperCount : node.paperCount;
+    context.textContent = `${node.field} · ${total} ${total === 1 ? 'paper' : 'papers'}${field ? ' across all fields' : ''}`;
+    const latest = researcherPublication(node,field);
     const collaboration = document.createElement('span');
     const count = coauthors.get(node.id).size;
     collaboration.textContent = camera && node.id === camera.researcher.id && count < camera.neighbors.size
@@ -1964,13 +1959,14 @@ function initRecentResearchers(onGroupChange) {
   let pinnedResearcherId;
   let grouping = 'field';
   let paperAuthors = [];
+  let groupPapers = [];
   const groupingControls = $('researcher-grouping');
   const networkFilters = $('researcher-network-filters');
   const minPapersInput = $('researcher-min-papers');
   const withCoauthors = $('researcher-with-coauthors');
   let minPapers = 1;
   let activeGroup = '';
-  let unfilteredGroupMembers = [], groupMembers = [], seedNames = new Map(), fieldEvidence = new Map();
+  let unfilteredGroupMembers = [], groupMembers = [], accountMembers = new Set();
   let orderedMembers, orderedPageSize;
   const coauthorBack = $('researcher-coauthor-back');
   let activeCamera;
@@ -1997,7 +1993,7 @@ function initRecentResearchers(onGroupChange) {
   const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
   function renderChartSearch() {
     const query = normalize(chartQuery.value.trim());
-    const searchable = minPapers > 1 || withCoauthors.checked ? groupMembers : matches;
+    const searchable = (activeGroup && grouping === 'field') || minPapers > 1 || withCoauthors.checked ? groupMembers : matches;
     const results = query ? searchable.filter(researcher => researcher.searchName.includes(query)) : [];
     const current = new Map();
     if (markedResearchers.size) {
@@ -2092,35 +2088,27 @@ function initRecentResearchers(onGroupChange) {
   function selectGroup(group) {
     if (group !== activeGroup) $('researcher-field-key-toggle').setAttribute('aria-expanded','false');
     activeGroup = group;
-    seedNames = new Map();
-    fieldEvidence = new Map();
+    accountMembers = new Set();
+    groupPapers = paperAuthors;
     unfilteredGroupMembers = matches;
-    if (group) {
-      if (grouping === 'field') {
-        // Archive order is newest first, within the current publication filters.
-        for (const paper of paperAuthors) {
-          if (!fieldGroups(paper.fields).includes(group)) continue;
-          for (const id of paper.authors) {
-            const evidence = fieldEvidence.get(id);
-            if (evidence) evidence.count++;
-            else fieldEvidence.set(id,{paper,count:1});
-          }
+    if (group && grouping === 'field') {
+      groupPapers = paperAuthors.filter(paper => fieldGroups(paper.fields).includes(group));
+      const fieldAuthors = new Map();
+      // Papers are newest first. Count each author's work in the selected field.
+      for (const paper of groupPapers) {
+        for (const id of paper.authors) {
+          const author = fieldAuthors.get(id);
+          if (author) author.paperCount++;
+          else fieldAuthors.set(id,{fieldPaper:paper,paperCount:1});
         }
       }
-      for (const researcher of matches) {
-        const belongs = grouping === 'account' ? researcher.institutions.includes(group)
-          : fieldEvidence.has(researcher.id);
-        if (belongs) seedNames.set(researcher.id,researcher.name);
-      }
-      // Add direct coauthors on any paper within the current date, affiliation and product filters.
-      const connected = new Set(seedNames.keys());
+      unfilteredGroupMembers = matches.filter(member => fieldAuthors.has(member.id))
+        .map(member => ({...member,totalPaperCount:member.paperCount,...fieldAuthors.get(member.id)}));
+    } else if (group) {
+      accountMembers = new Set(matches.filter(member => member.institutions.includes(group)).map(member => member.id));
+      const connected = new Set(accountMembers);
       for (const {authors} of paperAuthors) {
-        const seed = authors.find(id => seedNames.has(id));
-        if (seed === undefined) continue;
-        for (const id of authors) {
-          connected.add(id);
-          if (grouping === 'field' && !fieldEvidence.has(id)) fieldEvidence.set(id,{coauthor:seedNames.get(seed)});
-        }
+        if (authors.some(id => accountMembers.has(id))) for (const id of authors) connected.add(id);
       }
       unfilteredGroupMembers = matches.filter(researcher => connected.has(researcher.id));
     }
@@ -2136,7 +2124,7 @@ function initRecentResearchers(onGroupChange) {
     if (withCoauthors.checked) {
       const eligible = new Set(groupMembers.map(member => member.id));
       const connected = new Set();
-      for (const {authors} of paperAuthors) {
+      for (const {authors} of groupPapers) {
         // Each paper already contains distinct author IDs within the dashboard selection.
         const ids = authors.filter(id => eligible.has(id));
         if (ids.length > 1) for (const id of ids) connected.add(id);
@@ -2149,7 +2137,7 @@ function initRecentResearchers(onGroupChange) {
     const members = activeGroup ? groupMembers : [];
     groupNeighbors = new Map(members.map(member => [member.id,new Set()]));
     if (!members.length) return;
-    for (const {authors} of paperAuthors) {
+    for (const {authors} of groupPapers) {
       const ids = authors.filter(id => groupNeighbors.has(id));
       for (const [index,id] of ids.entries()) {
         for (let j = index+1; j < ids.length; j++) {
@@ -2162,7 +2150,7 @@ function initRecentResearchers(onGroupChange) {
   }
   function orderGroupPages(members,pageSize) {
     const paged = members.length > pageSize;
-    const ranked = members.map(member => ({member,seed:Number(seedNames.has(member.id)),
+    const ranked = members.map(member => ({member,seed:Number(accountMembers.has(member.id)),
       degree:groupNeighbors.get(member.id).size}));
     ranked.sort((a,b) => (paged ? b.degree-a.degree : 0) || b.seed-a.seed ||
       b.member.paperCount-a.member.paperCount || a.member.name.localeCompare(b.member.name) ||
@@ -2282,8 +2270,8 @@ function initRecentResearchers(onGroupChange) {
       if (key !== overviewCache?.key) overviewCache = {key};
     }
     const {signal} = packingController;
-    renderResearcherPacking(chartMatches,paperAuthors,signal,{
-      grouping, animate, zoomFrom, camera:activeCamera, focusedGroup:group, fieldEvidence, openCoauthorGroup:coauthorActions, layouts,
+    renderResearcherPacking(chartMatches,groupPapers,signal,{
+      grouping, animate, zoomFrom, camera:activeCamera, focusedGroup:group, openCoauthorGroup:coauthorActions, layouts,
       overviewCache:group ? undefined : overviewCache, limit:group ? chartMatches.length : pageSize,
       commitNavigation:zoomFrom?.preview ? () => { render(); updateNavigation(); } : undefined,
       registerFieldView(view) { fieldView = {...view,updateNavigation}; },
@@ -2354,7 +2342,7 @@ function initRecentResearchers(onGroupChange) {
     papersFollowNetwork = true;
     if (paperResearcher) {
       const {id,name} = paperResearcher;
-      const dois = new Set(paperAuthors.filter(({authors}) => authors.includes(id)).map(({doi}) => doi.toLowerCase()));
+      const dois = new Set(groupPapers.filter(({authors}) => authors.includes(id)).map(({doi}) => doi.toLowerCase()));
       const topic = grouping === 'field' ? activeGroup : '';
       onGroupChange({label:`Researcher: ${name}`,key:JSON.stringify(['researcher',id,topic]),topic,dois});
       return;
@@ -2372,7 +2360,7 @@ function initRecentResearchers(onGroupChange) {
         grouping,group,activeCamera?.researcher.id,pageResearchers && [...pageResearchers]
       ])};
       if (coauthors || pageResearchers) {
-        scope.dois = new Set(paperAuthors.filter(({authors}) => coauthors
+        scope.dois = new Set(groupPapers.filter(({authors}) => coauthors
           ? authors.filter(id => coauthors.has(id)).length >= 2
           : authors.some(id => pageResearchers.has(id))
         ).map(({doi}) => doi.toLowerCase()));
@@ -2505,7 +2493,7 @@ function initRecentResearchers(onGroupChange) {
       const institutions = document.createElement('span');
       institutions.textContent = researcher.institutions.join(' · ');
       const field = grouping === 'field' ? activeGroup : '';
-      item.append(name,institutions,researcherPublication(researcher,field,fieldEvidence));
+      item.append(name,institutions,researcherPublication(researcher,field));
       return item;
     }));
     searchStatus.textContent = results.length ? `${results.length.toLocaleString()} matching researchers` : 'No matching researchers.';
@@ -2587,8 +2575,8 @@ function initRecentResearchers(onGroupChange) {
         }
       }
       selectGroup(topic || '');
-      // Keep search, Back and regrouping within the dashboard field's expanded network.
-      if (topic) matches = unfilteredGroupMembers;
+      // Keep Back and regrouping within the authors who published in the dashboard field.
+      if (topic) matches = unfilteredGroupMembers.map(member => researchers.get(member.id));
       // Refresh the network without narrowing a publication selection to its first page of researchers.
       drawNetwork({zoomFrom:topic ? {x:.5,y:.5,scale:.68} : undefined});
       researcherDateRange = dateRange;
