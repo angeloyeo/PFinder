@@ -15,7 +15,7 @@ const pageSize = 6;
 const batchSize = 200;
 const pagesUrl = 'https://angeloyeo.github.io/PFinder/';
 
-function conditions(filters, today) {
+function conditions(filters, today, indexedQuery) {
   const f = {...filters};
   const clauses = [];
   const values = [];
@@ -57,14 +57,18 @@ function conditions(filters, today) {
       ...(f.countries.length ? [selected] : []));
   }
   if (f.query) {
+    if (indexedQuery) {
+      add('s.rowid IN (SELECT rowid FROM paper_search_trigram WHERE paper_search_trigram MATCH ?)',
+        indexedQuery);
+    }
     add('NOT EXISTS (SELECT 1 FROM json_each(?) WHERE instr(s.search_text, value) = 0)',
       JSON.stringify(f.query.split(' ')));
   }
   return {where: clauses.length ? 'WHERE ' + clauses.join(' AND ') : '', values};
 }
 
-function searchPlan(db, filters, sort, now) {
-  const {where, values} = conditions(filters, now);
+function searchPlan(db, filters, sort, now, indexedQuery) {
+  const {where, values} = conditions(filters, now, indexedQuery);
   const order = sorts.get(sort);
   return {
     count: db.prepare(`SELECT count(*) AS total ${source} ${where}`).bind(...values),
@@ -106,7 +110,7 @@ export async function handleRequest(request, env, now = new Date()) {
   const headers = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'};
   const reply = (data, status = 200) => Response.json(data, {headers, status});
   if (request.method !== 'GET') return reply({error: 'Use GET.'}, 405);
-  if (!['/api/papers', '/api/export.csv', '/api/university', '/feed'].includes(url.pathname)) return reply({error: 'Not found.'}, 404);
+  if (!['/api/papers', '/api/export.csv', '/api/university', '/api/semantic-papers', '/feed'].includes(url.pathname)) return reply({error: 'Not found.'}, 404);
 
   const revision = url.searchParams.get('revision');
   let filters, sort, page;
@@ -122,7 +126,45 @@ export async function handleRequest(request, env, now = new Date()) {
 
   try {
     // Abort stale clients before expensive scans. The batch still checks for races.
-    if (revision && (await checkpoint(env.DB).first())?.revision !== revision) throw new SnapshotMismatch();
+    let indexedQuery = '';
+    if (env.PFINDER_TRIGRAM_SEARCH === 'true' && filters.query &&
+        (url.pathname === '/api/papers' || url.pathname === '/api/export.csv')) {
+      const tokens = filters.query.split(' ').filter(token => /^[a-z0-9]{3,}$/.test(token));
+      indexedQuery = [...new Set(tokens)].map(token => '"' + token + '"').join(' AND ');
+    }
+    if (indexedQuery) {
+      // Stop after 513 hits. A broad match costs more to materialize and sort
+      // than the existing scan. Check the snapshot in the same D1 round trip.
+      const probe = await env.DB.prepare(`SELECT (SELECT revision FROM sync_state WHERE id = 1) AS revision,
+        EXISTS(SELECT 1 FROM paper_search_trigram WHERE paper_search_trigram MATCH ?
+               LIMIT 1 OFFSET 512) AS broad`).bind(indexedQuery).first();
+      if (revision && probe.revision !== revision) throw new SnapshotMismatch();
+      if (probe.broad) indexedQuery = '';
+    } else if (revision && (await checkpoint(env.DB).first())?.revision !== revision) {
+      throw new SnapshotMismatch();
+    }
+    if (url.pathname === '/api/semantic-papers') {
+      // Hydrate only bounded, already-ranked IDs from the public archive.
+      // The snapshot must match the static scope used by the client.
+      let dois;
+      try {
+        dois = JSON.parse(url.searchParams.get('dois') || 'null');
+        if (!revision || !Array.isArray(dois) || dois.length > 10 ||
+            !dois.every(doi => typeof doi === 'string' && doi.startsWith('https://doi.org/') && doi.length <= 512)) throw new Error();
+      } catch {
+        return reply({error: 'Invalid paper IDs or revision.'}, 400);
+      }
+      const ids = [...new Set(dois.map(doi => doi.toLowerCase()))];
+      const query = env.DB.prepare('SELECT record_json FROM papers WHERE doi IN (SELECT value FROM json_each(?))')
+        .bind(JSON.stringify(ids));
+      const [state, result] = await env.DB.batch([checkpoint(env.DB), query]);
+      assertRevision(state, revision);
+      const papers = new Map(result.results.map(row => {
+        const paper = JSON.parse(row.record_json);
+        return [paper.doi.toLowerCase(), paper];
+      }));
+      return reply({papers: ids.filter(id => papers.has(id)).map(id => papers.get(id))});
+    }
     if (url.pathname === '/api/university') {
       const {account:university, countries} = filters;
       if ((!university && !countries.length) || countries.length > 1) return reply({error:'Select one country or university.'}, 400);
@@ -161,7 +203,7 @@ export async function handleRequest(request, env, now = new Date()) {
         headers: {...headers, 'Content-Type': 'application/rss+xml; charset=utf-8'},
       });
     }
-    const plan = searchPlan(env.DB, filters, sort, now);
+    const plan = searchPlan(env.DB, filters, sort, now, indexedQuery);
     if (url.pathname === '/api/export.csv') {
       const encoder = new TextEncoder();
       const matches = allMatches(plan, env.DB, revision);

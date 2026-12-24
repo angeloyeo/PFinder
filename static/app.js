@@ -73,9 +73,8 @@ async function searchResponse(path, filters, page) {
 
 async function searchPapers(filters, requestedPage) {
   if (semanticQuery) {
-    const rows = await semanticPapers(filters);
-    return {total:rows.length, page:requestedPage, page_size:6,
-      papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
+    const result = await semanticPapers(filters, requestedPage);
+    return {...result, page:requestedPage, page_size:6};
   }
   if (filters.researcherGroup) {
     const rows = await matchingResearcherPapers(filters);
@@ -120,7 +119,8 @@ async function searchMetadata() {
 
 async function exportPapers(filters) {
   if (semanticQuery) {
-    return new Blob([...csvLines(await semanticPapers(semanticConstraints(filters,meta.countries)))], {type:'text/csv;charset=utf-8'});
+    const {papers} = await semanticPapers(semanticConstraints(filters,meta.countries));
+    return new Blob([...csvLines(papers)], {type:'text/csv;charset=utf-8'});
   }
   if (filters.researcherGroup) {
     return new Blob([...csvLines(await matchingResearcherPapers(filters))], {type:'text/csv;charset=utf-8'});
@@ -134,18 +134,60 @@ async function exportPapers(filters) {
   }
 }
 
-async function semanticPapers(filters) {
+let semanticScopePromise;
+async function semanticScope() {
+  if (!semanticScopePromise) semanticScopePromise = fetch('data/semantic-scope.json', {
+    cache:'no-cache', signal:AbortSignal.timeout(15000),
+  }).then(async response => {
+    if (!response.ok) throw new Error('Semantic scope unavailable.');
+    const scope = await response.json();
+    if (scope.source_revision !== meta.source_revision || !Array.isArray(scope.papers)) throw new Error('Semantic scope mismatch.');
+    return scope.papers;
+  }).catch(error => { semanticScopePromise = undefined; throw error; });
+  return semanticScopePromise;
+}
+async function hydrateSemanticPapers(ids) {
+  const papers = [];
+  for (let i = 0; i < ids.length; i += 10) {
+    const batch = ids.slice(i, i + 10);
+    const url = new URL('/api/semantic-papers', searchWorker);
+    url.searchParams.set('revision', meta.source_revision);
+    url.searchParams.set('dois', JSON.stringify(batch));
+    const response = await fetch(url, {signal:AbortSignal.timeout(15000)});
+    if (!response.ok) throw new Error('Semantic paper details unavailable.');
+    const result = await response.json();
+    if (!Array.isArray(result.papers) || result.papers.length !== batch.length ||
+        result.papers.some((paper, index) => paper.doi.toLowerCase() !== batch[index])) {
+      throw new Error('Semantic paper details mismatch.');
+    }
+    papers.push(...result.papers);
+  }
+  return papers;
+}
+
+async function semanticPapers(filters, page) {
   if (localPreview) throw new Error('Natural language search is available on the published PFinder site.');
   if (filters.conflicts?.length) {
     throw new Error(`Your search conflicts with the selected ${filters.conflicts.join(' and ')} filter. Change the filter in Prospect your account or edit your search.`);
   }
-  const {papers} = await archive();
   const selection = {...filters, query:''};
-  const rows = filters.researcherGroup
-    ? await matchingResearcherPapers(selection)
-    : matching(papers, selection);
-  if (!rows.length) return [];
-  const eligible = new Map(rows.map(row=>[row.doi.toLowerCase(),row]));
+  let compact = false;
+  let rows;
+  if (filters.researcherGroup) {
+    rows = await matchingResearcherPapers(selection);
+  } else if (!archivePromise) {
+    try {
+      // Sort order is irrelevant for the sets below; relevance order comes
+      // from Vectorize, and the compact scope intentionally omits titles.
+      rows = matching(await semanticScope(), {...selection, sort:'date_desc'});
+      compact = true;
+    } catch {
+      rows = matching((await archive()).papers, selection);
+    }
+  } else {
+    rows = matching((await archive()).papers, selection);
+  }
+  if (!rows.length) return {total:0, papers:[]};
   const countrySets = filters.countries.length
     ? [...new Set(rows.map(row=>[...row.countries].sort().join(',')))].sort()
     : [];
@@ -168,8 +210,21 @@ async function semanticPapers(filters) {
     });
     semanticRequest = {body,promise};
   }
-  const matches = await semanticRequest.promise;
-  return [...new Set(matches)].filter(doi=>eligible.has(doi)).map(doi=>eligible.get(doi));
+  const matches = [...new Set(await semanticRequest.promise)];
+  const eligible = new Map(rows.map(row => [row.doi.toLowerCase(),row]));
+  const ids = matches.filter(doi => eligible.has(doi));
+  const forPage = ranked => page === undefined ? ranked : ranked.slice((page-1)*6, page*6);
+  if (compact) {
+    try {
+      return {total:ids.length, papers:await hydrateSemanticPapers(forPage(ids))};
+    } catch {
+      // Older or unsynchronized D1 deployments retain the existing path.
+      const full = new Map(matching((await archive()).papers, selection).map(row => [row.doi.toLowerCase(), row]));
+      const ranked = matches.filter(doi => full.has(doi));
+      return {total:ranked.length, papers:forPage(ranked).map(doi => full.get(doi))};
+    }
+  }
+  return {total:ids.length, papers:forPage(ids).map(doi=>eligible.get(doi))};
 }
 
 async function matchingResearcherPapers(filters) {

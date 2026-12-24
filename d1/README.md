@@ -79,3 +79,46 @@ Run Synchronize D1 after deployment. Compare POST batch row counts in the
 workflow logs with the D1 dashboard for the same UTC day. These counters
 exclude checkpoint operations, final validation, failed requests and public
 search traffic. A PATCH failure happens before the first paper batch.
+
+## Optional trigram search acceleration
+
+The existing `instr()` substring match remains authoritative. Migration 0006
+adds a case-sensitive trigram FTS5 external-content index over the existing
+lowercased search projection, with triggers for changed text, inserts and
+deletes. The Worker can use this index to narrow candidates for simple ASCII
+tokens of at least three characters before applying the existing matcher.
+The Worker probes for a 513th candidate in the same round trip as the
+snapshot check. It uses the index for up to 512 candidates and the original
+scan for broader queries. Short, punctuation-containing and non-ASCII tokens
+keep the original matcher.
+Ranking, date and affiliation filters, page counts, CSV order and revision
+checks remain unchanged. The feed still uses its existing rowid iteration.
+
+**Rollout is opt-in:** first build and benchmark a local or disposable D1
+preview. Applying migration 0006 to an existing database rebuilds the entire
+FTS index; its storage and writes count toward D1 limits. Confirm capacity,
+migration completion, index freshness and actual `rows_read`/`rows_written`
+with representative queries before scheduling a remote migration. Don't assume
+ordinary SQLite measurements establish Cloudflare quota savings. The migration
+requires a maintenance window if rebuilding the index would compete with sync.
+
+After the migration succeeds, enable the Worker binding/variable
+`PFINDER_TRIGRAM_SEARCH=true`. The default is the original search, even if the
+migration has already run. To roll back query behavior, remove that variable
+or set it to `false`; the index will still be maintained, so decide separately
+whether to retain it for a future rollout. Never enable the binding on a
+database that hasn't completed the migration. Run `node --test d1/test/*.test.mjs`
+locally, then compare the same snapshot against the Pages verifier in preview
+before considering enabling it on the public site.
+
+For enabled natural-language search, Pages also generates a compact
+`data/semantic-scope.json` tied to the snapshot revision. The client uses
+the same structured filters and computes the same eligible DOI and country
+sets before Vectorize ranking. Search fetches the six visible records from
+`/api/semantic-papers` in one request. CSV export fetches all ranked matches
+in batches of ten. Both paths require the matching snapshot revision.
+If the scope is absent or stale, the endpoint is unavailable, or another
+feature already loaded the full archive, the existing archive path is used.
+Researcher-group filtering continues to use the full archive. Deploy the
+Worker and Pages independently in either order; older combinations remain
+compatible through fallback. Vector search recall and ranking are unchanged.
