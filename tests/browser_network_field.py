@@ -5,6 +5,28 @@ from datetime import datetime, timezone
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_back_button_layout(page):
+    back = page.get_by_role('button', name='Back to all groups', exact=True)
+    expect(back).to_be_visible()
+    # Keyboard focus can still be scrolling the page. Sample all positions in the same frame.
+    box, title, frame = back.evaluate("""button => [button, document.querySelector('#researcher-chart-title'),
+        document.querySelector('.researcher-chart-frame')].map(el => el.getBoundingClientRect().toJSON())""")
+    assert abs(box['x'] - frame['x']) < 1
+    assert box['x'] + box['width'] <= title['x']
+    assert box['y'] <= title['y'] < frame['y']
+    assert box['y'] + box['height'] <= frame['y']
+    shown, hidden = page.locator('#researcher-group-navigation').evaluate("""nav => {
+        const plot = document.querySelector('#researcher-network-plot');
+        const measure = () => [plot.getBoundingClientRect().top + scrollY, document.documentElement.scrollHeight];
+        const shown = measure();
+        nav.hidden = true;
+        const hidden = measure();
+        nav.hidden = false;
+        return [shown, hidden];
+    }""")
+    assert shown == hidden
+
+
 def test_network_field():
     field = 'AI & Statistics'
     other = 'Control Systems'
@@ -56,6 +78,7 @@ def test_network_field():
         original = overview_layout()
         explore.click()
         from_bubble = network()
+        check_back_button_layout(page)
         assert set(from_bubble) == {'A', 'B', 'C'}
         assert '2 coauthors shown' in from_bubble['B'][1]
         assert '1 coauthor shown' in from_bubble['C'][1]
@@ -65,12 +88,17 @@ def test_network_field():
         assert overview_layout() == original
         # Select a dot in the overview itself and follow it through the zoom.
         dot = page.locator('.researcher-network-node[data-researcher="A"]')
+        dot.focus()
+        paper_link = page.locator('.researcher-chart-stage').get_by_role('link', name='Paper 1', exact=True)
+        expect(paper_link).to_have_count(1)
+        expect(page.locator('#researcher-network-tip a')).to_have_attribute('href', 'https://doi.org/10.1234/1')
         for preference in ['no-preference', 'reduce']:
             page.emulate_media(reduced_motion=preference)
             dot.press('Enter')
             expect(page.locator('#researcher-chart-title')).to_have_text(field)
             expect(dot).to_have_attribute('aria-pressed', 'true')
             expect(page.locator('#researcher-network-tip strong')).to_have_text('A')
+            expect(paper_link).to_have_count(1)
             expect(page.locator('#applied-filters')).to_contain_text('Researcher: A')
             page.keyboard.press('Escape')
             expect(explore).to_be_focused()
@@ -188,6 +216,70 @@ def test_network_field():
         browser.close()
 
 
+def test_selected_researcher_papers():
+    seed, collaborator = 'Local researcher', 'External collaborator'
+    university = {seed: 'Yonsei University', collaborator: 'Partner University'}
+    field, other = 'AI & Statistics', 'Control Systems'
+    network, archive = [], []
+    for title, date, names, topic in [
+        ('Independent study', '2025-03-01', [collaborator], other),
+        ('Joint study', '2025-02-01', [seed, collaborator], field),
+        ('Local study', '2025-01-01', [seed], field),
+        ('Older study', '2018-01-01', [collaborator], other),
+    ]:
+        doi = f'https://doi.org/10.1234/{len(network) + 1}'
+        authors = [[name, name, [[university[name], 'KR']]] for name in names]
+        network.append([date, doi, title, authors, [topic], ['MATLAB']])
+        archive.append(dict(doi=doi, title=title, publication_date=date, authors=names,
+                            universities=[university[name] for name in names], countries=['KR'],
+                            fields=[topic], products=['MATLAB'], quotes='Data were processed using MATLAB.'))
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.environ.get('BROWSER_EXECUTABLE'))
+        page = browser.new_page(reduced_motion='reduce')
+        page.clock.set_fixed_time(datetime(2025, 6, 1, tzinfo=timezone.utc))
+        page.route('**/data/researchers.json', lambda route: route.fulfill(json={'papers': network}))
+        page.route('**/data/papers.json', lambda route: route.fulfill(json={'papers': archive}))
+        page.goto(os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8096/_site/'))
+        page.get_by_role('button', name='Researcher networks', exact=True).click()
+        tip = page.locator('#researcher-network-tip')
+        external = page.locator(f'[data-researcher="{collaborator}"]')
+        titles = page.locator('.paper-title a')
+        for grouping, group in [('Account', university[seed]), ('Research Field', field)]:
+            page.get_by_role('button', name=grouping, exact=True).click()
+            page.get_by_role('button', name='Explore ' + group, exact=True).press('Enter')
+            expect(titles).to_have_text(['Joint study', 'Local study'])
+            external.press('Enter')
+            expect(tip).to_contain_text('2 papers')
+            expect(tip.locator('a')).to_have_text('Independent study')
+            expect(titles).to_have_text(['Independent study', 'Joint study'])
+            expect(titles.first).to_have_attribute('href', tip.locator('a').get_attribute('href'))
+            page.locator('.paper-mention summary').first.click()
+            expect(page.locator('.paper-mention blockquote').first).to_be_visible()
+            page.locator('#query').fill('Joint')
+            expect(titles).to_have_text(['Joint study'])
+            page.locator('#query').fill('')
+            expect(titles).to_have_text(['Independent study', 'Joint study'])
+            external.press('Enter')
+            expect(titles).to_have_text(['Joint study', 'Local study'])
+            page.locator(f'[data-researcher="{seed}"]').press('Enter')
+            tip.get_by_role('button', name='Zoom into coauthor group').click()
+            expect(titles).to_have_text(['Joint study'])
+            external.press('Enter')
+            expect(titles).to_have_text(['Independent study', 'Joint study'])
+            external.press('Enter')
+            expect(titles).to_have_text(['Joint study'])
+            page.locator('#researcher-coauthor-back').click()
+            expect(titles).to_have_text(['Joint study', 'Local study'])
+            page.locator('#researcher-groups-back').click()
+        # An explicitly selected dashboard field continues to apply to the archive.
+        page.locator('#dashboard-field').select_option(field)
+        external.press('Enter')
+        expect(page.locator('#applied-filters')).to_contain_text('Researcher: ' + collaborator)
+        expect(titles).to_have_text(['Joint study'])
+        browser.close()
+
+
 def test_zoom_on_paged_network():
     field = 'AI & Statistics'
     names = [f'Author {i:03d}' for i in range(120)]
@@ -213,6 +305,7 @@ def test_zoom_on_paged_network():
         back = page.locator('#researcher-coauthor-back')
         expect(status).to_contain_text('Page 1 of 2')
         expect(nodes).to_have_count(96)
+        check_back_button_layout(page)
         hub.press('Enter')
         original = plot.evaluate_handle("p => [...p.querySelectorAll('[data-researcher]')]")
         layout = nodes.evaluate_all('ns => ns.map(n => [n.style.left,n.style.top,n.style.width])')
@@ -285,4 +378,5 @@ def test_zoom_on_paged_network():
 
 if __name__ == '__main__':
     test_network_field()
+    test_selected_researcher_papers()
     test_zoom_on_paged_network()

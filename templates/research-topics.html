@@ -19,7 +19,7 @@
               <ul id="topics-matches" aria-label="Matching research topics" hidden></ul>
             </div>
           </div>
-          <p id="topics-chart-guide"><span id="topics-field-guide">Select a field to explore its OpenAlex topics and filter the dashboard and archived papers. Ribbon width shows papers in that field per 1,000 MATLAB papers in each period.</span><span id="topics-detail-guide" hidden>Ribbons show topics that reach the top five in any period, plus any topic you select. Width shows papers on that topic per 1,000 MATLAB papers in this field and period. Select a period marker to see its papers.</span></p>
+          <p id="topics-chart-guide"><span id="topics-field-guide">Column height shows the number of MATLAB papers in each period. Within each column, ribbon widths are proportional to the number of papers in each field. Select a field to explore its OpenAlex topics and filter the dashboard and archived papers.</span><span id="topics-detail-guide" hidden>Column height shows the total number of MATLAB papers in this field for each period. Within a column, wider ribbons mark topics with more papers. The chart shows topics that reach the top five in any period, plus any topic you select. Select a period marker to see its papers.</span></p>
         </figcaption>
         <div class="topic-viewport">
           <div class="topic-scroll" tabindex="0" role="region" aria-labelledby="topics-chart-title">
@@ -40,7 +40,7 @@
       <summary>How papers are tagged and counted</summary>
       <p>The Research field filter at the top of the dashboard selects the MATLAB papers shown here. Their OpenAlex topics are matched by DOI. A paper can belong to several PFinder fields, and the same topic can appear in several fields.</p>
       <p>When PFinder has no field for a paper, it checks the paper’s OpenAlex topics for a matching PFinder field. A paper stays in Unclassified if it has no topic tags or none maps to a PFinder field.</p>
-      <p>The overview counts each paper once per field. Its denominator counts each MATLAB paper in the current filters once per publication period. Opening a field limits the denominator to papers in that field, including papers without OpenAlex tags. Each paper counts once per topic.</p>
+      <p>Each MATLAB paper counts once toward its column’s height and once in each field or topic it belongs to. When you open a field, its column totals include papers without OpenAlex topics. A gray marker means none of that period’s papers have topic tags. Hover over a ribbon to see the paper count and the rate per 1,000 MATLAB papers in that period.</p>
       <p>Each column ranks fields or topics by paper count. Ties share a rank, with alphabetical order at the top-five topic cutoff. A gap means there are no matching papers for that field or topic in that period. Publication delays and partial years can affect comparisons. <a href="https://github.com/ourresearch/openalex-topic-classification" target="_blank" rel="noopener noreferrer">OpenAlex topic classification</a></p>
     </details>
   </div>

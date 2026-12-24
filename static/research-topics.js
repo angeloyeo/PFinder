@@ -292,14 +292,12 @@ function initResearchTopics(setResearchField) {
     if (selectedTopic) visible.add(selectedTopic);
     assignColors(visible);
     const columns = bins.map(bin => bin.ranked.filter(t => visible.has(t.key)));
-    const gap = 2, top = 54;
+    const top = 54;
     const maxCount = Math.max(1,...columns.map(c => c.length));
     const height = Math.min(340, Math.max(64, maxCount * 32));
+    const gap = Math.min(2, height / (2 * maxCount));
     const bottom = top + height;
-    // A single scale preserves the per-1,000 unit across every column.
-    const totals = columns.map(column => d3.sum(column, t => t.share));
-    const scale = d3.min(columns, (column,i) => totals[i] ?
-      (height - gap * (column.length - 1)) / totals[i] : undefined) || 1;
+    const peakPapers = d3.max(bins, bin => bin.total);
     const width = Math.max(el('topics-flow').parentElement.clientWidth, bins.length * 90);
     const svg = d3.select('#topics-flow').attr('viewBox', [0,0,width,bottom + 30].join(' '))
       .attr('width',width).attr('height',bottom + 30);
@@ -313,17 +311,30 @@ function initResearchTopics(setResearchField) {
       column.append('text').attr('x',x(index)).attr('y',22).text(intervalLabel(bin.key));
       column.append('text').attr('class','topic-denominator').attr('x',x(index)).attr('y',39)
         .text(integer.format(bin.total) + (bin.total === 1 ? ' paper' : ' papers'));
-      if (!columns[index].length) {
-        column.append('text').attr('class','topic-empty').attr('x',x(index)).attr('y',top + height / 2)
+      // Each paper counts once toward the column height, even with several tags or none.
+      const fraction = bin.total / peakPapers;
+      const columnHeight = height * fraction;
+      const columnTop = top + (height - columnHeight) / 2;
+      const entries = columns[index];
+      if (!entries.length) {
+        if (bin.total) {
+          column.append('rect').attr('class','topic-untagged').attr('x',x(index) - 4).attr('width',8)
+            .attr('y',columnTop).attr('height',columnHeight);
+        }
+        column.append('text').attr('class','topic-empty').attr('x',x(index)).attr('y',bin.total ? bottom + 20 : top + height / 2)
           .text(bin.total ? 'No topics' : 'No papers');
+        previous = new Map();
+        return;
       }
       const current = new Map();
-      const columnHeight = totals[index] * scale + Math.max(0, columns[index].length - 1) * gap;
-      let cursor = top + (height - columnHeight) / 2;
-      columns[index].forEach(topic => {
-        const thickness = topic.share * scale;
-        const point = {key:topic.key, topic, bin, x:x(index), y:cursor + thickness / 2, thickness};
-        cursor += thickness + gap;
+      const spacing = gap * fraction;
+      const ribbonHeight = columnHeight - (entries.length - 1) * spacing;
+      const scale = ribbonHeight / d3.sum(entries, topic => topic.papers.length);
+      let cursor = columnTop;
+      entries.forEach(topic => {
+        const thickness = topic.papers.length * scale;
+        const point = {key:topic.key, topic, bin, x:x(index), y:cursor + thickness / 2, thickness, spacing};
+        cursor += thickness + spacing;
         points.push(point);
         current.set(point.key, point);
         if (previous.has(point.key)) links.push({key:point.key, a:previous.get(point.key), b:point});
@@ -339,8 +350,7 @@ function initResearchTopics(setResearchField) {
     bands.append('path').attr('class','topic-ribbon').attr('d', d => ribbon([d.a,d.b])).attr('fill', d => colors.get(d.key));
     bands.append('path').attr('class','topic-hit-line').attr('d',centerline);
     function periodSummary(p) {
-      return intervalLabel(p.bin.key) + ' · ' + (p.topic.tied ? 'Tied #' : '#') + p.topic.rank +
-        ' · ' + decimal.format(p.topic.share) + ' per 1,000';
+      return intervalLabel(p.bin.key) + ' · ' + nodeDescription(p);
     }
     bands.on('pointerenter', (event,d) => showTip(event, d.key, periodSummary(d.a) + '\n' + periodSummary(d.b)))
       .on('pointermove',positionTip).on('pointerleave', clearTip)
@@ -356,14 +366,13 @@ function initResearchTopics(setResearchField) {
       if (detailField) showEvidence(p.key, p.topic.papers, intervalLabel(p.bin.key), nodeDescription(p), true);
       else navigate(p.key, event, p.bin.key);
     }
-    nodes.on('pointerenter focus', (event,p) => showTip(event, p.key, periodSummary(p) +
-        '\n' + integer.format(p.topic.papers.length) + ' of ' + integer.format(p.bin.total) + ' MATLAB papers'))
+    nodes.on('pointerenter focus', (event,p) => showTip(event, p.key, periodSummary(p)))
       .on('pointermove',positionTip).on('pointerleave blur', clearTip).on('click', inspect)
       .on('keydown', (event, p) => {
         if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); inspect(event, p);}
       });
-    nodes.append('rect').attr('class','topic-hit-box').attr('x',-12).attr('y',p => -(p.thickness + gap) / 2)
-      .attr('width',24).attr('height',p => p.thickness + gap);
+    nodes.append('rect').attr('class','topic-hit-box').attr('x',-12).attr('y',p => -(p.thickness + p.spacing) / 2)
+      .attr('width',24).attr('height',p => p.thickness + p.spacing);
     nodes.append('rect').attr('x',-4).attr('width',8).attr('y',p => -p.thickness/2)
       .attr('height',p => p.thickness).attr('fill',p => colors.get(p.key));
     drawLegend([...visible]);

@@ -484,6 +484,9 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   const zoomHint = $('researcher-zoom-hint');
   zoomHint.hidden = true;
   const network = $('researcher-network');
+  const chartSummary = $('researcher-chart-summary');
+  const tip = $('researcher-network-tip');
+  const groupTip = $('researcher-group-tip');
   network.hidden = !researchers.length;
   if (network.hidden) {
     commitNavigation?.();
@@ -589,7 +592,8 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
           if (!plot.inert) {
             plot.inert = true;
             plot.setAttribute('aria-busy','true');
-            $('researcher-network-detail').textContent = 'Updating network…';
+            tip.hidden = groupTip.hidden = true;
+            chartSummary.textContent = 'Updating network…';
           }
           if (globalThis.scheduler?.yield) await scheduler.yield();
           else await new Promise(resolve => setTimeout(resolve,0));
@@ -676,9 +680,7 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   let active = null;
   let highlightedGroup;
   let pinned = null;
-  const tip = $('researcher-network-tip');
   tip.hidden = true;
-  const groupTip = $('researcher-group-tip');
   groupTip.hidden = true;
 
   function showGroupTip(group) {
@@ -1224,11 +1226,9 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
     frame = requestAnimationFrame(step);
   }
 
-  const detail = $('researcher-network-detail');
-  const overview = openGroup
+  chartSummary.textContent = openGroup
     ? `${nodes.length.toLocaleString()} of ${researchers.length.toLocaleString()} researchers on the chart. Select a group to explore.`
     : 'Circle area represents the number of matching papers. Thicker lines indicate more papers written together.';
-  detail.textContent = overview;
   function updateCoauthorFocus() {
     const selected = !openGroup && pinned;
     const showFocusedKey = camera || (focusedGroup && selected);
@@ -1249,7 +1249,6 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
     pinned = active = null;
     tip.hidden = true;
     groupTip.hidden = true;
-    detail.textContent = overview;
     for (const node of nodes) node.button.setAttribute('aria-pressed','false');
     highlightGroup(undefined);
     if (openGroup) expand();
@@ -1287,9 +1286,6 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
     }
     tip.hidden = false;
     highlightGroup(node.group);
-    const title = document.createElement('strong');
-    title.textContent = node.name;
-    detail.replaceChildren(title, ` · ${node.institutions.join(' · ')} · ${node.field} · ${node.paperCount} ${node.paperCount === 1 ? 'paper' : 'papers'} · Latest: `, link.cloneNode(true), ` (${formatDate(node.published)})`);
     if (node === pinned && openCoauthorGroup?.has(node.id)) {
       const zoom = document.createElement('button');
       zoom.type = 'button';
@@ -1505,7 +1501,7 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
     },{signal});
   }
   document.addEventListener('click',event => {
-    if (event.target.closest('.researcher-network-node, .researcher-field-label, #researcher-network-legend button, #researcher-network-detail a, #researcher-network-tip')) return;
+    if (event.target.closest('.researcher-network-node, .researcher-field-label, #researcher-network-legend button, #researcher-network-tip')) return;
     if (pinned && !plot.contains(event.target)) return;
     if (focusedGroup && links.length && plot.contains(event.target) && coauthorLinkAt(event)) return;
     if (!camera && plot.contains(event.target)) {
@@ -1530,7 +1526,6 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
     } else {
       active = null;
       tip.hidden = groupTip.hidden = true;
-      detail.textContent = overview;
     }
     updateCoauthorFocus();
   }
@@ -2270,24 +2265,28 @@ function initRecentResearchers(onGroupChange) {
   }
   function syncGroupPapers() {
     papersFollowNetwork = true;
+    if (paperResearcher) {
+      const {id,name} = paperResearcher;
+      const dois = new Set(paperAuthors.filter(({authors}) => authors.includes(id)).map(({doi}) => doi.toLowerCase()));
+      onGroupChange({label:`Researcher: ${name}`,key:JSON.stringify(['researcher',id]),dois});
+      return;
+    }
     const group = activeGroup;
     const coauthors = activeCamera?.ids;
     const account = grouping === 'account' ? group : '';
     const topic = grouping === 'field' ? group : '';
-    const pageResearchers = !coauthors && !paperResearcher ? paperPageResearchers : undefined;
+    const pageResearchers = coauthors ? undefined : paperPageResearchers;
     let scope;
-    if (account || topic || coauthors || paperResearcher || pageResearchers) {
-      const label = paperResearcher ? `Researcher: ${paperResearcher.name}`
-        : coauthors ? `Coauthor group: ${activeCamera.researcher.name} and coauthors`
+    if (account || topic || coauthors || pageResearchers) {
+      const label = coauthors ? `Coauthor group: ${activeCamera.researcher.name} and coauthors`
         : pageResearchers ? `Researchers on chart page ${groupPage+1}` : group;
       scope = {label,account,topic,key:JSON.stringify([
-        grouping,group,activeCamera?.researcher.id,paperResearcher?.id,pageResearchers && [...pageResearchers]
+        grouping,group,activeCamera?.researcher.id,pageResearchers && [...pageResearchers]
       ])};
-      if (coauthors || paperResearcher || pageResearchers) {
-        scope.dois = new Set(paperAuthors.filter(({authors}) =>
-          (!paperResearcher || authors.includes(paperResearcher.id)) &&
-          (!coauthors || authors.filter(id => coauthors.has(id)).length >= 2) &&
-          (!pageResearchers || authors.some(id => pageResearchers.has(id)))
+      if (coauthors || pageResearchers) {
+        scope.dois = new Set(paperAuthors.filter(({authors}) => coauthors
+          ? authors.filter(id => coauthors.has(id)).length >= 2
+          : authors.some(id => pageResearchers.has(id))
         ).map(({doi}) => doi.toLowerCase()));
       }
     }
@@ -2673,8 +2672,8 @@ function initUniversityDashboard() {
       button.className = 'dashboard-column';
       button.dataset.interval = key;
       button.setAttribute('aria-pressed',String(selectedInterval === key));
-      button.setAttribute('aria-label',`${description}, ${count.format(papers)} papers`);
-      button.innerHTML = `<span class="dashboard-column-track"><span class="dashboard-column-bar" style="height:${100*papers/ceiling}%"></span><span class="dashboard-chart-tooltip" aria-hidden="true">${count.format(papers)}</span></span><span class="dashboard-month-label" aria-hidden="true">${label}</span>`;
+      button.setAttribute('aria-label',`${description}, ${count.format(papers)} ${papers === 1 ? 'paper' : 'papers'}`);
+      button.innerHTML = `<span class="dashboard-column-track"><span class="dashboard-column-bar"${papers ? '' : ' hidden'} style="height:${100*papers/ceiling}%"></span><span class="dashboard-chart-tooltip" aria-hidden="true">${count.format(papers)}</span></span><span class="dashboard-month-label" aria-hidden="true">${label}</span>`;
       item.append(button);
       return item;
     }));
