@@ -99,10 +99,11 @@ def refresh(offline=False, *, directory=ROOT / 'data', cache_dir=ROOT / '.cache/
                     work[2] = {}
     missing = {doi for doi in dois if doi not in works or not works[doi][0]}
     candidates = [r for r in rows if not normalize_fields(r)]
+    candidate_text = {r['doi'].lower(): r['title'] + ' ' + r['quotes'] for r in candidates}
     refreshed = set()
     if not offline:
         recheck = {r['doi'].lower() for r in candidates} - missing
-        recheck = {doi for doi in recheck if not field_evidence(works[doi][0], catalog)}
+        recheck = {doi for doi in recheck if not field_evidence(works[doi][0], catalog, doi=doi, paper_text=candidate_text[doi])}
         refreshed = enrich(dois if term_rules_changed else missing, records, cache, recheck)
     refresh_from_cache = dois if term_rules_changed else missing
     for doi in sorted((refresh_from_cache | refreshed) & records.keys()):
@@ -119,7 +120,8 @@ def refresh(offline=False, *, directory=ROOT / 'data', cache_dir=ROOT / '.cache/
         if not work or not work[0]:
             no_topics += 1
             continue
-        evidence = field_evidence(work[0], catalog)
+        doi = row['doi'].lower()
+        evidence = field_evidence(work[0], catalog, doi=doi, paper_text=candidate_text[doi])
         if not evidence:
             unmapped += 1
             continue

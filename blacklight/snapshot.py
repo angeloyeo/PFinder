@@ -6,7 +6,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from .taxonomy import normalize_fields
+from .taxonomy import apply_field_review, normalize_fields
 
 ROOT = Path(__file__).resolve().parents[1] / 'data'
 # This DOI identifies the whole Canadian Spine Society abstract collection.
@@ -81,6 +81,7 @@ class SnapshotStore:
                 continue
             previous = self.rows.get(key)
             row = dict(row)
+            row['fields'] = apply_field_review(key, row.get('fields', []))
             row['discovered_at'] = previous['discovered_at'] if previous else now.isoformat()
             self.rows[key] = row
             added += previous is None

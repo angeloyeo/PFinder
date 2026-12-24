@@ -1,5 +1,7 @@
 """Crosswalk DOI-matched OpenAlex topics to PFinder's application areas."""
 
+from .taxonomy import apply_field_review, classify_text
+
 # Specific topics take precedence over their OpenAlex subfield and field.
 # IDs keep these mappings stable when OpenAlex revises a display name.
 TOPIC_FIELDS = {
@@ -61,10 +63,10 @@ OPENALEX_FIELDS = {
 }
 
 
-def field_evidence(topic_ids, catalog):
+def field_evidence(topic_ids, catalog, *, paper_text='', doi=None):
     """Return each supported PFinder field and the topic IDs that justify it."""
     evidence = {}
-    for key in dict.fromkeys(topic_ids):
+    for rank, key in enumerate(dict.fromkeys(topic_ids)):
         if key not in catalog:
             continue
         _, _, field, subfield = catalog[key]
@@ -73,5 +75,10 @@ def field_evidence(topic_ids, catalog):
             match = SUBFIELD_FIELDS.get(subfield) or OPENALEX_FIELDS.get(field)
             fields = (match,) if match else ()
         for name in fields:
+            # A secondary topic such as biomimetic flight also covers swimming
+            # microrobots. Require independent support for its aerospace label.
+            if name == 'Aerospace & Defense' and rank and name not in classify_text(paper_text):
+                continue
             evidence.setdefault(name, []).append(key)
-    return dict(sorted(evidence.items(), key=lambda item: item[0].casefold()))
+    allowed = apply_field_review(doi, list(evidence))
+    return {field: evidence[field] for field in sorted(evidence, key=str.casefold) if field in allowed}
