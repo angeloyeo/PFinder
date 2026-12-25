@@ -97,3 +97,32 @@ records the completed MATLAB pages, outstanding full-text checks, and the
 separate Simulink and supplementary searches. The offline Gimpo Airport
 regression starts from a country, month, and keyword, builds the site, and
 tests the search filter shipped to the browser.
+
+## Softcite historical discovery
+
+PFinder uses the official Softcite Extractions 1% paper sample as an
+independent candidate list. Each weekly run checks up to 60 unprocessed DOI
+candidates. Use **Refresh papers and publish Pages** with **Verify the next
+batch of Softcite candidates** for an extra pass. The job records its position
+in the collection manifest. Unresolved and unverified DOIs stay on the review
+list. They are not treated as confirmed negatives.
+
+The candidate list contains filtered, deduplicated DOI and product labels.
+Howison, Lopez, Karthik, Beason, and Pulsakar, *Softcite Extractions from
+the Open Access Literature*, [Zenodo](https://doi.org/10.5281/zenodo.18273457),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The sample files came from the authors'
+[Parquet analysis repository at commit 5338fb0](https://github.com/softcite/softcite-extractions-parquet-analysis/tree/5338fb0d57e2f959cabeb1ec5a5792d055acecda/data/softcite-extractions-oa-data/p01_one_percent_random_subset).
+
+To refresh the candidate list from the sample or a larger authorized subset,
+install DuckDB in the analysis environment and run
+`python tools/build_softcite_candidates.py PATH_TO_SUBSET data/softcite-candidates.csv`.
+Update the recorded release and sample revision when changing datasets.
+The weekly task processes the checked-in release. New upstream releases are
+imported explicitly so the published attribution matches the actual input.
+
+Softcite mention annotations are discovery signals. PFinder checks DOI
+metadata, supported educational affiliation, publication type and date, and
+usage in separately accessed public sources before adding a record. The
+candidate list carries no passages from the Softcite data. Paper cards cite
+the dataset separately from the independently verified usage sources.

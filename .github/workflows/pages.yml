@@ -1,6 +1,9 @@
 name: Refresh papers and publish Pages
 
 on:
+  schedule:
+    # Monday 14:41 Korea time, away from daily collection and D1 sync.
+    - cron: "41 5 * * 1"
   push:
     branches: [main]
   workflow_dispatch:
@@ -9,6 +12,10 @@ on:
         description: Collect new papers before publishing
         type: boolean
         default: true
+      softcite_only:
+        description: Verify the next batch of Softcite candidates
+        type: boolean
+        default: false
       queue_only:
         description: Verify saved candidates without discovering more papers
         type: boolean
@@ -38,7 +45,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       PAGES_URL: https://angeloyeo.github.io/PFinder
-      REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data }}
+      REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.softcite_only }}
+      REFRESH_SOFTCITE: ${{ github.event_name == 'schedule' || inputs.softcite_only == true }}
       COLLECT_PROGRESS_FILE: .cache/collection-progress.json
       COLLECT_PUBLICATION_START: '2021-01-01'
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}

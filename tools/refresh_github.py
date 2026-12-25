@@ -22,13 +22,19 @@ def git(*args):
 def main():
     os.chdir(ROOT)
     changed = False
-    if os.environ.get('REFRESH_DATA') == 'true':
-        changed = refresh()
+    softcite = os.environ.get('REFRESH_SOFTCITE') == 'true'
+    if softcite or os.environ.get('REFRESH_DATA') == 'true':
+        if softcite:
+            from tools.refresh_softcite import refresh as refresh_softcite
+            changed = refresh_softcite()
+        else:
+            changed = refresh()
         head = git('rev-parse', 'HEAD')
         remote = git('ls-remote', 'origin', 'refs/heads/main').split()[0]
         if remote != head:
             raise RuntimeError('main changed during collection. Run a new workflow; no force push is performed.')
-        changed = refresh_topics() or changed
+        if not softcite or changed:
+            changed = refresh_topics() or changed
         if changed:
             git('config', 'user.name', 'github-actions[bot]')
             git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
