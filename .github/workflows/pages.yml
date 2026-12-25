@@ -46,7 +46,6 @@ jobs:
     env:
       PAGES_URL: https://angeloyeo.github.io/PFinder
       REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.softcite_only }}
-      REFRESH_SOFTCITE: ${{ github.event_name == 'schedule' || inputs.softcite_only == true }}
       COLLECT_PROGRESS_FILE: .cache/collection-progress.json
       COLLECT_PUBLICATION_START: '2021-01-01'
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}
@@ -99,6 +98,7 @@ jobs:
       - name: Refresh CSV and check published version
         id: refresh
         env:
+          REFRESH_SOFTCITE: ${{ github.event_name == 'schedule' || inputs.softcite_only == true }}
           COLLECT_QUEUE_ONLY: ${{ inputs.queue_only }}
           COLLECT_DAILY_BACKFILL: ${{ !inputs.full_backfill }}
         run: python -u tools/refresh_github.py
