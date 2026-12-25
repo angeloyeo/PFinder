@@ -2,7 +2,7 @@
 
 **Prospect professors with papers.**
 
-PFinder helps you discover research papers, learn about the people behind them, and identify potential collaborators. Start with papers that explicitly mention MATLAB or Simulink in publicly accessible article text.
+PFinder helps you discover research papers, learn about the people behind them, and identify potential collaborators. Search for MATLAB or Simulink evidence in publicly accessible article text and Code Ocean research capsules.
 
 - **Papers** · Read the usage quotation and follow the link to the original paper.
 - **Professors and researchers** · Explore authors and university affiliations through their published work. Check university profiles to confirm current faculty roles.
@@ -30,7 +30,7 @@ See the [deployment and indexing guide](semantic/README.md).
 
 ## Sources and limitations
 
-PFinder archives publicly available paper metadata from sources including OpenAlex and Europe PMC, along with excerpts that mention MATLAB or Simulink. PFinder does not independently verify software use or research findings.
+PFinder archives publicly available paper metadata from sources including OpenAlex and Europe PMC, along with excerpts that mention MATLAB or Simulink. It also records explicit Code Ocean code descriptions, public MATLAB Live Script and Simulink model links, and MATLAB batch commands where available. Capsule records display “Code Ocean · Software capsule” as the publication source. PFinder does not independently verify software use or research findings.
 
 The archive is not a complete list of papers that use MATLAB or Simulink, and its counts do not measure total usage in research. Papers may be missed when authors omit the software name, mentions are not indexed, full text is unavailable, or papers fall outside the collection limits. Coverage varies by country and publication period. Application areas are inferred from titles and abstracts.
 

@@ -64,8 +64,12 @@ class DiscoveryRegression(unittest.TestCase):
         def request(url, **kwargs):
             if 'api.openalex.org' in url:
                 params = parse_qs(urlparse(url).query)
-                self.assertIn('type:article|conference-paper', params['filter'][0])
+                self.assertIn('type:article|conference-paper|software', params['filter'][0])
                 return {'body': json.dumps({'results': papers})}
+            if url.startswith('https://api.datacite.org/'):
+                return {'body': json.dumps({'data': {'attributes': {
+                    'descriptions': [{'description': 'The artifact contains MATLAB source code.'}]
+                }}})}
             if url.endswith(IBPSA):
                 return {'body': '<html>sgcaptcha</html>', 'url': url}
             return {'body': html, 'url': url}
@@ -78,14 +82,27 @@ class DiscoveryRegression(unittest.TestCase):
                 patch.object(collector.legacy, 'epmc_lookup', return_value=({}, [])), \
                 patch.object(collector, 'log_stage') as log:
             report = collector.collect(store, datetime(2026, 11, 30, tzinfo=timezone.utc), ['JP'])
-        self.assertEqual(report['candidates'], 2)
+        self.assertEqual(report['candidates'], 3)
         self.assertEqual(set(store.state['verification_attempts']),
-                         {'https://doi.org/' + doi for doi in (MDPI, IBPSA)})
+                         {'https://doi.org/' + doi for doi in (MDPI, IBPSA, CAPSULE)})
         self.assertTrue(any(c.kwargs.get('status') == 'unverified' and c.kwargs['doi'].endswith(IBPSA)
                             for c in log.call_args_list))
-        row, = store.load_papers()
-        self.assertTrue(row['doi'].endswith(MDPI))
-        self.assertEqual(row['products'], ['MATLAB'])
+        rows = {row['doi'].removeprefix('https://doi.org/'): row for row in store.load_papers()}
+        self.assertEqual(set(rows), {MDPI, CAPSULE})
+        self.assertEqual(rows[MDPI]['products'], ['MATLAB'])
+        self.assertEqual(rows[CAPSULE]['products'], ['MATLAB'])
+        self.assertEqual(rows[CAPSULE]['source'], 'Code Ocean capsule evidence')
+
+    def test_linked_capsule_file_evidence(self):
+        from blacklight.code_ocean import evidence
+
+        url = 'https://codeocean.com/capsule/8257071/tree/v1'
+        markup = ''.join(f'<a href="/capsule/8257071/blob/v1/code/{name}">{name}</a>'
+                         for name in ('model.slx', 'analysis.mlx', 'data.mat', 'script.m'))
+        self.assertEqual(evidence(lambda _: {'body': markup}, html=f'<a href="{url}">Code</a>'), [
+            ('Code Ocean public files: Simulink file code/model.slx', url),
+            ('Code Ocean public files: MATLAB file code/analysis.mlx', url),
+        ])
 
     def test_europe_pmc_discovery_and_body_fallback(self):
         paper = work(SPRINGER, '2026-01-29')

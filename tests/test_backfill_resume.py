@@ -66,7 +66,7 @@ class HistoricalResumeTests(unittest.TestCase):
             self.assertNotIn(DOI.split('doi.org/')[1], url)
             filters = query['filter'][0].split(',')
             expected = ['authorships.countries:kr', 'from_publication_date:2022-06-01',
-                        'to_publication_date:2022-06-30', 'type:article|conference-paper']
+                        'to_publication_date:2022-06-30', 'type:article|conference-paper|software']
             works = [self.paper] if filters == expected and query['search'] == ['MATLAB'] else []
             return {'body': json.dumps({'results': works, 'meta': {'count': len(works)}})}
 

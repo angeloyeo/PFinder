@@ -12,6 +12,7 @@ from threading import Event, Lock
 from urllib.parse import urlencode, urlparse
 
 from . import legacy_monitor as legacy
+from .code_ocean import CAPSULE_DOI, evidence as capsule_evidence
 from .contacts import html_contacts, unique, xml_contacts
 from .discovery import canonical_doi, discover, lookup_dois
 from .filters import COUNTRIES, SEARCH_COUNTRIES
@@ -63,7 +64,17 @@ def pmc_body(meta):
 
 
 def verify(paper, meta):
+    paper.pop('_complete_negative', None)
     quotes, evidence_urls, checked, errors = [], [], [], []
+    if paper.get('type') == 'software' and CAPSULE_DOI.fullmatch(paper['doi']):
+        findings = capsule_evidence(legacy.request, doi=paper['doi'])
+        if not findings:
+            return None
+        quotes, evidence_urls = map(list, zip(*findings))
+        row = verified_row(paper, {}, quotes, list(dict.fromkeys(evidence_urls)), [])
+        row.update(journal='Code Ocean · Software capsule', source='Code Ocean capsule evidence')
+        return row
+    capsule_links = []
     corresponding_names = [a.get('author', {}).get('display_name', '') for a in paper.get('authorships', []) if a.get('is_corresponding')]
     contacts = []
     urls = legacy.fulltext_urls(paper, meta)
@@ -76,6 +87,7 @@ def verify(paper, meta):
             continue
         result = legacy.request(url)
         raw = result.get('body', '')
+        capsule_links.append(raw)
         contacts.extend(html_contacts(raw, corresponding_names, result.get('url', url)))
         if result.get('error') or re.search(r'Checking your browser|Just a moment|Access Denied|sgcaptcha|Enable JavaScript and cookies', raw[:6000], re.I):
             errors.append('Full text unavailable or blocked')
@@ -100,10 +112,20 @@ def verify(paper, meta):
             if quotes:
                 evidence_urls.append(source_url)
             elif not any(re.search(r'\b(?:MATLAB|Simulink)\b', b, re.I) for b in blocks):
+                # A paper can use MATLAB exclusively in its linked code.
                 paper['_complete_negative'] = source_url
-                log_stage('verification', doi=paper['doi'], status='no_product_in_pmc_body')
-                return None
-    log_stage('verification', doi=paper['doi'], status='confirmed' if quotes else 'unverified',
+    if not quotes:
+        findings = capsule_evidence(legacy.request, html='\n'.join(capsule_links))
+        if findings:
+            paper.pop('_complete_negative', None)
+            quotes, evidence_urls = map(list, zip(*findings))
+            row = verified_row(paper, meta, quotes, list(dict.fromkeys(evidence_urls)), contacts)
+            row['source'] = 'OpenAlex metadata + Code Ocean capsule evidence'
+            return row
+    status = 'confirmed' if quotes else 'unverified'
+    if not quotes and paper.get('_complete_negative'):
+        status = 'no_product_in_pmc_body'
+    log_stage('verification', doi=paper['doi'], status=status,
               parsed=len(checked), blocked_or_failed=len(errors))
     if not quotes:
         return None
@@ -312,7 +334,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
             if rate_limited.is_set():
                 search_errors.append(f'{window_start}/{country}/{term}: skipped after HTTP 429')
                 break
-            params = {'filter': f'authorships.countries:{country.lower()},from_publication_date:{window_start},to_publication_date:{window_end},type:article|conference-paper',
+            params = {'filter': f'authorships.countries:{country.lower()},from_publication_date:{window_start},to_publication_date:{window_end},type:article|conference-paper|software',
                       'select': 'id,doi,title,type,publication_date,authorships,primary_location,locations,abstract_inverted_index',
                       'search': term, 'sort': 'publication_date:desc', 'per-page': 100, 'page': page}
             if os.environ.get('OPENALEX_API_KEY'):
@@ -337,7 +359,8 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
             searches.append({'country': country, 'product': term, 'page': page, 'returned': len(results), 'total': payload.get('meta', {}).get('count', 0), 'publication_start': window_start, 'publication_end': window_end})
             for p in results:
                 key = canonical_doi(p.get('doi'))
-                if (key and key not in known and p.get('type') in ('article', 'conference-paper')
+                if (key and key not in known and (p.get('type') in ('article', 'conference-paper')
+                        or (p.get('type') == 'software' and CAPSULE_DOI.fullmatch(key)))
                         and window_start <= (p.get('publication_date') or '') <= window_end
                         and educational_countries(p)
                         and (period is None or country in educational_countries(p))):
@@ -465,6 +488,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
                               if start <= (p.get('publication_date') or '') <= end
                               and set(countries).intersection(educational_countries(p))
                               and (p.get('type') in ('article', 'conference-paper')
+                                   or (p.get('type') == 'software' and CAPSULE_DOI.fullmatch(doi))
                                    or (p.get('type') == 'preprint' and doi.startswith('https://doi.org/10.48550/arxiv.'))))
             search_errors.extend(warnings)
         selected = [candidates[doi] for doi in scheduled if doi in candidates]
