@@ -1,27 +1,19 @@
 {
   "country": "NZ",
   "end": "2022-10-31",
-  "negative_dois": {},
-  "pending_pmc_pages": [
-    null
-  ],
-  "pending_searches": [
-    [
-      "2022-10-01",
-      "2022-10-31",
-      "NZ",
-      "MATLAB",
-      1
-    ],
-    [
-      "2022-10-01",
-      "2022-10-31",
-      "NZ",
-      "Simulink",
-      1
-    ]
-  ],
-  "pending_verification": {},
+  "negative_dois": {
+    "https://doi.org/10.3389/fpsyt.2022.1002455": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9643584/fullTextXML"
+  },
+  "pending_pmc_pages": [],
+  "pending_searches": [],
+  "pending_verification": {
+    "https://doi.org/10.1016/j.compbiomed.2022.106235": "2026-12-25T23:26:29.592405+00:00",
+    "https://doi.org/10.1016/j.mbs.2022.108922": "2026-12-25T23:26:29.592405+00:00",
+    "https://doi.org/10.1051/epjconf/202226901004": "2026-12-25T23:26:29.592405+00:00",
+    "https://doi.org/10.1109/ict-pep57242.2022.9988786": "2026-12-25T23:26:29.592405+00:00",
+    "https://doi.org/10.3390/en15207752": "2026-12-25T23:26:29.592405+00:00",
+    "https://doi.org/10.53733/216": "2026-12-25T23:26:29.592405+00:00"
+  },
   "start": "2022-10-01",
-  "updated_at": "2026-12-25T22:40:21.514851+00:00"
+  "updated_at": "2026-12-25T23:26:29.592405+00:00"
 }
