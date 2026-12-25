@@ -107,7 +107,7 @@ batch of Softcite candidates** for an extra pass. The job records its position
 in the collection manifest. Unresolved and unverified DOIs stay on the review
 list. They are not treated as confirmed negatives.
 
-The candidate list contains filtered, deduplicated DOI and product labels.
+The candidate list contains filtered, deduplicated DOI, product labels, and available PMCID links.
 Howison, Lopez, Karthik, Beason, and Pulsakar, *Softcite Extractions from
 the Open Access Literature*, [Zenodo](https://doi.org/10.5281/zenodo.18273457),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

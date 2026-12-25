@@ -15,7 +15,8 @@ def main():
     with duckdb.connect() as db:
         rows = db.execute(r"""
             SELECT lower(trim(p.doi)) AS doi, max(p.published_year) AS year,
-                   string_agg(DISTINCT lower(trim(m.software_normalized)), '|' ORDER BY lower(trim(m.software_normalized))) AS products
+                   string_agg(DISTINCT lower(trim(m.software_normalized)), '|' ORDER BY lower(trim(m.software_normalized))) AS products,
+                   max(CASE WHEN regexp_matches(p.pmcid, '^PMC[0-9]+$') THEN p.pmcid END) AS pmcid
             FROM read_parquet(?) p JOIN read_parquet(?) m USING (paper_id)
             WHERE p.published_year >= 2021
               AND lower(trim(m.software_normalized)) IN ('matlab', 'simulink')
@@ -24,7 +25,7 @@ def main():
         """, [str(args.subset / "papers.parquet"), str(args.subset / "mentions.pdf.parquet")]).fetchall()
     with args.output.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(("doi", "year", "products"))
+        writer.writerow(("doi", "year", "products", "pmcid"))
         writer.writerows(rows)
     print(f"{len(rows)} candidate DOIs")
 

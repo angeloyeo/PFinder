@@ -5,16 +5,38 @@ import hashlib
 import io
 import json
 import os
+import re
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from blacklight import legacy_monitor
-from blacklight.collector import educational_countries, verify
+from blacklight.collector import educational_countries, evidence_blocks, verified_row, verify
 from blacklight.discovery import canonical_doi, lookup_dois
 from blacklight.filters import SEARCH_COUNTRIES
 from blacklight.snapshot import ROOT, SnapshotStore, read, write
 
 SOURCE = "Discovered via Softcite Extractions (CC BY 4.0); verified against public full text"
+
+
+def verify_linked_xml(paper, pmcid, meta):
+    """Use Softcite's PubMed Central identifier only after checking the article DOI."""
+    if not re.fullmatch(r'PMC[0-9]+', pmcid or ''):
+        return None
+    url = f'https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML'
+    try:
+        article = ET.fromstring(legacy_monitor.request(url).get('body', ''))
+    except ET.ParseError:
+        return None
+    identifiers = article.findall("./front/article-meta/article-id[@pub-id-type='doi']")
+    if not any(canonical_doi(item.text) == paper['doi'] for item in identifiers):
+        return None
+    body = article.find('body')
+    if body is None:
+        return None
+    paragraphs = [' '.join(''.join(item.itertext()).split()) for item in body.iter('p')]
+    quotes = evidence_blocks(paragraphs) if sum(map(len, paragraphs)) >= 2500 else []
+    return verified_row(paper, meta, quotes, [url], []) if quotes else None
 
 
 def refresh(directory=ROOT):
@@ -31,12 +53,15 @@ def refresh(directory=ROOT):
     if not 1 <= limit <= 150:
         raise ValueError('SOFTCITE_VERIFY_LIMIT must be between 1 and 150.')
     batch = []
+    pmcids = {}
     start = offset
     while offset < len(candidates) and len(batch) < limit:
         doi = canonical_doi(candidates[offset]['doi'])
+        pmcid = candidates[offset].get('pmcid')
         offset += 1
         if doi and doi not in store.rows:
             batch.append(doi)
+            pmcids[doi] = pmcid
     if offset == start:
         print('Softcite candidate list already processed.')
         return False
@@ -56,7 +81,8 @@ def refresh(directory=ROOT):
         print('Softcite Europe PMC metadata was partially unavailable; trying publisher links.')
 
     def verify_candidate(paper):
-        row = verify(paper, metadata.get(paper['doi'].split('doi.org/')[-1], {}))
+        meta = metadata.get(paper['doi'].split('doi.org/')[-1], {})
+        row = verify_linked_xml(paper, pmcids[paper['doi']], meta) or verify(paper, meta)
         if row:
             row['source'] = SOURCE
         return row
