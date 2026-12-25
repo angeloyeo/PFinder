@@ -64,7 +64,7 @@ async function searchResponse(path, filters, page) {
   const url = new URL(path, searchWorker);
   url.searchParams.set('filters', JSON.stringify(selection));
   url.searchParams.set('sort', sort);
-  url.searchParams.set('revision', meta.source_revision);
+  url.searchParams.set('revision', meta.d1_revision || meta.source_revision);
   if(page !== undefined) url.searchParams.set('page', String(page));
   const response = await fetch(url, {signal:AbortSignal.timeout(15000)});
   if(!response.ok) throw new Error('Search service unavailable.');

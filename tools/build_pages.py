@@ -13,6 +13,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from blacklight.snapshot import read
+from tools.d1_revision import search_revision
 from blacklight.research_topics import topic_archive
 from blacklight.filters import SEARCH_COUNTRIES, FIELDS
 
@@ -120,7 +121,7 @@ def build(output=None):
                    'archive_publication_end': max((row['publication_date'] for row in rows), default=''),
                    'total': len(rows), 'alerts_available': bool(rss_url), 'rss_url': rss_url,
                    'semantic_url': semantic_url, 'collection': state.get('collection', {}),
-                   'source_revision': revision, 'dataset_sha256': state['dataset_sha256']}}
+                   'source_revision': revision, 'd1_revision': search_revision(), 'dataset_sha256': state['dataset_sha256']}}
     (output / 'data/papers.json').write_text(json.dumps(dataset, ensure_ascii=False), encoding='utf-8')
     if semantic_url:
         # Semantic retrieval needs exact structured filters and DOI identity,

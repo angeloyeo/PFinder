@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from blacklight.snapshot import read
 from tools.export_d1_search import search_keys
+from tools.d1_revision import SEARCH_INPUTS, search_revision
 
 ENDPOINT = "https://pfinder-d1-preview.angeloyeo.workers.dev/internal/sync"
 BATCH_SIZE = 20
@@ -63,12 +64,12 @@ def main():
     token = os.environ.get("D1_SYNC_TOKEN")
     if not token:
         raise SystemExit("D1_SYNC_TOKEN is missing.")
-    revision = git("rev-parse", "HEAD").decode().strip()
-    rows, _ = read(ROOT / "data")
+    revision = search_revision()
     state = request(token, "GET")
     if state["revision"] == revision:
         print(f"D1 already synchronized to {revision}.")
         return
+    rows, _ = read(ROOT / "data")
     base = state["revision"]
     resume = state.get("resume") or ""
     if not base and re.fullmatch(r"[a-f0-9]{40}:" + revision, resume):
@@ -76,7 +77,9 @@ def main():
     previous = previous_rows(base)
     if previous.keys() - {row["doi"].lower() for row in rows}:
         raise SystemExit("The snapshot removed papers. An explicit deletion migration is required.")
-    changed = [row for row in rows if previous.get(row["doi"].lower()) != row]
+    # A projection change may alter indexed content even for an unchanged CSV row.
+    projection_changed = previous and bool(git("diff", "--name-only", base, revision, "--", *SEARCH_INPUTS[1:]))
+    changed = [row for row in rows if projection_changed or previous.get(row["doi"].lower()) != row]
     print(f"D1 snapshot {len(rows)}, changed {len(changed)}, baseline {base or 'full replay'}")
     if changed:
         headers = {"X-Sync-Base": base, "X-Sync-Target": revision} if previous else {}

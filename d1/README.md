@@ -51,8 +51,14 @@ this API. The preview RSS endpoint is for result comparison. The public RSS
 Worker still owns conditional requests, caching, and subscription URLs.
 ## Scheduled synchronization
 
-After collection and Pages verification, GitHub Actions syncs the committed
-snapshot to the D1 preview Worker. The workflow uses the repository secret
+The Synchronize D1 workflow runs daily at 00:17 UTC (09:17 Korea time)
+and can also be dispatched manually. It uses the latest committed snapshot.
+Pages builds publish a separate D1 revision based on the last commit that
+changed the CSV or search projection. UI and collection-progress changes
+leave that revision unchanged. If D1 already has it, the daily run reads
+only the checkpoint and skips the paper counts and writes.
+
+The workflow uses the repository secret
 `D1_SYNC_TOKEN`, which must match the secret on `pfinder-d1-preview`.
 It sends new and changed records by DOI in batches and preserves the stored
 first discovery date. Each batch updates paper records, search text, and

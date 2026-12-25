@@ -131,16 +131,6 @@ jobs:
       - name: Verify published revision and data
         if: steps.refresh.outputs.needs_deploy == 'true'
         run: python -u tools/verify_pages.py
-      - name: Synchronize D1 preview
-        env:
-          D1_SYNC_TOKEN: ${{ secrets.D1_SYNC_TOKEN }}
-        run: |
-          # Leave this quota window to the scheduled D1-only recovery.
-          if [ "$(date -u +%s)" -lt "$(date -u -d '2026-12-24 00:05 UTC' +%s)" ]; then
-            echo "D1 writes deferred until the scheduled recovery after UTC midnight."
-            exit 0
-          fi
-          python -u tools/sync_d1.py
       - name: Synchronize Vectorize
         if: env.PFINDER_ENABLE_SEMANTIC_SEARCH == 'true' && env.PFINDER_SEMANTIC_URL != ''
         env:
