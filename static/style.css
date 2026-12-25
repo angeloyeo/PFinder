@@ -228,6 +228,27 @@ dialog::backdrop { background:#0006; }
 #suggest-paper, #export, .rss-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
 .action-icon { width:18px; height:18px; flex:none; }
 
+@media (max-width:760px) {
+  .view-bar > .view-actions {
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+  }
+  .view-bar > .view-actions > .button {
+    min-width:0;
+    min-height:44px;
+    padding:8px 4px;
+    text-align:center;
+  }
+}
+@media (max-width:520px) {
+  .view-bar > .view-actions > .button {
+    flex-direction:column;
+    gap:5px;
+    font-size:13px;
+  }
+}
+
+
 .dashboard { --dashboard-ink:#14324b; --dashboard-accent:#007971; --dashboard-line:#d6e3e9; margin:28px 0 40px; padding:30px; border:1px solid var(--dashboard-line); border-radius:16px; background:#f4f8fa; color:var(--dashboard-ink); }
 .dashboard-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
 .dashboard-heading h2 { font-size:clamp(26px,4vw,38px); }
