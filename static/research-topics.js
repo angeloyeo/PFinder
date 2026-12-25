@@ -1,5 +1,13 @@
 /* global d3 */
-function initResearchTopics(setResearchField) {
+let researchTopicArchive;
+function loadResearchTopicArchive() {
+  return researchTopicArchive ??= fetch('data/research-topics.json', {cache:'no-cache'}).then(response => {
+    if (!response.ok) throw new Error('Topic archive unavailable');
+    return response.json();
+  }).catch(error => {researchTopicArchive = undefined; throw error;});
+}
+
+function initResearchTopics(setResearchField, setTopicFilter) {
   const {fieldGroups} = globalThis.PFinderFilters;
   const el = id => document.getElementById(id);
   const query = el('topics-query'), matches = el('topics-matches');
@@ -13,17 +21,13 @@ function initResearchTopics(setResearchField) {
     '#776046','#647eaa','#745c93','#ad5b45','#b78934','#467e64','#9d6657','#486477',
     '#b65e78','#417f89','#8a8448'];
   const topCount = 5;
-  let archive, pending, scope, scopeKey, version = 0, model;
+  let archive, scope, scopeKey, version = 0, model;
   let renderedScope;
-  let selectedTopic = '', evidenceRows = [], evidenceShown = 0;
+  let selectedTopic = '', selectedPeriod = '';
   let detailField = '', overviewField = '', returnPeriod = '', overviewScroll = 0, zoomOrigin = '50% 50%', zoom;
   let tipAnchor, highlightedKey = '';
   const colors = new Map();
   const name = key => detailField ? archive.catalog[key].name : key;
-
-  function rate(count, total) {
-    return total ? decimal.format(1000 * count / total) : '—';
-  }
 
   function intervalLabel(key) {
     return key.length === 4 ? key : new Intl.DateTimeFormat('en-US', {
@@ -79,19 +83,34 @@ function initResearchTopics(setResearchField) {
     }
   }
 
-  function selectTopic(key) {
+  function selectTopic(key, period = '', sync = true) {
+    const changed = key !== selectedTopic || period !== selectedPeriod;
     selectedTopic = key;
+    selectedPeriod = period;
     query.value = key ? name(key) : '';
     el('topics-clear').hidden = !key;
+    el('topics-view-papers').hidden = !key;
     matches.hidden = true;
     render();
+    if (sync) {
+      if (key && changed) {
+        d3.select('#topics-flow').selectAll('.topic-selected,.topic-period-selected')
+          .classed('topic-selection-pulse', true);
+        legend.querySelector('[aria-pressed="true"]')?.classList.add('topic-selection-pulse');
+      }
+      scope.detailTopic = key;
+      scope.topicPeriod = period;
+      scopeKey = JSON.stringify(scope);
+      setTopicFilter(key, period);
+    }
   }
 
   function searchTopics() {
     const words = query.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     if (selectedTopic && query.value !== name(selectedTopic)) {
-      selectedTopic = '';
-      render();
+      const typed = query.value;
+      selectTopic('');
+      query.value = typed;
     }
     el('topics-clear').hidden = !query.value;
     matches.replaceChildren();
@@ -111,34 +130,6 @@ function initResearchTopics(setResearchField) {
       empty.textContent = 'No matching topics in this selection.';
       matches.append(empty);
     }
-  }
-
-  function appendEvidence() {
-    const next = evidenceRows.slice(evidenceShown, evidenceShown + 10);
-    for (const paper of next) {
-      const item = document.createElement('li'), link = document.createElement('a');
-      link.href = paper.doi;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = paper.title;
-      const info = document.createElement('small');
-      info.textContent = paper.date;
-      item.append(link, info);
-      el('topics-paper-list').append(item);
-    }
-    evidenceShown += next.length;
-    el('topics-more').hidden = evidenceShown >= evidenceRows.length;
-  }
-
-  function showEvidence(key, papers, context, description, scroll) {
-    evidenceRows = [...papers].sort((a,b) => b.date.localeCompare(a.date) || a.doi.localeCompare(b.doi));
-    evidenceShown = 0;
-    el('topics-evidence-title').textContent = [name(key), context].filter(Boolean).join(' · ');
-    el('topics-evidence-count').textContent = description;
-    el('topics-paper-list').replaceChildren();
-    el('topics-evidence').hidden = false;
-    appendEvidence();
-    if (scroll) el('topics-evidence-title').focus();
   }
 
   function nodeDescription(point) {
@@ -164,9 +155,12 @@ function initResearchTopics(setResearchField) {
 
   function highlight(key = '') {
     highlightedKey = key;
-    const active = key || selectedTopic;
+    const active = selectedTopic || key;
     d3.select('#topics-flow').selectAll('.topic-band,.topic-observation')
-      .classed('topic-muted', d => Boolean(active) && d.key !== active);
+      .classed('topic-muted', d => Boolean(active) && d.key !== active && d.key !== key)
+      .classed('topic-selected', d => Boolean(selectedTopic) && d.key === selectedTopic)
+      .classed('topic-period-selected', d =>
+        Boolean(selectedPeriod) && d.key === selectedTopic && d.bin?.key === selectedPeriod);
     for (const button of legend.querySelectorAll('button')) {
       button.classList.toggle('topic-highlight',button.dataset.topic === active);
     }
@@ -227,7 +221,10 @@ function initResearchTopics(setResearchField) {
     }
     const swap = () => {
       detailField = field;
-      selectedTopic = '';
+      selectedTopic = selectedPeriod = '';
+      scope.detailTopic = scope.topicPeriod = '';
+      scopeKey = JSON.stringify(scope);
+      setTopicFilter('', '');
       const nextFilter = field || overviewField;
       if (nextFilter === scope.topic) rebuild();
       else setResearchField(nextFilter);
@@ -360,9 +357,15 @@ function initResearchTopics(setResearchField) {
     const nodes = svg.append('g').selectAll('g').data(points).join('g')
       .attr('class','topic-observation').attr('transform', p => 'translate(' + p.x + ',' + p.y + ')')
       .attr('tabindex',0).attr('role','button')
+      .attr('aria-pressed', p => detailField ? String(p.key === selectedTopic && p.bin.key === selectedPeriod) : null)
       .attr('aria-label', p => name(p.key) + ' · ' + intervalLabel(p.bin.key) + ' · ' + nodeDescription(p));
     function inspect(event, p) {
-      if (detailField) showEvidence(p.key, p.topic.papers, intervalLabel(p.bin.key), nodeDescription(p), true);
+      if (detailField) {
+        const active = p.key === selectedTopic && p.bin.key === selectedPeriod;
+        selectTopic(active ? '' : p.key, active ? '' : p.bin.key);
+        d3.select('#topics-flow').selectAll('.topic-observation')
+          .filter(point => point.key === p.key && point.bin.key === p.bin.key).node()?.focus({preventScroll:true});
+      }
       else navigate(p.key, event, p.bin.key);
     }
     nodes.on('pointerenter focus', (event,p) => showTip(event, p.key, periodSummary(p)))
@@ -387,7 +390,6 @@ function initResearchTopics(setResearchField) {
     el('topics-detail-guide').hidden = !inField;
     legend.setAttribute('aria-label', inField ? 'OpenAlex topic color legend' : 'Research field color legend');
     el('topics-status').textContent = model.total ? '' : 'No MATLAB papers match this selection.';
-    el('topics-evidence').hidden = true;
     el('topics-content').hidden = !model.total && !inField;
     plot.hidden = !model.total;
     if (!model.total) {
@@ -395,18 +397,13 @@ function initResearchTopics(setResearchField) {
       return;
     }
     drawTimeline();
-    if (selectedTopic) {
-      const papers = model.byKey.get(selectedTopic);
-      const description = integer.format(papers.length) + ' of ' + integer.format(model.total) + ' MATLAB papers · ' +
-        rate(papers.length, model.total) + ' per 1,000';
-      showEvidence(selectedTopic, papers, 'Selected period', description, false);
-    }
   }
 
   function rebuild() {
     model = groupPapers();
     rankSeries();
-    selectTopic(detailField && model.byKey.has(selectedTopic) ? selectedTopic : '');
+    const key = detailField && archive.catalog[scope.detailTopic] ? scope.detailTopic : '';
+    selectTopic(key, key ? scope.topicPeriod : '', false);
     renderedScope = scope;
   }
 
@@ -420,11 +417,7 @@ function initResearchTopics(setResearchField) {
     try {
       if (!archive) {
         el('topics-status').textContent = 'Loading topic data…';
-        pending ||= fetch('data/research-topics.json', {cache:'no-cache'}).then(response => {
-          if (!response.ok) throw new Error('Topic archive unavailable');
-          return response.json();
-        }).catch(error => {pending = null; throw error;});
-        [archive] = await Promise.all([pending, loadChartLibrary()]);
+        [archive] = await Promise.all([loadResearchTopicArchive(), loadChartLibrary()]);
       }
       if (request !== version || el('topics-body').hidden) return;
       rebuild();
@@ -439,7 +432,6 @@ function initResearchTopics(setResearchField) {
   el('topics-toggle').addEventListener('click', update);
   back.addEventListener('click', event => navigate('', event));
   el('topics-retry').addEventListener('click', update);
-  el('topics-more').addEventListener('click', appendEvidence);
   new ResizeObserver(([entry]) => {
     if (!entry.contentRect.width || !model || plot.hidden || el('topics-content').hidden) return;
     const width = Math.max(entry.target.clientWidth, model.bins.length * 90);
@@ -478,7 +470,7 @@ function initResearchTopics(setResearchField) {
     if (key === scopeKey) return;
     scopeKey = key;
     if (selection.topic !== scope?.topic && selection.topic !== detailField) {
-      detailField = '';
+      detailField = selection.detailTopic ? selection.topic : '';
       selectedTopic = '';
     }
     scope = selection;

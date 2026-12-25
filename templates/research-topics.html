@@ -18,8 +18,9 @@
               </div>
               <ul id="topics-matches" aria-label="Matching research topics" hidden></ul>
             </div>
+            <a id="topics-view-papers" class="topic-view-papers" href="#research" hidden>View filtered papers ↓</a>
           </div>
-          <p id="topics-chart-guide"><span id="topics-field-guide">Column height shows the number of MATLAB papers in each period. Within each column, ribbon widths are proportional to the number of papers in each field. Select a field to explore its OpenAlex topics and filter the dashboard and archived papers.</span><span id="topics-detail-guide" hidden>Column height shows the total number of MATLAB papers in this field for each period. Within a column, wider ribbons mark topics with more papers. The chart shows topics that reach the top five in any period, plus any topic you select. Select a period marker to see its papers.</span></p>
+          <p id="topics-chart-guide"><span id="topics-field-guide">Column height shows the number of MATLAB papers in each period. Within each column, ribbon widths are proportional to the number of papers in each field. Select a field to explore its OpenAlex topics and filter the dashboard and archived papers.</span><span id="topics-detail-guide" hidden>Column height shows the total number of MATLAB papers in this field for each period. Within a column, wider ribbons mark topics with more papers. Select a topic to filter Archived papers, or select a period marker to narrow the results to that period.</span></p>
         </figcaption>
         <div class="topic-viewport">
           <div class="topic-scroll" tabindex="0" role="region" aria-labelledby="topics-chart-title">
@@ -29,12 +30,6 @@
         <ul id="topics-legend" aria-label="Research field color legend"></ul>
         <div class="topic-tip" id="topics-tip" role="tooltip" hidden><strong></strong><span></span></div>
       </figure>
-      <section id="topics-evidence" class="topic-evidence" aria-labelledby="topics-evidence-title" hidden>
-        <h4 id="topics-evidence-title" tabindex="-1"></h4>
-        <p id="topics-evidence-count"></p>
-        <ul id="topics-paper-list"></ul>
-        <button id="topics-more" class="button" type="button" hidden>Show more papers</button>
-      </section>
     </div>
     <details class="topic-methods">
       <summary>How papers are tagged and counted</summary>

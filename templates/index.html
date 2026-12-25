@@ -144,6 +144,10 @@
   </div>
 </section>
 <section class="workspace" id="research" aria-label="Paper search"><div class="view-bar"><h2 class="papers-heading">Archived papers</h2><div class="view-actions">
+<button class="button share-filters" id="share-filters" type="button" aria-haspopup="dialog">
+  <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a4 4 0 0 0 6 .5l4-4a4 4 0 0 0-5.7-5.7L12 6"/><path d="M14 11a4 4 0 0 0-6-.5l-4 4a4 4 0 0 0 5.7 5.7L12 18"/></svg>
+  Share filtered results
+</button>
 <button class="button" id="suggest-paper" type="button" aria-haspopup="dialog">
   <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <rect x="1" y="4" width="22" height="16" rx="3" fill="#2563a8"/>
@@ -179,7 +183,13 @@
     </div>
   </details>
 </div>
-<div id="applied-filters" class="search-scope selected-chips" role="group" aria-label="Applied filters" hidden></div><div id="discovery-filter" class="discovery-filter" hidden><span id="discovery-filter-label"></span> <button type="button" class="text-button" id="clear-discovery-filter">Clear</button></div>
+<div id="applied-filters" class="search-scope selected-chips" role="group" aria-label="Applied filters" hidden></div>
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <h3 id="share-title">Share filtered results</h3>
+  <label for="share-url">Link to this search</label>
+  <input type="url" id="share-url" readonly>
+  <form method="dialog"><button class="button">Close</button></form>
+</dialog>
 <div class="results-bar">
   <div><strong id="result-count" aria-live="polite">Loading papers…</strong><span id="view-description" hidden></span></div>
   <div class="pagination pagination-top" role="group" aria-label="Pagination above results">

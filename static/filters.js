@@ -27,11 +27,12 @@ function publicationWindow(f, today=new Date()) {
 function semanticConstraints(filters, countries) {
   const query = filters.query.normalize('NFKC');
   const namedCountries = countries.filter(({code,name})=>{
+    if (filters.ignoredCountries?.includes(code)) return false;
     if (code === 'KR' && /\b(?:Republic of Korea|Korean)\b|대한민국|한국/i.test(query)) return true;
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     return new RegExp(`\\b${escaped}\\b`,'i').test(query);
   }).map(({code})=>code);
-  const products = ['MATLAB','Simulink'].filter(product=>new RegExp(`\\b${product}\\b`,'i').test(query));
+  const products = ['MATLAB','Simulink'].filter(product=>!filters.ignoreProduct && new RegExp(`\\b${product}\\b`,'i').test(query));
   const product = products.length === 1 ? products[0] : '';
   const conflicts = [];
   if (namedCountries.length && filters.countries.length &&
