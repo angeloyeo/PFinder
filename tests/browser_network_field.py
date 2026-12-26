@@ -111,6 +111,10 @@ def test_network_field():
             expect(page.locator('#researcher-network-tip strong')).to_have_text('A')
             expect(paper_link).to_have_count(1)
             expect(page.locator('#applied-filters')).to_contain_text('Researcher: A')
+            if page.locator('#topics-body').is_hidden():
+                page.locator('#topics-toggle').click()
+            expect(page.locator('#topics-chart-title')).to_have_text(f'{field} · OpenAlex topics')
+            dot.focus()
             page.keyboard.press('Escape')
             expect(explore).to_be_focused()
             assert overview_layout() == original

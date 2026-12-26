@@ -2017,7 +2017,7 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   },{once:true});
 }
 
-function initRecentResearchers(onGroupChange, onFieldBubbleChange) {
+function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherFieldChange) {
   const list = $('dashboard-researchers-list');
   if (!list) return () => {};
   const status = $('dashboard-researchers-status');
@@ -2046,6 +2046,7 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange) {
   let minPapers = 1;
   let activeGroup = '';
   let bubbleField = '';
+  let researcherField = '';
   let unfilteredGroupMembers = [], groupMembers = [], accountMembers = new Set();
   let orderedMembers, orderedPageSize;
   const coauthorBack = $('researcher-coauthor-back');
@@ -2413,6 +2414,11 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange) {
     changeGroup(name,true,origin,controller);
   }
   function changeGroup(name, animate = false, zoomFrom, controller) {
+    const nextResearcherField = name && grouping === 'field' && zoomFrom?.researcherId ? name : '';
+    if (nextResearcherField !== researcherField) {
+      researcherField = nextResearcherField;
+      onResearcherFieldChange(researcherField);
+    }
     if (name && grouping === 'field' && zoomFrom && !zoomFrom.researcherId) {
       bubbleField = name;
       onFieldBubbleChange(name);
@@ -2688,6 +2694,7 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange) {
   return (selection,dateRange) => {
     version++;
     bubbleField = '';
+    researcherField = '';
     papersFollowNetwork = false;
     packingController?.abort();
     pendingSelection = {selection,dateRange};
@@ -2708,6 +2715,12 @@ function initUniversityDashboard() {
     paperScope = {...paperScope, topic:nextField};
     render(false, false);
     changed(0);
+  }, nextField => {
+    if (lastTopicScope) {
+      updateTopics(nextField && nextField !== lastTopicScope.topic
+        ? {...lastTopicScope, topic:nextField, detailTopic:'', topicPeriod:''}
+        : lastTopicScope, Boolean(nextField));
+    }
   });
   const country = $('dashboard-country');
   const university = $('dashboard-university');
