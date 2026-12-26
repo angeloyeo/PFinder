@@ -23,7 +23,7 @@ class TopicTriageTests(unittest.TestCase):
              patch('urllib.request.urlopen', side_effect=OSError):
             refresh_github.main()
         triage.assert_called_once_with()
-        git.assert_any_call('add', '--', 'data/papers.csv', 'data/collection.json', 'data/research-topic-annotations.jsonl')
+        git.assert_any_call('add', '--', ':(glob)data/papers*.csv*', 'data/collection.json', 'data/research-topic-annotations.jsonl')
 
     def test_crosswalk_uses_known_fields_and_prefers_specific_topics(self):
         labels = {field for fields in TOPIC_FIELDS.values() for field in fields}
