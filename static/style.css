@@ -261,6 +261,7 @@ dialog::backdrop { background:#0006; }
 .dashboard { --dashboard-ink:#14324b; --dashboard-accent:#007971; --dashboard-line:#d6e3e9; margin:28px 0 40px; padding:30px; border:1px solid var(--dashboard-line); border-radius:16px; background:#f4f8fa; color:var(--dashboard-ink); }
 .dashboard-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
 .dashboard-heading h2 { font-size:clamp(26px,4vw,38px); }
+#dashboard-reset { flex:none; margin-inline-start:auto; }
 .dashboard-heading p,.dashboard-status { color:#496579; margin:9px 0 0; }
 .dashboard-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.4fr) minmax(0,.85fr); gap:12px; margin-top:22px; }
 .dashboard-controls label { min-width:0; font-weight:650; font-size:13px; }

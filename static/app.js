@@ -3167,6 +3167,7 @@ async function init() {
     if (event.key === 'Enter' && !event.isComposing && $('semantic-mode').checked) submitSearch();
   });
   $('reset').addEventListener('click',()=>{usingGuideExample = false; restore({}); resetDashboard(); changed();});
+  $('dashboard-reset').addEventListener('click',()=>$('reset').click());
   $('share-filters').addEventListener('click', async ()=>{
     const {researcherGroup, ...selection} = filters();
     const shared = {...selection, topic:paperScope.topic, semantic:$('semantic-mode').checked};
