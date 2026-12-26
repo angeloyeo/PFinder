@@ -78,6 +78,8 @@ def test_network_field():
         original = overview_layout()
         explore.click()
         from_bubble = network()
+        expect(page.locator('#dashboard-field')).to_have_value(field)
+        expect(page.get_by_role('button', name=f'Remove {field} filter', exact=True)).to_be_visible()
         check_back_button_layout(page)
         assert set(from_bubble) == {'A', 'B'}
         assert '1 coauthor shown' in from_bubble['B'][1]
@@ -93,6 +95,7 @@ def test_network_field():
         page.locator('.researcher-network-node[data-researcher="B"]').press('Enter')
         page.keyboard.press('Escape')
         expect(explore).to_be_focused()
+        expect(page.locator('#dashboard-field')).to_have_value('')
         assert overview_layout() == original
         # Select a dot in the overview itself and follow it through the zoom.
         dot = page.locator('.researcher-network-node[data-researcher="A"]')

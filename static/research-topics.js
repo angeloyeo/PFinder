@@ -465,11 +465,17 @@ function initResearchTopics(setResearchField, setTopicFilter) {
       (next < 0 ? query : buttons[Math.min(next, buttons.length - 1)]).focus();
     }
   });
-  return selection => {
+  return (selection, openField = false) => {
     const key = JSON.stringify(selection);
-    if (key === scopeKey) return;
+    if (key === scopeKey && (!openField || detailField === selection.topic)) return;
     scopeKey = key;
-    if (selection.topic !== scope?.topic && selection.topic !== detailField) {
+    if (openField && selection.topic && selection.topic !== detailField) {
+      overviewField = scope?.topic === selection.topic ? '' : scope?.topic || '';
+      returnPeriod = '';
+      overviewScroll = plot.scrollLeft;
+      detailField = selection.topic;
+      selectedTopic = selectedPeriod = '';
+    } else if (selection.topic !== scope?.topic && selection.topic !== detailField) {
       detailField = selection.detailTopic ? selection.topic : '';
       selectedTopic = '';
     }

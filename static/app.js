@@ -2017,7 +2017,7 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   },{once:true});
 }
 
-function initRecentResearchers(onGroupChange) {
+function initRecentResearchers(onGroupChange, onFieldBubbleChange) {
   const list = $('dashboard-researchers-list');
   if (!list) return () => {};
   const status = $('dashboard-researchers-status');
@@ -2045,6 +2045,7 @@ function initRecentResearchers(onGroupChange) {
   const withCoauthors = $('researcher-with-coauthors');
   let minPapers = 1;
   let activeGroup = '';
+  let bubbleField = '';
   let unfilteredGroupMembers = [], groupMembers = [], accountMembers = new Set();
   let orderedMembers, orderedPageSize;
   const coauthorBack = $('researcher-coauthor-back');
@@ -2412,6 +2413,13 @@ function initRecentResearchers(onGroupChange) {
     changeGroup(name,true,origin,controller);
   }
   function changeGroup(name, animate = false, zoomFrom, controller) {
+    if (name && grouping === 'field' && zoomFrom && !zoomFrom.researcherId) {
+      bubbleField = name;
+      onFieldBubbleChange(name);
+    } else if (!name && bubbleField) {
+      bubbleField = '';
+      onFieldBubbleChange('');
+    }
     selectGroup(name);
     visible = pageSize;
     drawPacking({animate,zoomFrom,controller});
@@ -2429,8 +2437,8 @@ function initRecentResearchers(onGroupChange) {
     const group = activeGroup;
     const coauthors = activeCamera?.ids;
     const account = grouping === 'account' ? group : '';
-    const topic = grouping === 'field' ? group : '';
-    const pageResearchers = coauthors ? undefined : paperPageResearchers;
+    const topic = grouping === 'field' && !bubbleField ? group : '';
+    const pageResearchers = coauthors || bubbleField ? undefined : paperPageResearchers;
     let scope;
     if (account || topic || coauthors || pageResearchers) {
       const label = coauthors ? `Coauthor group: ${activeCamera.researcher.name} and coauthors`
@@ -2679,6 +2687,7 @@ function initRecentResearchers(onGroupChange) {
   });
   return (selection,dateRange) => {
     version++;
+    bubbleField = '';
     papersFollowNetwork = false;
     packingController?.abort();
     pendingSelection = {selection,dateRange};
@@ -2692,6 +2701,13 @@ function initUniversityDashboard() {
     const scopeChanged = researcherPaperScope?.key !== scope?.key;
     researcherPaperScope = scope;
     if (scopeChanged) changed();
+  }, nextField => {
+    researcherPaperScope = undefined;
+    if (paperScope.topic !== nextField) detailTopic = topicPeriod = '';
+    field.value = nextField;
+    paperScope = {...paperScope, topic:nextField};
+    render(false, false);
+    changed(0);
   });
   const country = $('dashboard-country');
   const university = $('dashboard-university');
@@ -2806,7 +2822,7 @@ function initUniversityDashboard() {
       field_months:{published:[...fields.values()]}};
   }
 
-  function applyDashboardFilters(sync) {
+  function applyDashboardFilters(sync, refreshResearchers) {
     const {account, countries:selection} = scope();
     const {from,to} = period.value === 'shared' && !selectedInterval ? sharedPeriod
       : (period.value !== 'all' || selectedInterval) && activeMonths.length
@@ -2814,12 +2830,12 @@ function initUniversityDashboard() {
     const next = {countries:selection,account,topic:field.value,product:products[metric],from,to,rolling_days:0};
     if (sync && field.value !== paperScope.topic) detailTopic = topicPeriod = '';
     lastTopicScope = {account, countries:selection, topic:field.value, months:activeMonths, detailTopic, topicPeriod};
-    updateTopics(lastTopicScope);
+    updateTopics(lastTopicScope, !refreshResearchers);
     if (sync && researcherPaperScope) {
       researcherPaperScope = undefined;
       if (sync) changed();
     }
-    updateResearchers(next,$('dashboard-period-label').textContent);
+    if (refreshResearchers) updateResearchers(next,$('dashboard-period-label').textContent);
     if(!sync || JSON.stringify(next) === JSON.stringify(paperScope) && view === 'all' && !Object.keys(discoveryWindow).length) return;
     paperScope = next;
     view = 'all';
@@ -2884,7 +2900,7 @@ function initUniversityDashboard() {
       : visible.length ? 'A paper can appear in more than one research field.' : 'No papers match these filters.';
   }
 
-  function render(sync = true) {
+  function render(sync = true, refreshResearchers = true) {
     const months = currentMonths();
     const intervals = chartIntervals(months);
     activeMonths = intervals.find(interval => interval.key === selectedInterval)?.months || months;
@@ -2908,7 +2924,7 @@ function initUniversityDashboard() {
     $('dashboard-period-label').textContent = from === to ? from : `${from} – ${to}`;
     pendingCharts = {fields:totals,intervals,rows};
     drawPublicationCharts();
-    applyDashboardFilters(sync);
+    applyDashboardFilters(sync, refreshResearchers);
   }
 
   async function load(sync = true) {
