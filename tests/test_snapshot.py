@@ -93,3 +93,27 @@ class SnapshotTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'main changed'):
                 refresh_github.main()
             self.assertEqual(git.call_count, 2)
+
+
+class SplitSnapshotTests(unittest.TestCase):
+    def test_new_paper_rolls_over_and_all_parts_are_verified(self):
+        from unittest.mock import patch
+
+        first = dict(doi='https://doi.org/10.1234/first', title='First',
+                     publication_date='2021-01-01', quotes='We used MATLAB.',
+                     discovered_at='2026-12-01T00:00:00Z')
+        second = dict(first, doi='https://doi.org/10.1234/second',
+                      discovered_at='2026-12-02T00:00:00Z')
+        limit = max(len(encode([first])), len(encode([second])))
+        with tempfile.TemporaryDirectory() as folder, patch('blacklight.snapshot.MAX_CSV_BYTES', limit):
+            directory = Path(folder)
+            write(directory, [first], {})
+            original = (directory / 'papers.csv').read_bytes()
+            write(directory, [second, first], {})
+            self.assertEqual((directory / 'papers.csv').read_bytes(), original)
+            rows, state = read(directory, normalize=False)
+            self.assertEqual(state['snapshot_files'], ['papers.csv', 'papers-002.csv'])
+            self.assertEqual([row['doi'] for row in rows], [first['doi'], second['doi']])
+            (directory / 'papers-002.csv').write_bytes(encode([first]))
+            with self.assertRaises(ValueError):
+                read(directory, normalize=False)

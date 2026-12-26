@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import io
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -19,26 +20,64 @@ COLUMNS = ['doi', 'title', 'publication_date', 'journal', *LISTS, 'affiliations'
            'source_url', 'checked_date', 'source', 'discovered_at', 'contact_checked_date']
 
 
-def encode(rows):
+MAX_CSV_BYTES = 95_000_000
+
+
+def csv_records(rows):
     output = io.StringIO(newline='')
     writer = csv.DictWriter(output, fieldnames=COLUMNS, lineterminator='\n')
+
+    def record():
+        value = output.getvalue().replace('\r\n', '\n').replace('\r', '\n').encode('utf-8')
+        output.seek(0)
+        output.truncate()
+        return value
+
     writer.writeheader()
-    for row in sorted(rows, key=lambda r: r['doi'].lower()):
+    yield record()
+    for row in rows:
         values = {key: row.get(key, '') for key in COLUMNS}
         values.update({key: json.dumps(row.get(key, []), ensure_ascii=False, separators=(',', ':')) for key in LISTS})
         writer.writerow(values)
-    return output.getvalue().replace('\r\n', '\n').replace('\r', '\n').encode('utf-8')
+        yield record()
+
+
+def encode(rows):
+    return b''.join(csv_records(sorted(rows, key=lambda row: row['doi'].lower())))
+
+
+def snapshot_files(state):
+    names = state.get('snapshot_files')
+    if names is None:
+        return None
+    if (not isinstance(names, list) or not names or
+            any(not isinstance(name, str) or not re.fullmatch(r'papers(?:-[0-9]{3,})?\.csv', name) for name in names)
+            or len(set(names)) != len(names)):
+        raise ValueError('Invalid snapshot file list.')
+    return names
 
 
 def read(directory=ROOT, *, normalize=True):
     directory = Path(directory)
-    plain = directory / 'papers.csv'
-    raw = plain.read_bytes() if plain.exists() else gzip.decompress((directory / 'papers.csv.gz').read_bytes())
-    reader = csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
-    if reader.fieldnames != COLUMNS:
-        raise ValueError('Invalid paper CSV columns.')
+    state = json.loads((directory / 'collection.json').read_text(encoding='utf-8'))
+    names = snapshot_files(state)
+    if names is None:
+        names = ['papers.csv' if (directory / 'papers.csv').exists() else 'papers.csv.gz']
+    digest = hashlib.sha256()
+
+    def records():
+        for name in names:
+            raw = (directory / name).read_bytes()
+            if name.endswith('.gz'):
+                raw = gzip.decompress(raw)
+            digest.update(raw)
+            reader = csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
+            if reader.fieldnames != COLUMNS:
+                raise ValueError('Invalid paper CSV columns.')
+            yield from reader
+
     rows, seen = [], set()
-    for row in reader:
+    for row in records():
         if None in row or any(value is None for value in row.values()):
             raise ValueError('Invalid paper CSV row.')
         for key in LISTS:
@@ -59,9 +98,7 @@ def read(directory=ROOT, *, normalize=True):
         if normalize:
             row['fields'] = normalize_fields(row)
         rows.append(row)
-    state = json.loads((directory / 'collection.json').read_text(encoding='utf-8'))
-    digest = hashlib.sha256(raw).hexdigest()
-    if state.get('dataset_sha256') != digest:
+    if state.get('dataset_sha256') != digest.hexdigest():
         raise ValueError('CSV and collection manifest do not match.')
     return rows, state
 
@@ -98,17 +135,40 @@ class SnapshotStore:
 
 def write(directory, rows, state):
     directory = Path(directory)
-    raw = encode(rows)
-    manifest = dict(state, dataset_sha256=hashlib.sha256(raw).hexdigest())
-    # Write temporary files and verify both before replacing the existing pair.
     import tempfile
+
+    # Put newly discovered papers at the end so they fill the latest file first.
+    ordered = sorted(rows, key=lambda row: (row.get('discovered_at', ''), row['doi'].lower()))
+    records = csv_records(ordered)
+    header = next(records)
+    digest = hashlib.sha256()
+    filenames = []
     with tempfile.TemporaryDirectory(dir=directory) as temp:
         staging = Path(temp)
-        filename = 'papers.csv.gz' if len(raw) >= 100_000_000 else 'papers.csv'
-        other_filename = 'papers.csv' if filename.endswith('.gz') else 'papers.csv.gz'
-        (staging / filename).write_bytes(gzip.compress(raw, mtime=0) if filename.endswith('.gz') else raw)
+
+        def save_part(payload):
+            name = 'papers.csv' if not filenames else f'papers-{len(filenames) + 1:03d}.csv'
+            (staging / name).write_bytes(payload)
+            digest.update(payload)
+            filenames.append(name)
+
+        part = bytearray(header)
+        for record in records:
+            if len(header) + len(record) > MAX_CSV_BYTES:
+                raise ValueError('A single paper exceeds the snapshot CSV size limit.')
+            if len(part) + len(record) > MAX_CSV_BYTES:
+                save_part(part)
+                part = bytearray(header)
+            part.extend(record)
+        save_part(part)
+        manifest = dict(state, dataset_sha256=digest.hexdigest(), snapshot_files=filenames)
         (staging / 'collection.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
-        read(staging)
-        (staging / filename).replace(directory / filename)
-        (directory / other_filename).unlink(missing_ok=True)
+        read(staging, normalize=False)
+        for name in filenames:
+            if not (directory / name).exists() or (directory / name).read_bytes() != (staging / name).read_bytes():
+                (staging / name).replace(directory / name)
         (staging / 'collection.json').replace(directory / 'collection.json')
+        for path in directory.glob('papers-*.csv'):
+            if re.fullmatch(r'papers-[0-9]{3,}\.csv', path.name) and path.name not in filenames:
+                path.unlink()
+        (directory / 'papers.csv.gz').unlink(missing_ok=True)

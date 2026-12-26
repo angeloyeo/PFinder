@@ -5,8 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SEARCH_INPUTS = (
-    "data/papers.csv",
-    "data/papers.csv.gz",
+    ":(glob)data/papers*.csv*",
     "blacklight/snapshot.py",
     "blacklight/taxonomy.py",
     "data/reviewed-paper-fields.csv",

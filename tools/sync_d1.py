@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from blacklight.snapshot import read
+from blacklight.snapshot import read, snapshot_files
 from tools.export_d1_search import search_keys
 from tools.d1_revision import SEARCH_INPUTS, search_revision
 
@@ -53,11 +53,17 @@ def previous_rows(revision):
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)
         try:
-            (path / "collection.json").write_bytes(git("show", f"{revision}:data/collection.json"))
-            try:
-                (path / "papers.csv").write_bytes(git("show", f"{revision}:data/papers.csv"))
-            except subprocess.CalledProcessError:
-                (path / "papers.csv.gz").write_bytes(git("show", f"{revision}:data/papers.csv.gz"))
+            manifest = git("show", f"{revision}:data/collection.json")
+            (path / "collection.json").write_bytes(manifest)
+            names = snapshot_files(json.loads(manifest))
+            if names is None:
+                try:
+                    (path / "papers.csv").write_bytes(git("show", f"{revision}:data/papers.csv"))
+                except subprocess.CalledProcessError:
+                    (path / "papers.csv.gz").write_bytes(git("show", f"{revision}:data/papers.csv.gz"))
+            else:
+                for name in names:
+                    (path / name).write_bytes(git("show", f"{revision}:data/{name}"))
         except subprocess.CalledProcessError:
             return {}
         return {row["doi"].lower(): row for row in read(path)[0]}

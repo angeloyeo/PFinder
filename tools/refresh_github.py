@@ -38,7 +38,7 @@ def main():
         if changed:
             git('config', 'user.name', 'github-actions[bot]')
             git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
-            git('add', '--', ':(glob)data/papers.csv*', 'data/collection.json', 'data/research-topic-annotations.jsonl')
+            git('add', '--', ':(glob)data/papers*.csv*', 'data/collection.json', 'data/research-topic-annotations.jsonl')
             git('commit', '-m', 'Refresh verified paper snapshot [skip ci]')
             git('push', 'origin', 'HEAD:main')
             print('Refreshed data committed and pushed: ' + git('rev-parse', 'HEAD'))
