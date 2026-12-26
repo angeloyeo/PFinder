@@ -1,5 +1,6 @@
 """Validated CSV snapshot used by Flask and the collection job; no database connection."""
 import csv
+import gzip
 import hashlib
 import io
 import json
@@ -31,7 +32,8 @@ def encode(rows):
 
 def read(directory=ROOT, *, normalize=True):
     directory = Path(directory)
-    raw = (directory / 'papers.csv').read_bytes()
+    plain = directory / 'papers.csv'
+    raw = plain.read_bytes() if plain.exists() else gzip.decompress((directory / 'papers.csv.gz').read_bytes())
     reader = csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
     if reader.fieldnames != COLUMNS:
         raise ValueError('Invalid paper CSV columns.')
@@ -102,8 +104,11 @@ def write(directory, rows, state):
     import tempfile
     with tempfile.TemporaryDirectory(dir=directory) as temp:
         staging = Path(temp)
-        (staging / 'papers.csv').write_bytes(raw)
+        filename = 'papers.csv.gz' if len(raw) >= 100_000_000 else 'papers.csv'
+        other_filename = 'papers.csv' if filename.endswith('.gz') else 'papers.csv.gz'
+        (staging / filename).write_bytes(gzip.compress(raw, mtime=0) if filename.endswith('.gz') else raw)
         (staging / 'collection.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
         read(staging)
-        (staging / 'papers.csv').replace(directory / 'papers.csv')
+        (staging / filename).replace(directory / filename)
+        (directory / other_filename).unlink(missing_ok=True)
         (staging / 'collection.json').replace(directory / 'collection.json')

@@ -53,8 +53,11 @@ def previous_rows(revision):
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory)
         try:
-            for name in ("papers.csv", "collection.json"):
-                (path / name).write_bytes(git("show", f"{revision}:data/{name}"))
+            (path / "collection.json").write_bytes(git("show", f"{revision}:data/collection.json"))
+            try:
+                (path / "papers.csv").write_bytes(git("show", f"{revision}:data/papers.csv"))
+            except subprocess.CalledProcessError:
+                (path / "papers.csv.gz").write_bytes(git("show", f"{revision}:data/papers.csv.gz"))
         except subprocess.CalledProcessError:
             return {}
         return {row["doi"].lower(): row for row in read(path)[0]}

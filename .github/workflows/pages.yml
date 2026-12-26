@@ -156,6 +156,6 @@ jobs:
         with:
           name: paper-snapshot
           path: |
-            data/papers.csv
+            data/papers.csv*
             data/collection.json
           retention-days: 7
