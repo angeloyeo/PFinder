@@ -134,7 +134,29 @@ def build(output=None):
         (output / 'data/semantic-scope.json').write_text(
             json.dumps(scope, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     first_page = sorted(rows, key=lambda row: (row['publication_date'], row['doi']), reverse=True)[:6]
-    public_metadata = dict(dataset['metadata'], first_page=first_page)
+    country_papers = {}
+    for row in rows:
+        for code in set(row['countries']).intersection(SEARCH_COUNTRIES):
+            country_papers.setdefault(code, []).append(row)
+    for code, papers in country_papers.items():
+        ordered = sorted(papers, key=lambda row: (row['publication_date'], row['doi']), reverse=True)
+        dates = Counter(row['publication_date'] for row in ordered)
+        directory = output / 'data' / 'country-pages' / state['dataset_sha256'] / code
+        directory.mkdir(parents=True, exist_ok=True)
+        chunk_size = 24
+        index = {'days': list(dates.items()), 'first': ordered[:6], 'chunk_size': chunk_size,
+                 'dashboard': archive_distribution(papers)}
+        (directory / 'index.json').write_text(
+            json.dumps(index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        for start in range(6, len(ordered), chunk_size):
+            (directory / f'{(start - 6) // chunk_size}.json').write_text(
+                json.dumps(ordered[start:start + chunk_size], ensure_ascii=False,
+                           separators=(',', ':')), encoding='utf-8')
+        (output / f'data/papers-{code}.json').write_text(
+            json.dumps({'source_revision': revision, 'papers': papers}, ensure_ascii=False,
+                       separators=(',', ':')), encoding='utf-8')
+    public_metadata = dict(dataset['metadata'], first_page=first_page,
+                           country_archives=sorted(country_papers))
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')

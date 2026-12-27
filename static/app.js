@@ -56,13 +56,83 @@ async function archive() {
   }).catch(error => { archivePromise = undefined; throw error; });
   return archivePromise;
 }
+const countryArchives = new Map();
+function hasCountryArchive(filters) {
+  return filters.countries?.length === 1 && meta.country_archives?.includes(filters.countries[0]);
+}
+const countryPageFiles = new Map();
+function countryPageFile(code, file) {
+  const url = `data/country-pages/${encodeURIComponent(meta.dataset_sha256)}/${encodeURIComponent(code)}/${file}.json`;
+  if (!countryPageFiles.has(url)) {
+    countryPageFiles.set(url, fetch(url, {signal:AbortSignal.timeout(10000)}).then(response => {
+      if (!response.ok) throw new Error('Country page unavailable.');
+      return response.json();
+    }).catch(error => {
+      countryPageFiles.delete(url);
+      throw error;
+    }));
+  }
+  return countryPageFiles.get(url);
+}
+
+async function countryPaperPage(filters, page) {
+  const {countries, sort, view, from, to, rolling_days, ...selection} = filters;
+  if (!hasCountryArchive(filters) || sort !== 'date_desc' || view !== 'all' ||
+      Object.values(selection).some(Boolean)) return null;
+  const [code] = countries;
+  const index = await countryPageFile(code, 'index');
+  const window = publicationWindow(filters);
+  let start = 0, total = 0;
+  for (const [date, count] of index.days) {
+    if (window.to && date > window.to) start += count;
+    else if (!window.from || date >= window.from) total += count;
+    else break;
+  }
+  const first = start + (page - 1) * 6;
+  const last = Math.min(first + 6, start + total);
+  const papers = index.first.slice(first, last);
+  const chunkSize = index.chunk_size;
+  if (last > Math.max(first, 6)) {
+    const firstChunk = Math.floor((Math.max(first, 6) - 6) / chunkSize);
+    const lastChunk = Math.floor((last - 7) / chunkSize);
+    const chunks = await Promise.all(Array.from({length:lastChunk - firstChunk + 1},
+      (_, i) => countryPageFile(code, firstChunk + i)));
+    chunks.forEach((chunk, i) => {
+      const offset = 6 + (firstChunk + i) * chunkSize;
+      papers.push(...chunk.slice(Math.max(0, first - offset), last - offset));
+    });
+  }
+  return {total, page, page_size:6, papers};
+}
+
+async function archiveRows(filters) {
+  if (hasCountryArchive(filters) && !archivePromise) {
+    const [code] = filters.countries;
+    if (!countryArchives.has(code)) {
+      countryArchives.set(code, fetch(`data/papers-${encodeURIComponent(code)}.json`, {cache:'no-cache'})
+        .then(async response => {
+          if (!response.ok) throw new Error('Country archive unavailable.');
+          const data = await response.json();
+          if (data.source_revision !== meta.source_revision || !Array.isArray(data.papers)) {
+            throw new Error('Country archive version mismatch.');
+          }
+          return data.papers;
+        }).catch(error => {
+          countryArchives.delete(code);
+          throw error;
+        }));
+    }
+    try { return await countryArchives.get(code); } catch { /* Use the complete archive. */ }
+  }
+  return (await archive()).papers;
+}
 const {matching, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
 let semanticQuery = '', semanticRequest;
 const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
 const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 
 async function searchResponse(path, filters, page) {
-  if (localPreview || archivePromise) throw new Error('Use the local archive for preview.');
+  if (localPreview || archivePromise || hasCountryArchive(filters)) throw new Error('Use the Pages archive.');
   const {sort, ...selection} = filters;
   const url = new URL(path, searchWorker);
   url.searchParams.set('filters', JSON.stringify(selection));
@@ -100,11 +170,13 @@ async function searchPapers(filters, requestedPage) {
       }
     }
   }
+  const countryPage = await countryPaperPage(filters, requestedPage).catch(() => null);
+  if (countryPage) return countryPage;
   try {
     const response = await searchResponse('/api/papers', filters, requestedPage);
     return await response.json();
   } catch {
-    const rows = matching((await archive()).papers, filters);
+    const rows = matching(await archiveRows(filters), filters);
     return {total:rows.length, page:requestedPage, page_size:6,
       papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
   }
@@ -132,7 +204,7 @@ async function exportPapers(filters) {
     const response = await searchResponse('/api/export.csv', filters);
     return await response.blob();
   } catch {
-    const rows = matching((await archive()).papers, filters);
+    const rows = matching(await archiveRows(filters), filters);
     return new Blob([...csvLines(rows)], {type:'text/csv;charset=utf-8'});
   }
 }
@@ -185,10 +257,10 @@ async function semanticPapers(filters, page) {
       rows = matching(await semanticScope(), {...selection, sort:'date_desc'});
       compact = true;
     } catch {
-      rows = matching((await archive()).papers, selection);
+      rows = matching(await archiveRows(selection), selection);
     }
   } else {
-    rows = matching((await archive()).papers, selection);
+    rows = matching(await archiveRows(selection), selection);
   }
   if (!rows.length) return {total:0, papers:[]};
   const countrySets = filters.countries.length
@@ -222,7 +294,7 @@ async function semanticPapers(filters, page) {
       return {total:ids.length, papers:await hydrateSemanticPapers(forPage(ids))};
     } catch {
       // Older or unsynchronized D1 deployments retain the existing path.
-      const full = new Map(matching((await archive()).papers, selection).map(row => [row.doi.toLowerCase(), row]));
+      const full = new Map(matching(await archiveRows(selection), selection).map(row => [row.doi.toLowerCase(), row]));
       const ranked = matches.filter(doi => full.has(doi));
       return {total:ranked.length, papers:forPage(ranked).map(doi => full.get(doi))};
     }
@@ -2815,7 +2887,7 @@ function initUniversityDashboard() {
   }
 
   async function dashboardFromArchive(selection) {
-    const rows = matching((await archive()).papers, selection);
+    const rows = matching(await archiveRows(selection), selection);
     const published = new Map(), fields = new Map();
     function tally(bucket,key,labels,row) {
       if (!bucket.has(key)) bucket.set(key,{...labels,papers:0,matlab:0,simulink:0});
@@ -2962,14 +3034,18 @@ function initUniversityDashboard() {
         data = await archiveDistribution();
       } else {
         try {
-          const response = await searchResponse('/api/university', {...selection,sort:'date_desc'});
-          data = await response.json();
+          if (!selection.account && hasCountryArchive(selection)) {
+            data = (await countryPageFile(selection.countries[0], 'index')).dashboard;
+          } else {
+            const response = await searchResponse('/api/university', {...selection,sort:'date_desc'});
+            data = await response.json();
+          }
         } catch {
           data = await dashboardFromArchive(selection);
         }
         if (data.published.some(row => !Number.isInteger(row.matlab) || !Number.isInteger(row.simulink))) {
           const monthly = new Map(data.published.map(row => [row.month,{...row,matlab:0,simulink:0}]));
-          for (const row of (await archive()).papers) {
+          for (const row of await archiveRows(selection)) {
             if (selection.account && !row.universities.includes(selection.account) ||
                 selection.countries.length && !row.countries.some(code => selection.countries.includes(code))) continue;
             const month = monthly.get(row.publication_date.slice(0,7));
