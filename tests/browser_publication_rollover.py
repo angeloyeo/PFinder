@@ -182,7 +182,6 @@ def check_chart(page, url, rows):
     bar('2027').click()
     expect(info).to_have_text('January 2027')
     check_papers(january)
-    expect(page.locator('#dashboard-fields li')).to_have_text(['Control Systems2', 'Signal Processing1'])
     page.get_by_role('button', name='Clear selection', exact=True).click()
     period.select_option('12')
     expect(bars).to_have_count(12)

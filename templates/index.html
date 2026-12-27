@@ -41,6 +41,11 @@
       <button type="button" class="section-toggle" aria-expanded="false" aria-controls="dashboard-charts">Publication charts</button>
     </h3>
     <div class="dashboard-grid dashboard-section-body" id="dashboard-charts" hidden>
+      <div class="dashboard-metrics" id="dashboard-metrics" role="group" aria-label="Publication charts product">
+        <button type="button" data-metric="papers" aria-pressed="true">All papers</button>
+        <button type="button" data-metric="matlab" aria-pressed="false">MATLAB</button>
+        <button type="button" data-metric="simulink" aria-pressed="false">Simulink</button>
+      </div>
       <section aria-labelledby="dashboard-trend-title">
         <div class="dashboard-card-heading"><h4 id="dashboard-trend-title">Publication trend</h4><button class="text-button" id="dashboard-clear-month" type="button" hidden>Clear selection</button></div>
         <p id="dashboard-date-note"></p>
@@ -49,15 +54,15 @@
           <ol class="dashboard-months" id="dashboard-months" aria-label="Select a time interval"></ol>
         </div>
       </section>
-      <section aria-labelledby="dashboard-fields-title">
-        <h4 id="dashboard-fields-title">Papers by research field</h4>
-        <div class="dashboard-metrics" id="dashboard-metrics" role="group" aria-label="Research field metric">
-          <button type="button" data-metric="papers" aria-pressed="true">All papers</button>
-          <button type="button" data-metric="matlab" aria-pressed="false">MATLAB</button>
-          <button type="button" data-metric="simulink" aria-pressed="false">Simulink</button>
+      <section class="dashboard-rankings" aria-labelledby="dashboard-rankings-title">
+        <button class="text-button" id="dashboard-all-countries" type="button" hidden>← All countries</button>
+        <h4 id="dashboard-rankings-title" tabindex="-1">Papers by country</h4>
+        <p id="dashboard-affiliation-status" role="status" hidden></p>
+        <button class="text-button" id="dashboard-affiliation-retry" type="button" hidden>Retry</button>
+        <div id="dashboard-ranking-scroll">
+          <ol class="dashboard-ranking-list" id="dashboard-ranking-list" aria-labelledby="dashboard-rankings-title"></ol>
         </div>
-        <ol class="dashboard-fields" id="dashboard-fields" aria-labelledby="dashboard-fields-title"></ol>
-        <p id="dashboard-field-note"></p>
+        <p id="dashboard-affiliation-note"></p>
       </section>
     </div>
     </section>

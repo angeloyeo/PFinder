@@ -2812,7 +2812,6 @@ function initUniversityDashboard() {
   const status = $('dashboard-status');
   const results = $('dashboard-results');
   const monthList = $('dashboard-months');
-  const fieldList = $('dashboard-fields');
   const metrics = $('dashboard-metrics');
   const retry = $('dashboard-retry');
   const count = new Intl.NumberFormat('en-US');
@@ -2825,9 +2824,8 @@ function initUniversityDashboard() {
   let pendingCharts;
   function drawPublicationCharts() {
     if (!pendingCharts || $('dashboard-charts').hidden) return;
-    renderFields(pendingCharts.fields);
     renderTrend(pendingCharts.intervals,pendingCharts.rows);
-    pendingCharts = undefined;
+    drawRankings();
   }
   document.querySelector('[aria-controls="dashboard-charts"]').addEventListener('click',drawPublicationCharts);
   const listedCountries = new Set(meta.countries.map(item => item.code));
@@ -2970,20 +2968,121 @@ function initUniversityDashboard() {
     const unit = intervals[0].key.length === 4 ? 'year' : 'month';
     $('dashboard-date-note').textContent = selected
       ? `${selected.description} selected. Choose another bar to change the ${unit}.`
-      : `Select a ${unit} to narrow the field breakdown.`;
+      : `Select a ${unit} to narrow the publication period.`;
   }
 
-  function renderFields(fields) {
-    const visible = fields.filter(row => row[metric] > 0)
-      .sort((a,b) => b[metric]-a[metric] || a.field.localeCompare(b.field));
-    const selected = visible.find(row => row.field === field.value);
-    const peak = visible[0]?.[metric] || 1;
-    fieldList.innerHTML = visible.map(row => `<li class="dashboard-field"><span>${esc(row.field)}</span><strong>${count.format(row[metric])}</strong><span class="dashboard-field-track" aria-hidden="true"><span style="width:${100*row[metric]/peak}%"></span></span></li>`).join('');
-    const percent = (n, denominator) => Math.round(100*n/denominator);
-    $('dashboard-field-note').textContent = selected
-      ? `${selected.field} · ${count.format(selected.papers)} papers${selected.field === unclassified ? ' without a PFinder research field' : ''}. MATLAB ${count.format(selected.matlab)} (${percent(selected.matlab,selected.papers)}%) · Simulink ${count.format(selected.simulink)} (${percent(selected.simulink,selected.papers)}%). Papers can use both products.`
-      : visible.length ? 'A paper can appear in more than one research field.' : 'No papers match these filters.';
+  const rankingTitle = $('dashboard-rankings-title');
+  const rankingScroll = $('dashboard-ranking-scroll');
+  const rankingList = $('dashboard-ranking-list');
+  const rankingStatus = $('dashboard-affiliation-status');
+  const rankingRetry = $('dashboard-affiliation-retry');
+  const rankingBack = $('dashboard-all-countries');
+  const rankingNote = $('dashboard-affiliation-note');
+  const rankingData = new Map();
+  const rankingRequests = new Set();
+  let rankingCountry = '', previousCountry = '', countryScroll = 0;
+  let failedRanking;
+
+  function showRankingStatus(message) {
+    rankingStatus.textContent = message;
+    rankingStatus.hidden = !message;
   }
+
+  async function loadRanking(key) {
+    if (rankingRequests.has(key)) return;
+    rankingRequests.add(key);
+    try {
+      const response = await fetch(`data/affiliation-rankings/${key}.json`, {
+        cache:'no-cache',signal:AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw new Error('Rankings unavailable');
+      rankingData.set(key,await response.json());
+    } catch {
+      if ((rankingCountry || 'countries') === key) failedRanking = key;
+    } finally {
+      rankingRequests.delete(key);
+      if ((rankingCountry || 'countries') === key && !$('dashboard-charts').hidden) drawRankings();
+    }
+  }
+
+  function openAccountPapers(account) {
+    paperScope = {...paperScope,countries:[rankingCountry],account};
+    syncDashboardScope('country');
+    changed(0);
+    $('research').scrollIntoView();
+  }
+
+  function drawRankings() {
+    const key = rankingCountry || 'countries';
+    const data = rankingData.get(key);
+    rankingTitle.textContent = rankingCountry ? `Top institutions in ${countryName(rankingCountry)}` : 'Papers by country';
+    rankingBack.hidden = !rankingCountry;
+    rankingRetry.hidden = Boolean(data) || failedRanking !== key;
+    rankingNote.textContent = rankingCountry
+      ? 'Counts use the publication period and product. Institutions need a matching country mapping. Search results can also reflect your other filters.'
+      : 'Counts use the publication period and product. International papers count in each affiliated country.';
+    if (!data) {
+      rankingList.replaceChildren();
+      showRankingStatus(failedRanking === key ? 'Rankings are temporarily unavailable.' : 'Loading rankings…');
+      if (failedRanking !== key) loadRanking(key);
+      return;
+    }
+
+    const selection = filters();
+    const {from,to} = PFinderFilters.publicationWindow(selection);
+    const productIndex = ['', 'MATLAB', 'Simulink'].indexOf(selection.product || '');
+    const totals = new Map(rankingCountry ? [] : meta.countries.map(({code}) => [code,0]));
+    for (const bucket of data.counts) {
+      const [day,label] = bucket;
+      const value = productIndex < 0 ? 0 : bucket[2+productIndex];
+      if (!value || (from && day < from) || (to && day > to)) continue;
+      totals.set(label,(totals.get(label) || 0)+value);
+    }
+    const name = label => rankingCountry ? data.accounts[label] : countryName(label);
+    const ranked = [...totals].sort(([a,left],[b,right]) => right-left || name(a).localeCompare(name(b)));
+    const peak = ranked[0]?.[1] || 1;
+    showRankingStatus(ranked.length ? '' : 'No mapped institutions have papers in this period.');
+    rankingList.replaceChildren(...ranked.slice(0,rankingCountry ? 100 : ranked.length).map(([label,total]) => {
+      const item = document.createElement('li');
+      if (rankingCountry) {
+        item.className = 'dashboard-ranking-account';
+        item.innerHTML = `<span>${esc(name(label))}</span><strong>${count.format(total)}</strong><button type="button" class="text-button">View papers</button>`;
+        const action = item.querySelector('button');
+        action.setAttribute('aria-label',`View papers for ${name(label)}`);
+        action.addEventListener('click',() => openAccountPapers(name(label)));
+      } else {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dashboard-ranking-country';
+        button.dataset.country = label;
+        const current = selection.countries.includes(label);
+        button.classList.toggle('is-current',current);
+        button.innerHTML = `<span>${esc(name(label))}${current ? '<small>Search filter</small>' : ''}</span><strong>${count.format(total)}</strong><span class="dashboard-ranking-track" aria-hidden="true"><span style="width:${100*total/peak}%"></span></span>`;
+        button.addEventListener('click',() => {
+          countryScroll = rankingScroll.scrollTop;
+          previousCountry = rankingCountry = label;
+          failedRanking = undefined;
+          drawRankings();
+          rankingScroll.scrollTop = 0;
+          rankingTitle.focus({preventScroll:true});
+        });
+        item.append(button);
+      }
+      return item;
+    }));
+  }
+
+  rankingRetry.addEventListener('click',() => {
+    failedRanking = undefined;
+    drawRankings();
+  });
+  rankingBack.addEventListener('click',() => {
+    rankingCountry = '';
+    failedRanking = undefined;
+    drawRankings();
+    rankingList.querySelector(`[data-country="${previousCountry}"]`)?.focus({preventScroll:true});
+    rankingScroll.scrollTop = countryScroll;
+  });
 
   function render(sync = true, refreshResearchers = true) {
     const months = currentMonths();
@@ -3007,9 +3106,9 @@ function initUniversityDashboard() {
     const from = fullMonth.format(monthDate(activeMonths[0]));
     const to = fullMonth.format(monthDate(activeMonths.at(-1)));
     $('dashboard-period-label').textContent = from === to ? from : `${from} – ${to}`;
-    pendingCharts = {fields:totals,intervals,rows};
-    drawPublicationCharts();
+    pendingCharts = {intervals,rows};
     applyDashboardFilters(sync, refreshResearchers);
+    drawPublicationCharts();
   }
 
   async function load(sync = true) {

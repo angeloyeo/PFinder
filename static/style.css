@@ -295,11 +295,36 @@ dialog::backdrop { background:#0006; }
 .dashboard-metrics { display:flex; flex-wrap:wrap; gap:4px; margin:12px 0; }
 .dashboard-metrics button { padding:4px 10px; border:1px solid transparent; border-radius:14px; background:#eef4f7; color:#38546a; font-size:12px; }
 .dashboard-metrics button[aria-pressed=true] { border-color:#87b8b6; background:#dcefee; color:#075a54; font-weight:650; }
-.dashboard-fields { max-height:310px; overflow-y:auto; list-style:none; padding:0 4px; margin:0 -4px; }
-.dashboard-field { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 8px; width:100%; padding:7px; border:0; border-radius:5px; text-align:left; font-size:13px; color:var(--dashboard-ink); background:transparent; }
-.dashboard-field strong { font-variant-numeric:tabular-nums; }
-.dashboard-field-track { grid-column:1 / -1; display:block; height:5px; border-radius:4px; background:#e9f0f3; overflow:hidden; }
-.dashboard-field-track span { display:block; height:100%; background:#427eaa; }
+#dashboard-charts > #dashboard-metrics { grid-column:1 / -1; margin:0; }
+.dashboard-rankings { min-width:0; }
+.dashboard-rankings h4 { margin-bottom:8px; }
+.dashboard-rankings h4:focus { outline:none; }
+#dashboard-all-countries { margin:0 0 8px; }
+#dashboard-ranking-scroll { max-height:385px; overflow-y:auto; scrollbar-gutter:stable; }
+.dashboard-ranking-list { list-style:none; padding:0 3px; margin:0; }
+.dashboard-ranking-list > li + li { border-top:1px solid #edf2f5; }
+.dashboard-ranking-country, .dashboard-ranking-account {
+  display:grid; align-items:center; gap:4px 10px; width:100%; padding:7px 8px;
+  color:var(--dashboard-ink); text-align:left; font-size:13px;
+}
+.dashboard-ranking-country {
+  grid-template-columns:minmax(0,1fr) auto; border:0; border-radius:6px;
+  background:transparent; font-family:inherit;
+}
+.dashboard-ranking-country:hover, .dashboard-ranking-country:focus-visible { background:#f0f6f7; }
+.dashboard-ranking-country.is-current { background:#e8f3f2; }
+.dashboard-ranking-country small { margin-inline-start:7px; color:#466b69; white-space:nowrap; }
+.dashboard-ranking-track {
+  grid-column:1 / -1; display:block; height:4px;
+  border-radius:4px; background:#e9f0f3; overflow:hidden;
+}
+.dashboard-ranking-track > span { display:block; height:100%; background:#427eaa; }
+.is-current .dashboard-ranking-track > span { background:var(--dashboard-accent); }
+.dashboard-ranking-account { grid-template-columns:minmax(0,1fr) auto auto; }
+.dashboard-ranking-account > span { overflow-wrap:anywhere; }
+.dashboard-ranking-account button { white-space:nowrap; font-size:12px; }
+.dashboard-ranking-list strong { font-variant-numeric:tabular-nums; }
+#dashboard-affiliation-note { font-size:12px; }
 .discovery-filter { margin:8px 20px; color:#38546a; font-size:13px; }
 .discovery-filter button { margin-left:8px; }
 @media (max-width:900px) {

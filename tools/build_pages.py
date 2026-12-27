@@ -39,6 +39,45 @@ def archive_distribution(rows):
         ]},
     }
 
+def affiliation_rankings(rows, university_countries):
+    """Count each verified DOI once per country and mapped institution."""
+    country_counts = defaultdict(Counter)
+    account_counts = {code: defaultdict(Counter) for code in SEARCH_COUNTRIES}
+    for row in rows:
+        countries = set(row['countries']) & SEARCH_COUNTRIES.keys()
+        day = row['publication_date']
+        products = row['products']
+        contribution = {'all': 1, 'matlab': int('MATLAB' in products),
+                        'simulink': int('Simulink' in products)}
+        for country in countries:
+            country_counts[day, country].update(contribution)
+        for name in set(row['universities']):
+            for country in countries.intersection(university_countries.get(name, ())):
+                account_counts[country][day, name].update(contribution)
+    return country_counts, account_counts
+
+
+def write_affiliation_rankings(output, rows, university_countries):
+    countries, accounts = affiliation_rankings(rows, university_countries)
+    directory = output / 'data' / 'affiliation-rankings'
+    directory.mkdir(parents=True, exist_ok=True)
+
+    def write_counts(filename, counts, ids=None):
+        payload = {'counts': [
+            [day, ids[label] if ids is not None else label, total['all'], total['matlab'], total['simulink']]
+            for (day, label), total in sorted(counts.items())
+        ]}
+        if ids is not None:
+            payload['accounts'] = list(ids)
+        (directory / filename).write_text(
+            json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+    write_counts('countries.json', countries)
+    for country, counts in accounts.items():
+        names = sorted({name for _, name in counts})
+        write_counts(country + '.json', counts, {name: index for index, name in enumerate(names)})
+
+
 def researcher_papers(rows, cache_dir):
     """Project verified papers and their OpenAlex author affiliations."""
     eligible = {row['doi'].lower(): row for row in rows}
@@ -160,6 +199,7 @@ def build(output=None):
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
+    write_affiliation_rankings(output, rows, dataset['metadata']['university_countries'])
     topics = topic_archive(rows, ROOT / 'data/research-topic-annotations.jsonl')
     (output / 'data/research-topics.json').write_text(
         json.dumps(topics, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
