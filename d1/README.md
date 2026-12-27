@@ -53,26 +53,41 @@ Worker still owns conditional requests, caching, and subscription URLs.
 
 The Synchronize D1 workflow runs daily at 00:17 UTC (09:17 Korea time)
 and can also be dispatched manually. It uses the latest committed snapshot.
-Pages builds publish a separate D1 revision based on the last commit that
-changed the CSV or search projection. UI and collection-progress changes
-leave that revision unchanged. If D1 already has it, the daily run reads
-only the checkpoint and skips the paper counts and writes.
+Pages builds publish a D1 revision for the committed snapshot and search projection.
+The D1 workflow has its own concurrency group, so Pages and backfill jobs can
+continue while D1 catches up. During a partial sync, the Worker withholds the
+completed revision and Pages can use the published snapshot for search.
 
-The workflow uses the repository secret
-`D1_SYNC_TOKEN`, which must match the secret on `pfinder-d1-preview`.
-It sends new and changed records by DOI in batches and preserves the stored
-first discovery date. Each batch updates paper records, search text, and
-relations in one transaction. The checkpoint advances only after all batches
-succeed and the paper and search counts agree with the snapshot. If a sync is
-interrupted, a retry targeting the same commit can replay only the delta from
-the last completed revision. A different target or missing baseline requires
-a full replay. Unchanged records skip writes. Removal needs a separate migration.
+The workflow uses the repository secret `D1_SYNC_TOKEN`, which must match the
+secret on `pfinder-d1-preview`. It compares the paper records and search keys
+produced by each revision's loader. A change in CSV packaging alone produces no
+paper writes. To compare two commits locally without calling the Worker, run
+`python tools/sync_d1.py --dry-run BASE TARGET`.
+
+The Worker stores the base, target, plan digest and cursor in D1. It commits each
+batch and its cursor together. A retry of a committed batch returns the cursor
+without applying the batch again. New commits wait until the pinned target
+finishes. The Worker marks a revision complete after every item in the plan is
+applied and the paper and search counts agree with the target. A legacy pending
+checkpoint uses its saved base and target and starts the new cursor at zero.
+If no baseline exists, the initial pass compares all target papers through
+the Worker upserts. Removal needs a separate migration.
+
+The sync allowance is 75,000 D1 rows written per UTC day. Before dispatching a
+batch, the Worker reserves space for paper, relation, index and checkpoint writes.
+It settles successful batches using D1's reported write counts. If settlement
+fails, the reservation stays charged. The reservation estimates FTS overhead,
+and the 25,000-row margin leaves room for accounting differences and other D1
+activity. The Worker cannot see account-wide usage. It defers when the next
+batch would use up the allowance or D1 explicitly reports a daily limit. A
+generic HTTP 500 ends the current run with an error. The next scheduled run at
+09:17 Korea time resumes from the stored cursor.
 
 ## Deploying the D1 changes
 
 Pages does not deploy the Worker or apply database migrations. With an
-authorized Wrangler session, inspect the pending migrations first. For an
-existing installation through 0004, only 0005 should be pending.
+authorized Wrangler session, inspect the pending migrations first. Apply migration 0007 and deploy the matching Worker before enabling the new
+sync client. Check the migration list for any earlier pending migrations.
 
 ```sh
 npm ci --prefix rss

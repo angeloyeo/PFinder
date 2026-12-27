@@ -1,12 +1,14 @@
 """Synchronize the validated collector snapshot with the D1 preview Worker."""
 
+import argparse
+import hashlib
+import http.client
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -14,101 +16,174 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from blacklight.snapshot import read, snapshot_files
-from tools.export_d1_search import search_keys
 from tools.d1_revision import SEARCH_INPUTS, search_revision
 
 ENDPOINT = "https://pfinder-d1-preview.angeloyeo.workers.dev/internal/sync"
 BATCH_SIZE = 20
+PROJECT = """
+import json
+from pathlib import Path
+from blacklight.snapshot import read
+from tools.export_d1_search import search_keys
+
+for paper in read(Path("data"))[0]:
+    text, title = search_keys(paper)
+    print(json.dumps({"paper": paper, "search_text": text, "title_key": title},
+                     ensure_ascii=True))
+"""
 
 
-def request(token, method, payload=None, headers=None):
-    data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode()
-    req = urllib.request.Request(ENDPOINT, data=data, method=method, headers={
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json",
-        **(headers or {}),
-        "User-Agent": "PFinder-GitHub-Actions/1.0",
-    })
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req, timeout=45) as response:
-                return json.load(response)
-        except urllib.error.HTTPError as error:
-            if error.code < 500 or attempt == 2:
-                raise RuntimeError(f"D1 sync {method} failed with HTTP {error.code}.") from None
-        except (urllib.error.URLError, TimeoutError):
-            if attempt == 2:
-                raise RuntimeError(f"D1 sync {method} could not reach the Worker.") from None
-        time.sleep(2 ** attempt)
+def request(token, method, payload=None):
+    req = urllib.request.Request(
+        ENDPOINT, method=method,
+        data=None if payload is None else json.dumps(payload).encode(),
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=45) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"D1 sync {method} failed with HTTP {error.code}.") from None
+    except (OSError, http.client.HTTPException, ValueError):
+        raise RuntimeError(f"D1 sync {method} did not return a valid response.") from None
 
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, stderr=subprocess.DEVNULL)
 
 
-def previous_rows(revision):
-    if not revision or not re.fullmatch(r"[a-f0-9]{40}", revision):
-        return {}
+def projection(revision):
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("Invalid snapshot revision.")
+    # Run the loader and search projection from the same trusted Git revision as
+    # the data. Loading both snapshots with today's code hides projection changes.
+    paths = [*SEARCH_INPUTS, "blacklight/__init__.py", "tools/export_d1.py"]
+    files = git("ls-tree", "-r", "--name-only", revision, "data").decode().splitlines()
+    paths = [path for path in paths if not path.startswith(":")]
+    paths.extend(path for path in files if re.fullmatch(r"data/papers(?:-[0-9]+)?\.csv(?:\.gz)?", path))
+    available = set(git("ls-tree", "-r", "--name-only", revision, "--", *paths).decode().splitlines())
     with tempfile.TemporaryDirectory() as directory:
-        path = Path(directory)
-        try:
-            manifest = git("show", f"{revision}:data/collection.json")
-            (path / "collection.json").write_bytes(manifest)
-            names = snapshot_files(json.loads(manifest))
-            if names is None:
-                try:
-                    (path / "papers.csv").write_bytes(git("show", f"{revision}:data/papers.csv"))
-                except subprocess.CalledProcessError:
-                    (path / "papers.csv.gz").write_bytes(git("show", f"{revision}:data/papers.csv.gz"))
-            else:
-                for name in names:
-                    (path / name).write_bytes(git("show", f"{revision}:data/{name}"))
-        except subprocess.CalledProcessError:
-            return {}
-        return {row["doi"].lower(): row for row in read(path)[0]}
+        for name in sorted(available):
+            destination = Path(directory, name)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with destination.open("wb") as output:
+                subprocess.run(["git", "show", f"{revision}:{name}"], cwd=ROOT,
+                               stdout=output, stderr=subprocess.DEVNULL, check=True)
+        with tempfile.TemporaryFile() as output:
+            subprocess.run([sys.executable, "-c", PROJECT], cwd=directory, stdout=output,
+                           stderr=subprocess.DEVNULL, check=True)
+            output.seek(0)
+            for line in output:
+                yield json.loads(line)
+
+
+def fingerprint(item):
+    # D1 preserves the stored discovery date on updates.
+    paper = {key: value for key, value in item["paper"].items() if key != "discovered_at"}
+    return hashlib.sha256(json.dumps(
+        [paper, item["search_text"], item["title_key"]], sort_keys=True,
+        separators=(",", ":"), ensure_ascii=True,
+    ).encode()).digest()
+
+
+def plan(base, target):
+    previous = {item["paper"]["doi"].lower(): fingerprint(item)
+                for item in projection(base)} if base else {}
+    changed = []
+    total = 0
+    for item in projection(target):
+        doi = item["paper"]["doi"].lower()
+        total += 1
+        if previous.pop(doi, None) != fingerprint(item):
+            changed.append(item)
+    if previous:
+        raise RuntimeError("The target removed papers. An explicit deletion migration is required.")
+    changed.sort(key=lambda item: item["paper"]["doi"].lower())
+    digest = hashlib.sha256()
+    for item in changed:
+        digest.update(json.dumps(item, sort_keys=True, separators=(",", ":")).encode())
+        digest.update(b"\n")
+    return total, changed, digest.hexdigest()
+
+
+def synchronize(send, latest):
+    state = send("GET")
+    if state.get("stop") == "cloudflare_daily_quota":
+        print("D1 stop=cloudflare_daily_quota")
+        return
+    if state.get("protocol") != 2:
+        raise RuntimeError("D1 sync protocol 2 is required.")
+    pending = state.get("pending")
+    base = pending["base"] if pending else state["revision"]
+    target = pending["target"] if pending else latest
+    if base == target and not pending:
+        print(f"D1 base={base} target={target} changed=0 processed=0 remaining=0 "
+              f"rows_read={state.get('rows_read', 0)} rows_written=0 stop=current")
+        return
+    total, changed, digest = plan(base, target)
+    job = {"base": base, "target": target, "total": total, "count": len(changed), "digest": digest}
+    print(f"D1 base={base or 'empty'} target={target} snapshot={total} changed={len(changed)}")
+    reads = state.get("rows_read", 0)
+    writes = state.get("rows_written", 0)
+    offset = pending.get("cursor", 0) if pending else 0
+    day = state["day"]
+
+    def log(reason):
+        print(f"D1 rows_read={reads} rows_written={writes} processed={offset} "
+              f"remaining={len(changed) - offset} stop={reason}")
+
+    def submit(method, payload):
+        nonlocal reads, writes
+        result = send(method, {**payload, "day": day})
+        reads += result.get("rows_read", 0)
+        writes += result.get("rows_written", 0)
+        if result.get("stop"):
+            log(result["stop"])
+            return None
+        return result
+
+    try:
+        result = submit("PATCH", job)
+        if result is None:
+            return
+        offset = result["cursor"]
+        while offset < len(changed):
+            result = submit("POST", {"target": target, "digest": digest, "offset": offset,
+                                     "items": changed[offset:offset + BATCH_SIZE]})
+            if result is None:
+                return
+            cursor = result["cursor"]
+            if not offset < cursor <= len(changed):
+                raise RuntimeError("D1 sync returned an invalid cursor.")
+            offset = cursor
+            if offset % (20 * BATCH_SIZE) == 0:
+                log("in_progress")
+        if submit("PUT", {"target": target, "digest": digest}) is not None:
+            log("complete")
+    except (RuntimeError, KeyError, ValueError):
+        log("error")
+        raise
 
 
 def main():
-    token = os.environ.get("D1_SYNC_TOKEN")
-    if not token:
-        raise SystemExit("D1_SYNC_TOKEN is missing.")
-    revision = search_revision()
-    state = request(token, "GET")
-    if state["revision"] == revision:
-        print(f"D1 already synchronized to {revision}.")
-        return
-    rows, _ = read(ROOT / "data")
-    base = state["revision"]
-    resume = state.get("resume") or ""
-    if not base and re.fullmatch(r"[a-f0-9]{40}:" + revision, resume):
-        base = resume[:40]
-    previous = previous_rows(base)
-    if previous.keys() - {row["doi"].lower() for row in rows}:
-        raise SystemExit("The snapshot removed papers. An explicit deletion migration is required.")
-    # A projection change may alter indexed content even for an unchanged CSV row.
-    projection_changed = previous and bool(git("diff", "--name-only", base, revision, "--", *SEARCH_INPUTS[1:]))
-    changed = [row for row in rows if projection_changed or previous.get(row["doi"].lower()) != row]
-    print(f"D1 snapshot {len(rows)}, changed {len(changed)}, baseline {base or 'full replay'}")
-    if changed:
-        headers = {"X-Sync-Base": base, "X-Sync-Target": revision} if previous else {}
-        request(token, "PATCH", headers=headers)
-    reads = writes = 0
-    for offset in range(0, len(changed), BATCH_SIZE):
-        batch = []
-        for row in changed[offset:offset + BATCH_SIZE]:
-            search_text, title_key = search_keys(row)
-            batch.append({"paper": row, "search_text": search_text, "title_key": title_key})
-        result = request(token, "POST", batch)
-        if "rows_written" in result:
-            reads += result["rows_read"]
-            writes += result["rows_written"]
-            if offset % (20 * BATCH_SIZE) == 0 or offset + BATCH_SIZE >= len(changed):
-                print(f"D1 POST batches so far read {reads} rows and wrote {writes} rows")
-        if result["processed"] != len(batch):
-            raise RuntimeError("D1 sync returned an incomplete batch.")
-    request(token, "PUT", {"revision": revision, "total": len(rows)})
-    print(f"D1 synchronized to {revision}: {len(changed)} upserts, {len(rows)} papers.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", nargs=2, metavar=("BASE", "TARGET"))
+    args = parser.parse_args()
+    try:
+        if args.dry_run:
+            base, target = (git("rev-parse", "--verify", rev + "^{commit}").decode().strip()
+                            for rev in args.dry_run)
+            total, changed, _ = plan(base, target)
+            print(f"D1 dry run base={base} target={target} snapshot={total} changed={len(changed)}")
+            return
+        token = os.environ.get("D1_SYNC_TOKEN")
+        if not token:
+            raise RuntimeError("D1_SYNC_TOKEN is missing.")
+        synchronize(lambda method, body=None: request(token, method, body), search_revision())
+    except subprocess.CalledProcessError:
+        raise SystemExit("D1 snapshot or historical projection is unavailable.") from None
+    except RuntimeError as error:
+        raise SystemExit(str(error)) from None
 
 
 if __name__ == "__main__":

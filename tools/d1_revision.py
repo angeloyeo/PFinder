@@ -6,10 +6,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SEARCH_INPUTS = (
     ":(glob)data/papers*.csv*",
+    "data/collection.json",
     "blacklight/snapshot.py",
     "blacklight/taxonomy.py",
     "data/reviewed-paper-fields.csv",
     "tools/export_d1_search.py",
+    "tools/export_d1.py",
 )
 
 

@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: pfinder-pages
+      group: pfinder-d1-sync
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
