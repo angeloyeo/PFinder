@@ -1,0 +1,75 @@
+name: Activate D1 synchronization Worker
+
+on:
+  schedule:
+    - cron: "5 0 28 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pfinder-d1-sync
+  cancel-in-progress: false
+
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the rollout window
+        id: window
+        shell: bash
+        run: |
+          now=$(date -u +%s)
+          start=$(date -u -d '2026-12-28 00:00:00' +%s)
+          if [[ "$GITHUB_EVENT_NAME" == schedule && "$(date -u +%F)" != 2026-12-28 ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif (( now < start )); then
+            echo "::error::The D1 quota reset has not occurred yet."
+            exit 1
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.window.outputs.ready == 'true'
+        with:
+          ref: f27ef27d4f82d646ecfa09f2b85f612dd8465ca9
+      - uses: actions/setup-node@v4
+        if: steps.window.outputs.ready == 'true'
+        with:
+          node-version: '22'
+      - if: steps.window.outputs.ready == 'true'
+        run: npm ci --prefix rss
+      - name: Apply schema migrations and activate the Worker
+        if: steps.window.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PFINDER_D1_DEPLOY_TOKEN }}
+          WRANGLER_HIDE_BANNER: 'true'
+        shell: bash
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Configure the PFINDER_D1_DEPLOY_TOKEN secret and CLOUDFLARE_ACCOUNT_ID variable."
+            exit 1
+          fi
+          wrangler=./rss/node_modules/.bin/wrangler
+          version=d350bc06-44de-473f-b90a-79508c988ac8
+          previous=83aed696-551d-43fe-ad8d-ad1b5cc03145
+          status=$("$wrangler" deployments status --config d1/wrangler.jsonc)
+          if [[ "$status" == *"$version"* ]]; then
+            echo "The target Worker version is already active."
+            exit 0
+          fi
+          if [[ "$status" != *"$previous"* ]]; then
+            echo "::error::The active Worker changed after the rollout was prepared."
+            exit 1
+          fi
+          mkdir -p d1/.rollout-migrations
+          cp d1/migrations/{0005_selective_relations,0007_sync_progress}.sql d1/.rollout-migrations/
+          sed 's/"migrations_dir": "migrations"/"migrations_dir": ".rollout-migrations"/' \
+            d1/wrangler.jsonc > d1/.rollout-config.json
+          "$wrangler" d1 migrations apply pfinder-preview --remote --config d1/.rollout-config.json
+          "$wrangler" versions deploy "${version}@100%" --yes --config d1/wrangler.jsonc
+          status=$("$wrangler" deployments status --config d1/wrangler.jsonc)
+          [[ "$status" == *"$version"* ]]
