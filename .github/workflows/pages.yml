@@ -4,10 +4,16 @@ on:
   schedule:
     # Monday 14:41 Korea time, away from daily collection and D1 sync.
     - cron: "41 5 * * 1"
+    # First day of the month at 10:13 Korea time.
+    - cron: "13 1 1 * *"
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
+      refresh_openalex_coverage:
+        description: Update the FAQ comparison count before publishing
+        type: boolean
+        default: false
       refresh_data:
         description: Collect new papers before publishing
         type: boolean
@@ -45,7 +51,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       PAGES_URL: https://angeloyeo.github.io/PFinder
-      REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.softcite_only }}
+      REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.softcite_only && !inputs.refresh_openalex_coverage }}
       COLLECT_PROGRESS_FILE: .cache/collection-progress.json
       COLLECT_PUBLICATION_START: '2021-01-01'
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}
@@ -95,10 +101,19 @@ jobs:
           key: paper-progress-${{ github.repository }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             paper-progress-${{ github.repository }}-
+      - name: Refresh OpenAlex FAQ comparison
+        if: github.event.schedule == '13 1 1 * *' || inputs.refresh_openalex_coverage == true
+        run: |
+          python tools/openalex_coverage.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/openalex-coverage.json
+          git commit -m 'Refresh OpenAlex FAQ count [skip ci]'
+          git push origin HEAD:main
       - name: Refresh CSV and check published version
         id: refresh
         env:
-          REFRESH_SOFTCITE: ${{ github.event_name == 'schedule' || inputs.softcite_only == true }}
+          REFRESH_SOFTCITE: ${{ github.event.schedule == '41 5 * * 1' || inputs.softcite_only == true }}
           COLLECT_QUEUE_ONLY: ${{ inputs.queue_only }}
           COLLECT_DAILY_BACKFILL: ${{ !inputs.full_backfill }}
         run: python -u tools/refresh_github.py

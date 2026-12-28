@@ -17,6 +17,7 @@ ORDER_RESEARCHER_PAGES = ROOT / 'static/researcher-pages.js'
 sys.path.insert(0, str(ROOT))
 from blacklight.snapshot import read
 from tools.d1_revision import search_revision
+from tools.openalex_coverage import faq_coverage
 from blacklight.research_topics import topic_archive
 from blacklight.filters import SEARCH_COUNTRIES, FIELDS
 
@@ -303,7 +304,9 @@ def build(output=None):
         version = hashlib.sha256((ROOT / 'static' / filename).read_bytes()).hexdigest()[:16]
         return 'static/' + filename + '?v=' + version
     researchers = researcher_papers(rows, os.environ.get('PFINDER_RESEARCHER_CACHE'))
-    html = environment.get_template('index.html').render(csrf_token='', url_for=asset_url, researcher_preview=bool(researchers['papers']))
+    html = environment.get_template('index.html').render(
+        csrf_token='', url_for=asset_url, researcher_preview=bool(researchers['papers']),
+        coverage=faq_coverage(rows, ROOT / 'data'))
     (output / 'index.html').write_text(html, encoding='utf-8')
     revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dataset = {'papers': rows, 'latest_dois': state.get('latest_dois', []),
