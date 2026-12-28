@@ -8,7 +8,7 @@ function loadResearchTopicArchive() {
 }
 
 function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor) {
-  const {fieldGroups} = globalThis.PFinderFilters;
+  const {fieldGroups, matchesProduct} = globalThis.PFinderFilters;
   const el = id => document.getElementById(id);
   const query = el('topics-query'), matches = el('topics-matches');
   const legend = el('topics-legend'), tip = el('topics-tip');
@@ -48,7 +48,7 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
     let total = 0;
     for (const paper of archive.papers) {
       if (!months.has(paper.date.slice(0, 7)) ||
-          (scope.product && !paper.products?.includes(scope.product)) ||
+          !matchesProduct(paper.products, scope.product) ||
           (scope.account && !paper.universities.includes(scope.account)) ||
           (scope.countries.length && !paper.countries.some(code => scope.countries.includes(code)))) continue;
       const fields = fieldGroups(paper.fields);

@@ -29,11 +29,13 @@ def archive_distribution(rows):
         published[month]['papers'] += 1
         published[month]['matlab'] += 'MATLAB' in row['products']
         published[month]['simulink'] += 'Simulink' in row['products']
+        published[month]['both'] += {'MATLAB', 'Simulink'}.issubset(row['products'])
         for field in set(row['fields']) or {'Unclassified'}:
             counts = fields[month, field]
             counts['papers'] += 1
             counts['matlab'] += 'MATLAB' in row['products']
             counts['simulink'] += 'Simulink' in row['products']
+            counts['both'] += {'MATLAB', 'Simulink'}.issubset(row['products'])
     return {
         'published': [{'month': month, **counts} for month, counts in sorted(published.items())],
         'field_months': {'published': [
@@ -51,7 +53,8 @@ def affiliation_rankings(rows, university_countries):
         day = row['publication_date']
         products = row['products']
         contribution = {'all': 1, 'matlab': int('MATLAB' in products),
-                        'simulink': int('Simulink' in products)}
+                        'simulink': int('Simulink' in products),
+                        'both': int({'MATLAB', 'Simulink'}.issubset(products))}
         for country in countries:
             country_counts[day, country].update(contribution)
         for name in set(row['universities']):
@@ -67,7 +70,7 @@ def write_affiliation_rankings(output, rows, university_countries):
 
     def write_counts(filename, counts, ids=None):
         payload = {'counts': [
-            [day, ids[label] if ids is not None else label, total['all'], total['matlab'], total['simulink']]
+            [day, ids[label] if ids is not None else label, total['all'], total['matlab'], total['simulink'], total['both']]
             for (day, label), total in sorted(counts.items())
         ]}
         if ids is not None:

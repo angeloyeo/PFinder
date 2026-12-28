@@ -37,7 +37,9 @@ function semanticConstraints(filters, countries) {
   const conflicts = [];
   if (namedCountries.length && filters.countries.length &&
       !namedCountries.some(code=>filters.countries.includes(code))) conflicts.push('Country');
-  if (product && filters.product && product !== filters.product) conflicts.push('Product');
+  const selectedProducts = filters.product === 'Both MATLAB and Simulink'
+    ? ['MATLAB','Simulink'] : [filters.product?.replace(/ only$/, '')];
+  if (product && filters.product && !selectedProducts.includes(product)) conflicts.push('Product');
   return {...filters,
     countries:filters.countries.length
       ? filters.countries.filter(code=>!namedCountries.length || namedCountries.includes(code))
@@ -53,7 +55,7 @@ function matching(rows, f, today=new Date()) {
   const result=rows.filter(row=>{
     if(selected.size && !row.countries.some(code=>selected.has(code))) return false;
     if(f.topic && !fieldGroups(row.fields).includes(f.topic)) return false;
-    if(f.product && !(row.products || []).includes(f.product)) return false;
+    if(!matchesProduct(row.products, f.product)) return false;
     if(f.account && !row.universities.includes(f.account)) return false;
     if((from && row.publication_date<from) || (to && row.publication_date>to)) return false;
     const discovered=(row.discovered_at || '').slice(0,10);
@@ -95,5 +97,14 @@ function* csvLines(rows, includeHeader = true) {
 
 }
 
- globalThis.PFinderFilters = {matching, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines};
+ function matchesProduct(products = [], product) {
+   if (!product) return true;
+   const matlab = products.includes('MATLAB');
+   const simulink = products.includes('Simulink');
+   if (product === 'Both MATLAB and Simulink') return matlab && simulink;
+   if (product === 'MATLAB only') return matlab && !simulink;
+   if (product === 'Simulink only') return simulink && !matlab;
+   return products.includes(product);
+ }
+ globalThis.PFinderFilters = {matching, matchesProduct, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines};
 })();

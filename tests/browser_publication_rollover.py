@@ -203,10 +203,10 @@ def check_chart(page, url, rows):
     expect(bar('2027-03')).to_have_attribute('aria-label', 'March 2027, 1 paper')
     expect(bar('2027-03').locator('.dashboard-column-bar')).to_be_visible()
     for product in ('MATLAB', 'Simulink'):
-        page.locator('#dashboard-product').select_option(label=product)
-        check_papers([r for r in year if product in r['products']])
+        page.locator('#dashboard-product').select_option(label=f'{product} only')
+        check_papers([r for r in year if set(r['products']) == {product}])
     page.locator('#dashboard-field').select_option('Control Systems')
-    check_papers([r for r in january if 'Simulink' in r['products']])
+    check_papers([r for r in january if set(r['products']) == {'Simulink'}])
     bar('2027-02').click()
     expect(info).to_have_text('February 2027')
     expect(bar('2027-02')).to_have_attribute('aria-label', 'February 2027, 0 papers')

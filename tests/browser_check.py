@@ -40,9 +40,11 @@ with sync_playwright() as p:
     dataset=page.evaluate('async () => await archive()')
     start,end=page.evaluate('() => [filters().from, filters().to]')
     default_papers=[row for row in dataset['papers'] if start <= row['publication_date'] <= end]
-    for metric, product in [('matlab','MATLAB'), ('simulink','Simulink')]:
+    for metric, product, tags in [('matlabOnly','MATLAB only',{'MATLAB'}),
+                                  ('simulinkOnly','Simulink only',{'Simulink'}),
+                                  ('both','Both MATLAB and Simulink',{'MATLAB','Simulink'})]:
         page.locator('#dashboard-product').select_option(metric)
-        expected_product=sum(product in row['products'] for row in default_papers)
+        expected_product=sum(set(row['products']) == tags for row in default_papers)
         page.wait_for_function("expected => document.getElementById('result-count').textContent.startsWith(Number(expected).toLocaleString()+' ')", arg=expected_product)
         page.wait_for_function("product => JSON.parse(sessionStorage.getItem('pfinder-filters') || '{}').product===product", arg=product)
     page.reload(wait_until='networkidle')

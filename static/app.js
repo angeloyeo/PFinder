@@ -152,13 +152,15 @@ async function archiveRows(filters) {
   }
   return (await archive()).papers;
 }
-const {matching, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
+const {matching, matchesProduct, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
 let semanticQuery = '', semanticRequest;
 const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
 const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 
+const exactProducts = ['MATLAB only','Simulink only','Both MATLAB and Simulink'];
+
 async function searchResponse(path, filters, page) {
-  if (localPreview || archivePromise || hasCountryArchive(filters)) throw new Error('Use the Pages archive.');
+  if (localPreview || archivePromise || hasCountryArchive(filters) || exactProducts.includes(filters.product)) throw new Error('Use the Pages archive.');
   const {sort, ...selection} = filters;
   const url = new URL(path, searchWorker);
   url.searchParams.set('filters', JSON.stringify(selection));
@@ -294,7 +296,7 @@ async function semanticPapers(filters, page) {
   const countrySets = filters.countries.length
     ? [...new Set(rows.map(row=>[...row.countries].sort().join(',')))].sort()
     : [];
-  const body = JSON.stringify({query:filters.query, product:filters.product,
+  const body = JSON.stringify({query:filters.query, product:exactProducts.includes(filters.product) ? '' : filters.product,
     ...publicationWindow(filters), countrySets:countrySets.length <= 512 && JSON.stringify(countrySets).length <= 9000
       ? countrySets : []});
   if (semanticRequest?.body !== body) {
@@ -529,8 +531,8 @@ function updatePagination(ready) {
 }
 function updateRss(f) {
   if(f.from && f.to && f.from>f.to) throw new Error('Publication date from must be on or before publication date to.');
-  $('rss-updates').disabled=!meta.rss_url || Boolean(semanticQuery || f.detailTopic);
-  if(!meta.rss_url || semanticQuery || f.detailTopic) return;
+  $('rss-updates').disabled=!meta.rss_url || Boolean(semanticQuery || f.detailTopic || exactProducts.includes(f.product));
+  if(!meta.rss_url || semanticQuery || f.detailTopic || exactProducts.includes(f.product)) return;
   const {sort, researcherGroup, detailTopic, topicPeriod, ...subscription}=f;
   const url=new URL('/feed',meta.rss_url);
   url.searchParams.set('filters',JSON.stringify(subscription));
@@ -2785,7 +2787,7 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
       const matchedPapers = [];
       for (const [published, doi, title, authors, fields, products] of data.papers) {
         if ((from && published < from) || (to && published > to) ||
-            (product && !products?.includes(product))) continue;
+            !matchesProduct(products, product)) continue;
         const coauthors = new Set();
         for (const [id, name, affiliations] of authors) {
           const institutions = [...new Set(affiliations.filter(([university, country]) =>
@@ -2937,7 +2939,13 @@ function initUniversityDashboard() {
   const count = new Intl.NumberFormat('en-US');
   const shortMonth = new Intl.DateTimeFormat('en-US', {month:'short',timeZone:'UTC'});
   const fullMonth = new Intl.DateTimeFormat('en-US', {month:'long',year:'numeric',timeZone:'UTC'});
-  const products = {papers:'',matlab:'MATLAB',simulink:'Simulink'};
+  const products = {papers:'',matlab:'MATLAB',simulink:'Simulink',matlabOnly:exactProducts[0],simulinkOnly:exactProducts[1],both:exactProducts[2]};
+  const metricCount = (row, key = metric) => {
+    if (!row) return 0;
+    if (key === 'matlabOnly') return row.matlab - row.both;
+    if (key === 'simulinkOnly') return row.simulink - row.both;
+    return row[key] || 0;
+  };
   let dashboard, requestVersion = 0, selectedInterval = '', metric = 'papers';
   let activeMonths = [];
   let lastTopicScope;
@@ -2956,7 +2964,7 @@ function initUniversityDashboard() {
       ['Country', country.selectedOptions[0]?.textContent],
       ['Account', selection.account || 'All universities'],
       ['Research field', selection.topic],
-      ['Product', selection.product || 'All products'],
+      ['Product', selection.product || 'Any product'],
       ['Period', $('dashboard-period-label').textContent],
     ]);
     updateTopicChart(selection, open);
@@ -3027,11 +3035,12 @@ function initUniversityDashboard() {
     const rows = matching(await archiveRows(selection), selection);
     const published = new Map(), fields = new Map();
     function tally(bucket,key,labels,row) {
-      if (!bucket.has(key)) bucket.set(key,{...labels,papers:0,matlab:0,simulink:0});
+      if (!bucket.has(key)) bucket.set(key,{...labels,papers:0,matlab:0,simulink:0,both:0});
       const counts = bucket.get(key);
       counts.papers++;
       counts.matlab += Number(row.products.includes('MATLAB'));
       counts.simulink += Number(row.products.includes('Simulink'));
+      counts.both += Number(matchesProduct(row.products, exactProducts[2]));
     }
     for (const row of rows) {
       const month = row.publication_date.slice(0,7);
@@ -3054,7 +3063,7 @@ function initUniversityDashboard() {
       ['Country', country.selectedOptions[0]?.textContent],
       ['Account', account || 'All universities'],
       ['Research field', next.topic],
-      ['Product', next.product || 'All products'],
+      ['Product', next.product || 'Any product'],
       ['Period', $('dashboard-period-label').textContent],
     ];
     for (const summary of filterSummaries) renderFilterSummary(summary, appliedFilters);
@@ -3090,7 +3099,7 @@ function initUniversityDashboard() {
 
   function renderTrend(intervals, rows) {
     const bars = intervals.map(interval => ({
-      ...interval, papers:interval.months.reduce((total,key) => total+(rows.get(key)?.[metric] || 0),0),
+      ...interval, papers:interval.months.reduce((total,key) => total+metricCount(rows.get(key)),0),
     }));
     const peak = Math.max(1, ...bars.map(bar => bar.papers));
     const step = 10 ** Math.floor(Math.log10(peak/4));
@@ -3184,11 +3193,10 @@ function initUniversityDashboard() {
 
     const selection = filters();
     const {from,to} = PFinderFilters.publicationWindow(selection);
-    const productIndex = ['', 'MATLAB', 'Simulink'].indexOf(selection.product || '');
     const totals = new Map(rankingCountry ? [] : meta.countries.map(({code}) => [code,0]));
     for (const bucket of data.counts) {
-      const [day,label] = bucket;
-      const value = productIndex < 0 ? 0 : bucket[2+productIndex];
+      const [day,label,papers,matlab,simulink,both] = bucket;
+      const value = metricCount({papers,matlab,simulink,both});
       if (!value || (from && day < from) || (to && day > to)) continue;
       totals.set(label,(totals.get(label) || 0)+value);
     }
@@ -3254,14 +3262,14 @@ function initUniversityDashboard() {
     const fields = new Map();
     for(const row of fieldMonths) {
       if(!active.has(row.month)) continue;
-      const total = fields.get(row.field) || {field:row.field,papers:0,matlab:0,simulink:0};
-      for(const key of Object.keys(products)) total[key] += row[key];
+      const total = fields.get(row.field) || {field:row.field,papers:0,matlab:0,simulink:0,both:0};
+      for(const key of ['papers','matlab','simulink','both']) total[key] += row[key];
       fields.set(row.field,total);
     }
     const totals = [...fields.values()];
-    const paperCount = activeMonths.reduce((total,key) => total+(rows.get(key)?.[metric] || 0),0);
+    const paperCount = activeMonths.reduce((total,key) => total+metricCount(rows.get(key)),0);
     $('dashboard-paper-count').textContent = count.format(paperCount);
-    $('dashboard-field-count').textContent = count.format(totals.filter(row => row.field !== unclassified && row[metric] > 0).length);
+    $('dashboard-field-count').textContent = count.format(totals.filter(row => row.field !== unclassified && metricCount(row) > 0).length);
     const from = fullMonth.format(monthDate(activeMonths[0]));
     const to = fullMonth.format(monthDate(activeMonths.at(-1)));
     $('dashboard-period-label').textContent = from === to ? from : `${from} – ${to}`;
@@ -3304,18 +3312,9 @@ function initUniversityDashboard() {
         } catch {
           data = await dashboardFromArchive(selection);
         }
-        if (data.published.some(row => !Number.isInteger(row.matlab) || !Number.isInteger(row.simulink))) {
-          const monthly = new Map(data.published.map(row => [row.month,{...row,matlab:0,simulink:0}]));
-          for (const row of await archiveRows(selection)) {
-            if (selection.account && !row.universities.includes(selection.account) ||
-                selection.countries.length && !row.countries.some(code => selection.countries.includes(code))) continue;
-            const month = monthly.get(row.publication_date.slice(0,7));
-            if (!month) continue;
-            month.matlab += Number(row.products.includes('MATLAB'));
-            month.simulink += Number(row.products.includes('Simulink'));
-          }
-          data.published = [...monthly.values()];
-        }
+      }
+      if ([...data.published,...data.field_months.published].some(row => !Number.isInteger(row.both))) {
+        data = await dashboardFromArchive(selection);
       }
       if(version !== requestVersion) return;
       dashboard = data;
@@ -3376,6 +3375,11 @@ function initUniversityDashboard() {
     if (key === 'topic' || key === 'restore') field.value = paperScope.topic;
     if (key === 'product' || key === 'restore') {
       metric = Object.keys(products).find(key => products[key] === paperScope.product) || 'papers';
+      if (!product.querySelector(`option[value="${metric}"]`)) {
+        const legacy = new Option(`Mentions ${products[metric]}`, metric);
+        legacy.hidden = true;
+        product.add(legacy);
+      }
       product.value = metric;
     }
     if (key === 'period' || key === 'restore') {
