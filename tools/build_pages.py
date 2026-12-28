@@ -7,10 +7,13 @@ import shutil
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from calendar import monthrange
+from datetime import datetime, timezone
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 ROOT = Path(__file__).resolve().parents[1]
+ORDER_RESEARCHER_PAGES = ROOT / 'static/researcher-pages.js'
 sys.path.insert(0, str(ROOT))
 from blacklight.snapshot import read
 from tools.d1_revision import search_revision
@@ -126,6 +129,136 @@ def researcher_papers(rows, cache_dir):
     return {'eligible_papers': len(eligible), 'papers': papers}
 
 
+def write_researcher_group_pages(directory, code, researchers, field_counts, papers, candidates):
+    groups = defaultdict(list)
+    for date, doi, title, ids, fields in papers:
+        for field in sorted(set(fields or ['Unclassified'])):
+            groups[field].append((date, doi, title, ids, fields))
+
+    ordering = {}
+    details = {}
+    for field, field_papers in groups.items():
+        neighbors = defaultdict(set)
+        counts = Counter()
+        latest = {}
+        author_papers = defaultdict(list)
+        for index, (date, doi, title, ids, fields) in enumerate(field_papers):
+            for identity in ids:
+                counts[identity] += 1
+                neighbors[identity].update(ids - {identity})
+                latest.setdefault(identity, (date, doi, title))
+                author_papers[identity].append(index)
+        ordering[field] = [[identity, researchers[identity][1], counts[identity], sorted(neighbors[identity])]
+                           for identity in counts]
+        details[field] = (counts, neighbors, latest, author_papers)
+
+    # Run the same ordering and collation as the browser, including tie breaks.
+    ordered = json.loads(subprocess.run(
+        ['node', '-e', '''
+const fs = require('node:fs');
+const order = require(process.argv[1]);
+const groups = JSON.parse(fs.readFileSync(0, 'utf8'));
+for (const [field, rows] of Object.entries(groups)) {
+  const members = rows.map(([id, name, paperCount]) => ({id, name, paperCount}));
+  const neighbors = new Map(rows.map(([id, , , ids]) => [id, new Set(ids)]));
+  groups[field] = [96, 240].map(size =>
+    order(members, size, new Set(), neighbors).map(member => member.id));
+}
+process.stdout.write(JSON.stringify(groups));
+''', str(ORDER_RESEARCHER_PAGES)],
+        input=json.dumps(ordering), text=True, capture_output=True, check=True).stdout)
+
+    manifest = {}
+    for index, (field, field_papers) in enumerate(sorted(groups.items())):
+        counts, neighbors, latest, author_papers = details[field]
+        locations = {}
+        manifest[field] = [index, len(counts), locations]
+        for size, identities in zip((96, 240), ordered[field]):
+            for start in range(0, len(identities), size):
+                ids = identities[start:start + size]
+                page_ids = set(ids)
+                for identity in page_ids & candidates:
+                    locations.setdefault(identity, {})[size] = start // size
+                # Preserve DOI links and counts for the whole field for researchers on this page.
+                selected_papers = sorted({paper for identity in ids for paper in author_papers[identity]})
+                projected = [[sorted(field_papers[paper][3] & page_ids), field_papers[paper][1]]
+                             for paper in selected_papers]
+                members = [[*researchers[identity], counts[identity], latest[identity],
+                            list(field_counts[identity]), len(neighbors[identity])]
+                           for identity in ids]
+                path = directory / code / str(index) / str(size) / f'{start // size}.json'
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps({'researchers': members, 'papers': projected},
+                                           ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    return manifest
+
+
+def write_researcher_networks(output, papers, revision):
+    directory = output / 'data' / 'researcher-networks' / revision
+    directory.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(timezone.utc)
+    first = now.year * 12 + now.month - 1 - 59
+    start = f'{first // 12:04d}-{first % 12 + 1:02d}-01'
+    end = f'{now.year:04d}-{now.month:02d}-{monthrange(now.year, now.month)[1]}'
+
+    def write_network(filename, data):
+        (directory / filename).write_text(
+            json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+    by_country = defaultdict(list)
+    for date, doi, title, authors, fields, products in papers:
+        local_authors = defaultdict(list)
+        for identity, name, affiliations in authors:
+            local = defaultdict(list)
+            for university, country in affiliations:
+                if country in SEARCH_COUNTRIES:
+                    local[country].append((university, country))
+            for country, institutions in local.items():
+                local_authors[country].append([identity, name, institutions])
+        for country, authors in local_authors.items():
+            by_country[country].append([date, doi, title, authors, fields, products])
+
+    for code, scoped in [('all', papers), *sorted(by_country.items())]:
+        if code != 'all':
+            write_network(f'{code}.json', {'papers': scoped})
+        researchers = {}
+        field_counts = defaultdict(Counter)
+        connections = []
+        for date, doi, title, authors, fields, _ in scoped:
+            if not start <= date <= end:
+                continue
+            ids = set()
+            for identity, name, affiliations in authors:
+                if identity in ids:
+                    continue
+                ids.add(identity)
+                if identity not in researchers:
+                    institutions = list(dict.fromkeys(university for university, _ in affiliations))
+                    researchers[identity] = [identity, name, institutions, date, doi, title, 0]
+                researchers[identity][-1] += 1
+                field_counts[identity].update(fields)
+            connections.append((date, doi, title, ids, fields))
+        ranked = sorted(researchers.values(), key=lambda researcher: -researcher[-1])
+        seen = Counter()
+        candidates = set()
+        for rank, researcher in enumerate(ranked):
+            identity = researcher[0]
+            field = min(field_counts[identity],
+                        key=lambda name: (-field_counts[identity][name], name.casefold()),
+                        default='Unclassified')
+            researcher.append(field)
+            if rank < 240 or seen[field] < 6:
+                candidates.add(identity)
+            seen[field] += 1
+        edges = [[sorted(ids & candidates), doi] for _, doi, _, ids, _ in connections if ids & candidates]
+        groups = write_researcher_group_pages(directory, code, researchers, field_counts, connections, candidates)
+        write_network(f'{code}-overview.json',
+                      {'from': start, 'to': end, 'total': len(ranked),
+                       'researchers': [row for row in ranked if row[0] in candidates],
+                       'papers': edges, 'groups': groups})
+    return sorted(by_country)
+
+
 def write_recent_pages(directory, papers):
     directory.mkdir(parents=True, exist_ok=True)
     # Cache the first 20 pages in common views without duplicating the archive.
@@ -215,7 +348,9 @@ def build(output=None):
         (output / f'data/papers-{code}.json').write_text(
             json.dumps({'source_revision': revision, 'papers': papers}, ensure_ascii=False,
                        separators=(',', ':')), encoding='utf-8')
+    network_countries = write_researcher_networks(output, researchers['papers'], revision)
     public_metadata = dict(dataset['metadata'], first_page=first_page,
+                           researcher_networks={'revision': revision, 'countries': network_countries},
                            country_archives=sorted(country_papers), recent_pages=True)
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))

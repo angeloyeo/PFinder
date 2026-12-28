@@ -321,6 +321,7 @@ dialog::backdrop { background:#0006; }
 .dashboard-ranking-track > span { display:block; height:100%; background:#427eaa; }
 .is-current .dashboard-ranking-track > span { background:var(--dashboard-accent); }
 .dashboard-ranking-account { grid-template-columns:minmax(0,1fr) auto auto; }
+.dashboard-ranking-account.is-current { background:#e8f3f2; border-radius:6px; }
 .dashboard-ranking-account > span { overflow-wrap:anywhere; }
 .dashboard-ranking-account button { white-space:nowrap; font-size:12px; }
 .dashboard-ranking-list strong { font-variant-numeric:tabular-nums; }
