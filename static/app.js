@@ -105,6 +105,32 @@ async function countryPaperPage(filters, page) {
   return {total, page, page_size:6, papers};
 }
 
+async function recentlyAddedPage(filters, page) {
+  const {countries, sort, view, from, to, rolling_days, discovered_from, discovered_to, ...selection} = filters;
+  if (!meta.recent_pages || sort !== 'seen_desc' || view !== 'all' ||
+      discovered_from || discovered_to ||
+      (countries?.length && !hasCountryArchive(filters)) ||
+      Object.values(selection).some(Boolean)) return null;
+
+  const code = countries?.[0] || '_all';
+  const index = await countryPageFile(code, 'recent/index');
+  const window = publicationWindow(filters);
+  const includes = date => (!window.from || date >= window.from) && (!window.to || date <= window.to);
+  const total = index.days.reduce((sum, [date, count]) => sum + (includes(date) ? count : 0), 0);
+  const start = (page - 1) * 6;
+  const needed = Math.max(0, Math.min(6, total - start));
+  if (!needed) return {total, page, page_size:6, papers:[]};
+
+  const positions = index.chunks.flatMap((dates, chunk) =>
+    dates.flatMap((date, position) => includes(date) ? [{chunk, position}] : []));
+  const requested = positions.slice(start, start + needed);
+  // Older ranges and pages beyond the cached prefix use the complete search.
+  if (requested.length < needed) return null;
+  const chunks = new Map(await Promise.all([...new Set(requested.map(({chunk}) => chunk))]
+    .map(async chunk => [chunk, await countryPageFile(code, `recent/${chunk}`)])));
+  return {total, page, page_size:6, papers:requested.map(({chunk, position}) => chunks.get(chunk)[position])};
+}
+
 async function archiveRows(filters) {
   if (hasCountryArchive(filters) && !archivePromise) {
     const [code] = filters.countries;
@@ -170,6 +196,8 @@ async function searchPapers(filters, requestedPage) {
       }
     }
   }
+  const recentPage = await recentlyAddedPage(filters, requestedPage).catch(() => null);
+  if (recentPage) return recentPage;
   const countryPage = await countryPaperPage(filters, requestedPage).catch(() => null);
   if (countryPage) return countryPage;
   try {

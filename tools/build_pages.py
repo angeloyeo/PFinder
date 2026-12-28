@@ -126,6 +126,25 @@ def researcher_papers(rows, cache_dir):
     return {'eligible_papers': len(eligible), 'papers': papers}
 
 
+def write_recent_pages(directory, papers):
+    directory.mkdir(parents=True, exist_ok=True)
+    # Cache the first 20 pages in common views without duplicating the archive.
+    ordered = sorted(papers, key=lambda row: (row.get('discovered_at') or '', row['doi']),
+                     reverse=True)[:120]
+    dates = Counter(row['publication_date'] for row in papers)
+    dates_by_chunk = []
+    for start in range(0, len(ordered), 6):
+        chunk = ordered[start:start + 6]
+        file_number = start // 6
+        dates_by_chunk.append([row['publication_date'] for row in chunk])
+        (directory / f'{file_number}.json').write_text(
+            json.dumps(chunk, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    (directory / 'index.json').write_text(
+        json.dumps({'days': list(dates.items()), 'chunks': dates_by_chunk},
+                   separators=(',', ':')), encoding='utf-8')
+
+
+
 def build(output=None):
     output = Path(output or ROOT / '_site')
     rows, state = read(ROOT / 'data')
@@ -177,11 +196,13 @@ def build(output=None):
     for row in rows:
         for code in set(row['countries']).intersection(SEARCH_COUNTRIES):
             country_papers.setdefault(code, []).append(row)
+    page_root = output / 'data' / 'country-pages' / state['dataset_sha256']
+    write_recent_pages(page_root / '_all' / 'recent', rows)
     for code, papers in country_papers.items():
         ordered = sorted(papers, key=lambda row: (row['publication_date'], row['doi']), reverse=True)
         dates = Counter(row['publication_date'] for row in ordered)
         directory = output / 'data' / 'country-pages' / state['dataset_sha256'] / code
-        directory.mkdir(parents=True, exist_ok=True)
+        write_recent_pages(directory / 'recent', papers)
         chunk_size = 24
         index = {'days': list(dates.items()), 'first': ordered[:6], 'chunk_size': chunk_size,
                  'dashboard': archive_distribution(papers)}
@@ -195,7 +216,7 @@ def build(output=None):
             json.dumps({'source_revision': revision, 'papers': papers}, ensure_ascii=False,
                        separators=(',', ':')), encoding='utf-8')
     public_metadata = dict(dataset['metadata'], first_page=first_page,
-                           country_archives=sorted(country_papers))
+                           country_archives=sorted(country_papers), recent_pages=True)
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
