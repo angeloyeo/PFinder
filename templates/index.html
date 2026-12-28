@@ -27,6 +27,9 @@
     <label>Period<select id="dashboard-period" disabled>
       <option value="all">All time</option><option value="60" selected>Last 5 years</option><option value="12">Last 12 months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option>
     </select></label>
+    <label>Product<select id="dashboard-product">
+      <option value="papers">All products</option><option value="matlab">MATLAB</option><option value="simulink">Simulink</option>
+    </select></label>
   </div>
   <p id="dashboard-status" class="dashboard-status" role="status">Loading research activity…</p>
   <button class="button dashboard-retry" id="dashboard-retry" type="button" hidden>Retry</button>
@@ -37,15 +40,14 @@
       <div><span>Period shown</span><strong id="dashboard-period-label"></strong></div>
     </div>
     <section class="dashboard-card publication-charts" aria-labelledby="publication-charts-title">
+    <div class="dashboard-chart-heading">
     <h3 class="researcher-section-heading" id="publication-charts-title">
       <button type="button" class="section-toggle" aria-expanded="false" aria-controls="dashboard-charts">Publication charts</button>
     </h3>
+    <button class="text-button" type="button" data-dashboard-reset aria-label="Reset filters for Publication charts">Reset filters</button>
+    </div>
     <div class="dashboard-grid dashboard-section-body" id="dashboard-charts" hidden>
-      <div class="dashboard-metrics" id="dashboard-metrics" role="group" aria-label="Publication charts product">
-        <button type="button" data-metric="papers" aria-pressed="true">All papers</button>
-        <button type="button" data-metric="matlab" aria-pressed="false">MATLAB</button>
-        <button type="button" data-metric="simulink" aria-pressed="false">Simulink</button>
-      </div>
+      <ul class="dashboard-filter-summary" id="publication-filter-summary" aria-label="Publication chart filters"></ul>
       <section aria-labelledby="dashboard-trend-title">
         <div class="dashboard-card-heading"><h4 id="dashboard-trend-title">Publication trend</h4><button class="text-button" id="dashboard-clear-month" type="button" hidden>Clear selection</button></div>
         <p id="dashboard-date-note"></p>
@@ -68,10 +70,14 @@
     </section>
     {% if researcher_preview %}
     <section class="dashboard-card dashboard-researchers" aria-labelledby="dashboard-researchers-title">
+      <div class="dashboard-chart-heading">
       <h3 class="researcher-section-heading" id="dashboard-researchers-title">
         <button type="button" class="section-toggle" id="researcher-section-toggle" aria-expanded="false" aria-controls="researcher-section-body">Researcher networks</button>
       </h3>
+      <button class="text-button" type="button" data-dashboard-reset aria-label="Reset filters for Researcher networks">Reset filters</button>
+      </div>
       <div class="dashboard-section-body" id="researcher-section-body" hidden>
+      <ul class="dashboard-filter-summary" id="researcher-filter-summary" aria-label="Researcher network filters"></ul>
       <p id="dashboard-researchers-status" role="status"></p>
       <div class="researcher-chart-stage">
       <div class="researcher-group-navigation" id="researcher-group-navigation" hidden>

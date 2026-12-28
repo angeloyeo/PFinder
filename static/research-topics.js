@@ -7,7 +7,7 @@ function loadResearchTopicArchive() {
   }).catch(error => {researchTopicArchive = undefined; throw error;});
 }
 
-function initResearchTopics(setResearchField, setTopicFilter) {
+function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor) {
   const {fieldGroups} = globalThis.PFinderFilters;
   const el = id => document.getElementById(id);
   const query = el('topics-query'), matches = el('topics-matches');
@@ -48,6 +48,7 @@ function initResearchTopics(setResearchField, setTopicFilter) {
     let total = 0;
     for (const paper of archive.papers) {
       if (!months.has(paper.date.slice(0, 7)) ||
+          (scope.product && !paper.products?.includes(scope.product)) ||
           (scope.account && !paper.universities.includes(scope.account)) ||
           (scope.countries.length && !paper.countries.some(code => scope.countries.includes(code)))) continue;
       const fields = fieldGroups(paper.fields);
@@ -136,10 +137,14 @@ function initResearchTopics(setResearchField, setTopicFilter) {
     const {topic, bin} = point;
     const rank = (topic.tied ? 'Tied for rank ' : 'Rank ') + integer.format(topic.rank);
     return rank + ' · ' + integer.format(topic.papers.length) + ' of ' + integer.format(bin.total) +
-      ' MATLAB papers · ' + decimal.format(topic.share) + ' per 1,000';
+      ' papers · ' + decimal.format(topic.share) + ' per 1,000';
   }
 
   function assignColors(keys) {
+    if (!detailField) {
+      for (const key of keys) colors.set(key, researchFieldColor(key));
+      return;
+    }
     const used = new Set(), unassigned = [];
     for (const key of keys) {
       const color = colors.get(key);
@@ -280,6 +285,7 @@ function initResearchTopics(setResearchField, setTopicFilter) {
   }
 
   function drawTimeline() {
+    if (!plot.clientWidth) return;
     clearTip();
     const bins = model.bins;
     const visible = detailField
@@ -294,7 +300,7 @@ function initResearchTopics(setResearchField, setTopicFilter) {
     const gap = Math.min(2, height / (2 * maxCount));
     const bottom = top + height;
     const peakPapers = d3.max(bins, bin => bin.total);
-    const width = Math.max(el('topics-flow').parentElement.clientWidth, bins.length * 90);
+    const width = Math.max(plot.clientWidth, bins.length * 90);
     const svg = d3.select('#topics-flow').attr('viewBox', [0,0,width,bottom + 30].join(' '))
       .attr('width',width).attr('height',bottom + 30);
     svg.selectAll('*').remove();
@@ -389,7 +395,7 @@ function initResearchTopics(setResearchField, setTopicFilter) {
     el('topics-field-guide').hidden = inField;
     el('topics-detail-guide').hidden = !inField;
     legend.setAttribute('aria-label', inField ? 'OpenAlex topic color legend' : 'Research field color legend');
-    el('topics-status').textContent = model.total ? '' : 'No MATLAB papers match this selection.';
+    el('topics-status').textContent = model.total ? '' : 'No papers match this selection.';
     el('topics-content').hidden = !model.total && !inField;
     plot.hidden = !model.total;
     if (!model.total) {

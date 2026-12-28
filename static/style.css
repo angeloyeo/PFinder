@@ -263,7 +263,7 @@ dialog::backdrop { background:#0006; }
 .dashboard-heading h2 { font-size:clamp(26px,4vw,38px); }
 #dashboard-reset { flex:none; margin-inline-start:auto; }
 .dashboard-heading p,.dashboard-status { color:#496579; margin:9px 0 0; }
-.dashboard-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.4fr) minmax(0,.85fr); gap:12px; margin-top:22px; }
+.dashboard-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.4fr) repeat(2,minmax(0,.85fr)); gap:12px; margin-top:22px; }
 .dashboard-controls label { min-width:0; font-weight:650; font-size:13px; }
 .dashboard-controls select { display:block; width:100%; min-height:42px; margin-top:5px; padding:6px 10px; color:var(--dashboard-ink); border:1px solid #a9bfcc; border-radius:7px; background:#fff; }
 .dashboard-controls select:disabled { opacity:.65; }
@@ -295,7 +295,6 @@ dialog::backdrop { background:#0006; }
 .dashboard-metrics { display:flex; flex-wrap:wrap; gap:4px; margin:12px 0; }
 .dashboard-metrics button { padding:4px 10px; border:1px solid transparent; border-radius:14px; background:#eef4f7; color:#38546a; font-size:12px; }
 .dashboard-metrics button[aria-pressed=true] { border-color:#87b8b6; background:#dcefee; color:#075a54; font-weight:650; }
-#dashboard-charts > #dashboard-metrics { grid-column:1 / -1; margin:0; }
 .dashboard-rankings { min-width:0; }
 .dashboard-rankings h4 { margin-bottom:8px; }
 .dashboard-rankings h4:focus { outline:none; }
@@ -401,6 +400,12 @@ dialog::backdrop { background:#0006; }
 .topic-methods { margin-top:16px; }
 .topic-methods summary { font-size:14px; font-weight:650; cursor:pointer; }
 .dashboard-card .researcher-section-heading { margin:0; }
+.dashboard-chart-heading { display:flex; align-items:center; gap:8px; padding-right:var(--card-inset); }
+.dashboard-chart-heading h3 { flex:1; min-width:0; }
+.dashboard-chart-heading > button { flex:none; }
+.dashboard-section-body > .dashboard-filter-summary { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0 0 10px; padding:0; }
+.dashboard-section-body .dashboard-filter-summary > li { display:block; padding:4px 10px; border:0; border-radius:8px; background:#edf5fb; color:#24465f; font-size:.85rem; overflow-wrap:anywhere; }
+.dashboard-filter-summary strong { margin-right:.35em; }
 .dashboard-section-body { margin:0 var(--card-inset); padding:16px 0 var(--card-inset); border-top:1px solid var(--dashboard-line); }
 .publication-charts .dashboard-grid > section { min-width:0; }
 .publication-charts h4 { margin:0 0 8px; color:#36546a; font-size:.95rem; font-weight:650; }

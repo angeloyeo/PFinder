@@ -43,15 +43,16 @@ def read_topic_annotations(annotations):
 
 
 def topic_archive(rows, annotations):
-    """Project MATLAB papers including untagged papers, which belong in the denominator."""
+    """Include MATLAB and Simulink papers, even without OpenAlex topics."""
     catalog, works = read_topic_annotations(annotations)
     papers = []
     for row in rows:
-        if 'MATLAB' not in row['products']:
+        if not {'MATLAB', 'Simulink'}.intersection(row['products']):
             continue
         papers.append({
             'doi': row['doi'], 'title': row['title'], 'date': row['publication_date'],
             'countries': row['countries'], 'universities': row['universities'],
             'fields': row['fields'], 'topics': works.get(row['doi'].lower(), []),
+            'products': row['products'],
         })
     return {'fields': FIELDS, 'catalog': catalog, 'papers': papers}

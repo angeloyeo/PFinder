@@ -41,7 +41,7 @@ with sync_playwright() as p:
     start,end=page.evaluate('() => [filters().from, filters().to]')
     default_papers=[row for row in dataset['papers'] if start <= row['publication_date'] <= end]
     for metric, product in [('matlab','MATLAB'), ('simulink','Simulink')]:
-        page.locator(f'#dashboard-metrics [data-metric={metric}]').click()
+        page.locator('#dashboard-product').select_option(metric)
         expected_product=sum(product in row['products'] for row in default_papers)
         page.wait_for_function("expected => document.getElementById('result-count').textContent.startsWith(Number(expected).toLocaleString()+' ')", arg=expected_product)
         page.wait_for_function("product => JSON.parse(sessionStorage.getItem('pfinder-filters') || '{}').product===product", arg=product)

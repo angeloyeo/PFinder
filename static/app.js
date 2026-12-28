@@ -658,6 +658,17 @@ function showResearcherZoomHint(text, event) {
   researcherHintTimer = setTimeout(() => { hint.hidden = true; },4300);
 }
 
+const researchFieldColors = ['#e56e34','#4b6d8a','#4e7666','#755f8a','#a95d54','#547c87','#806632','#5269a2','#88677a','#36807b','#825d49','#7a7848'];
+function indexedChartColor(index) {
+  return researchFieldColors[index] || `hsl(${Math.round(index*137.508)%360} 33% ${[38,48,53][index%3]}%)`;
+}
+function researchFieldColor(field) {
+  if (field === 'Mathematics & Optimization') return '#c47c06';
+  const index = meta.fields.indexOf(field);
+  if (index !== -1) return indexedChartColor(index);
+  return field === unclassified ? indexedChartColor(meta.fields.length) : '#64748b';
+}
+
 function sampleNetworkResearchers(researchers, limit, marks, pinnedId, focusedGroup) {
   const ranked = [...researchers].sort((a,b) => b.paperCount - a.paperCount);
   const byField = new Map();
@@ -779,11 +790,9 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   }
   const fields = [...new Set(nodes.map(node => node.group))].sort();
   const colorFields = focusedGroup ? [...new Set(nodes.map(category))].sort() : fields;
-  const catalog = [...new Set([...(byAccount ? meta.universities : [...meta.fields,'Unclassified']),...fields,...colorFields])];
-  const fieldColors = ['#e56e34','#4b6d8a','#4e7666','#755f8a','#a95d54','#547c87','#806632','#5269a2','#88677a','#36807b','#825d49','#7a7848'];
-  const indexColor = index => fieldColors[index] ||
-    `hsl(${Math.round(index*137.508)%360} 33% ${[38,48,53][index%3]}%)`;
-  const palette = new Map([...fields,...colorFields].map(field => [field,indexColor(catalog.indexOf(field))]));
+  const accounts = byAccount ? [...new Set([...meta.universities,...fields,...colorFields])] : [];
+  const palette = new Map([...fields,...colorFields].map(field =>
+    [field, byAccount ? indexedChartColor(accounts.indexOf(field)) : researchFieldColor(field)]));
   const context = canvas.getContext('2d');
   const groupById = new Map(nodes.map(node => [node.id,node.group]));
   const connections = overviewCache?.connections ?? visibleCoauthorship(groupById,fields,paperAuthors);
@@ -2907,7 +2916,7 @@ function initUniversityDashboard() {
   const country = $('dashboard-country');
   const university = $('dashboard-university');
   const field = $('dashboard-field');
-  const updateTopics = initResearchTopics(nextField => {
+  const updateTopicChart = initResearchTopics(nextField => {
     field.value = nextField;
     render();
   }, (key, period) => {
@@ -2915,14 +2924,15 @@ function initUniversityDashboard() {
     detailTopic = key;
     topicPeriod = period;
     changed(0);
-  });
+  }, researchFieldColor);
   const period = $('dashboard-period');
   const periodPresets = [...period.options];
   let sharedPeriod;
   const status = $('dashboard-status');
   const results = $('dashboard-results');
   const monthList = $('dashboard-months');
-  const metrics = $('dashboard-metrics');
+  const product = $('dashboard-product');
+  const filterSummaries = [$('publication-filter-summary'), $('researcher-filter-summary')].filter(Boolean);
   const retry = $('dashboard-retry');
   const count = new Intl.NumberFormat('en-US');
   const shortMonth = new Intl.DateTimeFormat('en-US', {month:'short',timeZone:'UTC'});
@@ -2932,6 +2942,25 @@ function initUniversityDashboard() {
   let activeMonths = [];
   let lastTopicScope;
   let pendingCharts;
+  function renderFilterSummary(summary, filters) {
+    summary.replaceChildren(...filters.filter(([, value]) => value).map(([label, value]) => {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      name.textContent = label;
+      item.append(name, document.createTextNode(value));
+      return item;
+    }));
+  }
+  function updateTopics(selection, open) {
+    renderFilterSummary($('topics-filter-summary'), [
+      ['Country', country.selectedOptions[0]?.textContent],
+      ['Account', selection.account || 'All universities'],
+      ['Research field', selection.topic],
+      ['Product', selection.product || 'All products'],
+      ['Period', $('dashboard-period-label').textContent],
+    ]);
+    updateTopicChart(selection, open);
+  }
   function drawPublicationCharts() {
     if (!pendingCharts || $('dashboard-charts').hidden) return;
     renderTrend(pendingCharts.intervals,pendingCharts.rows);
@@ -3021,8 +3050,16 @@ function initUniversityDashboard() {
       : (period.value !== 'all' || selectedInterval) && activeMonths.length
       ? monthRange(activeMonths[0],activeMonths.at(-1)) : {from:'',to:''};
     const next = {countries:selection,account,topic:field.value,product:products[metric],from,to,rolling_days:0};
+    const appliedFilters = [
+      ['Country', country.selectedOptions[0]?.textContent],
+      ['Account', account || 'All universities'],
+      ['Research field', next.topic],
+      ['Product', next.product || 'All products'],
+      ['Period', $('dashboard-period-label').textContent],
+    ];
+    for (const summary of filterSummaries) renderFilterSummary(summary, appliedFilters);
     if (sync && field.value !== paperScope.topic) detailTopic = topicPeriod = '';
-    lastTopicScope = {account, countries:selection, topic:field.value, months:activeMonths, detailTopic, topicPeriod};
+    lastTopicScope = {account, countries:selection, topic:field.value, product:next.product, months:activeMonths, detailTopic, topicPeriod};
     updateTopics(lastTopicScope, !refreshResearchers);
     if (sync && researcherPaperScope) {
       researcherPaperScope = undefined;
@@ -3284,8 +3321,8 @@ function initUniversityDashboard() {
       dashboard = data;
       if (!preserveInterval) selectedInterval = '';
       updatePeriods();
-      render(sync);
       results.hidden = period.disabled = field.disabled = false;
+      render(sync);
       results.setAttribute('aria-busy', 'false');
       status.hidden = true;
       if (openTopics) {
@@ -3320,12 +3357,9 @@ function initUniversityDashboard() {
     render();
     monthList.querySelector(`[data-interval="${button.dataset.interval}"]`).focus({preventScroll:true});
   });
-  metrics.addEventListener('click',event => {
-    const button = event.target.closest('[data-metric]');
-    if(!button) return;
-    metric = button.dataset.metric;
-    metrics.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed',String(item === button)));
-    render();
+  product.addEventListener('change',() => {
+    metric = product.value;
+    if (dashboard) render();
   });
   syncDashboardScope = key => {
     if ((key === 'detailTopic' || key === 'topicPeriod') && lastTopicScope) {
@@ -3342,7 +3376,7 @@ function initUniversityDashboard() {
     if (key === 'topic' || key === 'restore') field.value = paperScope.topic;
     if (key === 'product' || key === 'restore') {
       metric = Object.keys(products).find(key => products[key] === paperScope.product) || 'papers';
-      metrics.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.metric === metric)));
+      product.value = metric;
     }
     if (key === 'period' || key === 'restore') {
       const defaults = defaultPublicationRange();
@@ -3365,7 +3399,7 @@ function initUniversityDashboard() {
     selectedInterval = '';
     period.value = defaultPeriod;
     metric = 'papers';
-    metrics.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.metric === metric)));
+    product.value = metric;
     refillUniversityOptions(false);
   };
 }
@@ -3483,6 +3517,9 @@ async function init() {
   });
   $('reset').addEventListener('click',()=>{usingGuideExample = false; restore({}); resetDashboard(); changed();});
   $('dashboard-reset').addEventListener('click',()=>$('reset').click());
+  document.querySelectorAll('[data-dashboard-reset]').forEach(button => {
+    button.addEventListener('click', () => $('dashboard-reset').click());
+  });
   $('share-filters').addEventListener('click', async ()=>{
     const {researcherGroup, ...selection} = filters();
     const shared = {...selection, topic:paperScope.topic, semantic:$('semantic-mode').checked};

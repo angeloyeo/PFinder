@@ -1,8 +1,12 @@
 <section id="research-topics" class="dashboard-card research-topics" aria-labelledby="research-topics-title">
+  <div class="dashboard-chart-heading">
   <h3 class="researcher-section-heading" id="research-topics-title">
     <button class="section-toggle" id="topics-toggle" type="button" aria-expanded="false" aria-controls="topics-body">Research topic trends</button>
   </h3>
+  <button class="text-button" type="button" data-dashboard-reset aria-label="Reset filters for Research topic trends">Reset filters</button>
+  </div>
   <div class="dashboard-section-body" id="topics-body" hidden>
+    <ul class="dashboard-filter-summary" id="topics-filter-summary" aria-label="Research topic trend filters"></ul>
     <p id="topics-status" role="status"></p>
     <button id="topics-retry" class="button" type="button" hidden>Retry</button>
     <div id="topics-content" hidden>
@@ -20,7 +24,7 @@
             </div>
             <a id="topics-view-papers" class="topic-view-papers" href="#research" hidden>View filtered papers ↓</a>
           </div>
-          <p id="topics-chart-guide"><span id="topics-field-guide">Column height shows the number of MATLAB papers in each period. Within each column, ribbon widths are proportional to the number of papers in each field. Select a field to explore its OpenAlex topics and filter the dashboard and archived papers.</span><span id="topics-detail-guide" hidden>Column height shows the total number of MATLAB papers in this field for each period. Within a column, wider ribbons mark topics with more papers. Select a topic to filter Archived papers, or select a period marker to narrow the results to that period.</span></p>
+          <p id="topics-chart-guide"><span id="topics-field-guide">Column height shows the number of papers in each period. Within each column, ribbon widths are proportional to the number of papers in each field. Select a field to explore its OpenAlex topics and filter the dashboard and archived papers.</span><span id="topics-detail-guide" hidden>Column height shows the total number of papers in this field for each period. Within a column, wider ribbons mark topics with more papers. Select a topic to filter Archived papers, or select a period marker to narrow the results to that period.</span></p>
         </figcaption>
         <div class="topic-viewport">
           <div class="topic-scroll" tabindex="0" role="region" aria-labelledby="topics-chart-title">
@@ -33,9 +37,9 @@
     </div>
     <details class="topic-methods">
       <summary>How papers are tagged and counted</summary>
-      <p>The Research field filter at the top of the dashboard selects the MATLAB papers shown here. Their OpenAlex topics are matched by DOI. A paper can belong to several PFinder fields, and the same topic can appear in several fields.</p>
+      <p>The dashboard filters determine which papers appear here. With All products selected, the chart includes papers tagged MATLAB, Simulink, or both. Their OpenAlex topics are matched by DOI. A paper can belong to several PFinder fields, and the same topic can appear in several fields.</p>
       <p>When PFinder has no field for a paper, it checks the paper’s OpenAlex topics for a matching PFinder field. A paper stays in Unclassified if it has no topic tags or none maps to a PFinder field.</p>
-      <p>Each MATLAB paper counts once toward its column’s height and once in each field or topic it belongs to. When you open a field, its column totals include papers without OpenAlex topics. A gray marker means none of that period’s papers have topic tags. Hover over a ribbon to see the paper count and the rate per 1,000 MATLAB papers in that period.</p>
+      <p>Each paper counts once toward its column’s height and once in each field or topic it belongs to. When you open a field, its column totals include papers without OpenAlex topics. A gray marker means none of that period’s papers have topic tags. Hover over a ribbon to see the paper count and the rate per 1,000 papers in that period.</p>
       <p>Each column ranks fields or topics by paper count. Ties share a rank, with alphabetical order at the top-five topic cutoff. A gap means there are no matching papers for that field or topic in that period. Publication delays and partial years can affect comparisons. <a href="https://github.com/ourresearch/openalex-topic-classification" target="_blank" rel="noopener noreferrer">OpenAlex topic classification</a></p>
     </details>
   </div>
