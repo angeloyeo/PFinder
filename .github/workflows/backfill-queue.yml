@@ -1,0 +1,46 @@
+name: Advance historical backfill queue
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Inspect the queue without submitting a batch
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: [Collect remaining historical papers, Refresh papers and publish Pages]
+    branches: [main]
+    types: [completed]
+  schedule:
+    # Resume after the UTC quota reset if a batch hit the provider limit.
+    - cron: '17 */2 28-31 12 *'
+    - cron: '17 */2 1-3 1 *'
+
+concurrency:
+  group: pfinder-backfill-queue
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  advance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            /tools/backfill_queue.py
+            /data/backfill/
+            /data/collection.json
+            /data/papers*.csv
+            /data/papers.csv.gz
+          sparse-checkout-cone-mode: false
+      - name: Check publication and dispatch the next position
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python tools/backfill_queue.py

@@ -90,7 +90,7 @@ def collect_period(directory, *, source=None):
     if not 1 <= budget <= 1000:
         raise ValueError('Verification budget must be between 1 and 1000.')
     deadline = time.monotonic() + 40 * 60
-    captured = dict(new=0, verified=0, searches=0, warnings=[], countries=countries)
+    captured = dict(new=0, verified=0, searches=0, warnings=[], countries=countries, openalex_rate_limited=False)
     known = set(store.rows)
     original_attempts = dict(state.get('verification_attempts', {}))
     error, checkpoints = '', {}
@@ -120,7 +120,10 @@ def collect_period(directory, *, source=None):
             result = collect(store, countries_override=[scope['country']], period=scope, period_limit=budget)
             for metric in ('new', 'verified', 'searches'):
                 captured[metric] += result[metric]
-            captured['warnings'].extend(result['errors'] + result['warnings'])
+            notes = result['errors'] + result['warnings']
+            captured['warnings'].extend(notes)
+            captured['openalex_rate_limited'] |= result['openalex_rate_limited'] or any(
+                '429' in note and 'OpenAlex' in note for note in notes)
             budget -= result['scheduled']
             path = directory / 'backfill' / key
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -192,6 +195,8 @@ def merge(directory, destination=None, expected=None):
         path.write_bytes(payload)
     print(json.dumps({'added': added, 'papers': len(store.rows), 'batches': len(reports), 'needs_retry': missing}))
     output('incomplete', str(bool(missing)).lower())
+    output('rate_limited', str(any(item['collection'].get('openalex_rate_limited', False)
+                                   for item in reports)).lower())
     return report
 
 

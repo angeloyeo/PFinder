@@ -1,8 +1,12 @@
 name: Collect remaining historical papers
+run-name: ${{ inputs.queue_item != '' && format('Backfill queue {0} {1}', inputs.queue_item, inputs.countries) || 'Collect remaining historical papers' }}
 
 on:
   workflow_dispatch:
     inputs:
+      queue_item:
+        description: 'Position assigned by the backfill queue workflow'
+        type: string
       countries:
         description: 'Country codes separated by commas (empty means all supported countries)'
         default: ''
@@ -138,6 +142,9 @@ jobs:
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
       - run: python tools/verify_pages.py
+      - name: Pause queue for OpenAlex rate limit
+        if: steps.merge.outputs.rate_limited == 'true'
+        run: echo "OpenAlex returned HTTP 429. The historical queue waits until the next UTC day."
       - name: Mark periods needing retry
         if: steps.merge.outputs.incomplete == 'true'
         run: |
