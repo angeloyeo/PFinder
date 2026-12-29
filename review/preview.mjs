@@ -101,10 +101,12 @@ db.prepare('INSERT OR IGNORE INTO review_members(email) VALUES (?)').run(email);
 
 let sessions = new Map();
 const cookieName = 'pfinder_review_' + port;
-function hasSession(cookieHeader) {
+function sessionToken(cookieHeader) {
   const cookies = (cookieHeader || '').split(/;\s*/);
-  const token = cookies.find(value => value.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
-  return sessions.get(token) > Date.now();
+  return cookies.find(value => value.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
+}
+function hasSession(cookieHeader) {
+  return sessions.get(sessionToken(cookieHeader)) > Date.now();
 }
 const handler = createReviewHandler({authenticate(request) {
   return hasSession(request.headers.get('Cookie')) ? {email} : null;
@@ -151,6 +153,10 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/review/login' && req.method === 'GET') {
       if (hasSession(req.headers.cookie)) return send(302, '', {Location:'/review/'});
       return send(200, loginPage, {'Content-Type':'text/html; charset=utf-8', 'Referrer-Policy':'same-origin'});
+    }
+    if (url.pathname === '/review/local-logout' && req.method === 'GET') {
+      sessions.delete(sessionToken(req.headers.cookie));
+      return send(303, '', {Location:'/local-login', 'Set-Cookie':cookieName + '=; HttpOnly; SameSite=Strict; Path=/review/; Max-Age=0'});
     }
     if (url.pathname === '/local-login') {
       if (req.method === 'GET') return send(302, '', {Location:'/review/login'});

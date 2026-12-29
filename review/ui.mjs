@@ -5,7 +5,7 @@ export const html = `<!doctype html>
 <link rel="stylesheet" href="/review/style.css"><script src="/review/app.js" defer></script></head>
 <body><header><div class="brand"><span class="brand-symbol" aria-hidden="true">P</span><b>PFinder</b><span class="divider"></span><span class="brand-context">Staff</span></div>
 <nav aria-label="Review navigation"><button id="deskTab" type="button" aria-pressed="true">Review queue</button><button id="readyTab" type="button" aria-pressed="false">Ready to apply</button></nav>
-<div class="identity"><span id="environment" hidden>Local preview</span><span id="email"></span></div></header>
+<div class="identity"><span id="environment" hidden>Local preview</span><span id="email"></span><a id="logout" href="/cdn-cgi/access/logout" hidden>Log out</a></div></header>
 <div id="notice" role="status" aria-live="polite"></div>
 <main id="desk"><aside aria-labelledby="listHeading"><div class="asideHead"><h1 id="listHeading">Review queue</h1>
 <div class="filters"><label>Country<select id="country"></select></label><label id="filterLabel">Decision status<select id="filter">
@@ -207,6 +207,10 @@ async function api(endpoint, params={}, body=null) {
   return data;
 }
 function leave() { return !state.dirty || window.confirm('Discard your unsaved changes to this decision?'); }
+el('logout').onclick = e => {
+  if (state.busy || !leave()) { e.preventDefault(); return; }
+  state.dirty = false;
+};
 function external(url, label) {
   try {
     const parsed = new URL(url);
@@ -421,6 +425,8 @@ run(async()=>{
   state.preview=Boolean(session.preview);
   el('environment').hidden=!state.preview;
   el('email').textContent=session.email;
+  if (state.preview) el('logout').href='/review/local-logout';
+  el('logout').hidden=false;
   for (const code of options.countries) el('country').append(new Option(regions.of(code),code));
   if (!options.countries.length) {
     el('country').append(new Option('No countries available',''));
