@@ -167,12 +167,15 @@ async function queueApplication(db, email, {doi, revision}) {
 
 export function createReviewHandler({authenticate = accessIdentity} = {}) {
   return async (request, env) => {
+    let stage = 'access authentication';
     try {
       const identity = await authenticate(request, env);
       if (!identity?.email) throw new RequestError(401, 'Sign in to access staff review.');
+      stage = 'staff membership';
       const db = env.REVIEW_DB;
       const member = await db.prepare('SELECT email FROM review_members WHERE email=?').bind(identity.email).first();
       if (!member) throw new RequestError(403, 'Your account does not have staff review access.');
+      stage = 'review request';
       const email = member.email.toLowerCase();
       const url = new URL(request.url), path = url.pathname;
       if (request.method === 'GET') {
@@ -197,6 +200,7 @@ export function createReviewHandler({authenticate = accessIdentity} = {}) {
       throw new RequestError(404, 'The requested page or API endpoint could not be found.');
     } catch (error) {
       if (error instanceof RequestError) return json({error: error.message}, error.status);
+      console.error('Staff review failed', stage, error?.name, error?.stack?.split('\n').slice(1, 4).join('\n'));
       return json({error: 'Staff review is temporarily unavailable. Try again shortly.'}, 503);
     }
   };

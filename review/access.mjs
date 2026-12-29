@@ -16,7 +16,7 @@ async function accessKeys(issuer, kid) {
   // On rotation, refresh an unrecognized key once even before the normal expiry.
   if (cached && now - cached.time < 300_000 &&
       (cached.keys.some(key => key.kid === kid) || now - cached.time < 10_000)) return cached.keys;
-  const response = await fetch(issuer + '/cdn-cgi/access/certs', {redirect: 'error'});
+  const response = await fetch(issuer + '/cdn-cgi/access/certs', {redirect: 'manual'});
   if (!response.ok) throw new Error('Access keys unavailable');
   const {keys} = await response.json();
   if (!Array.isArray(keys)) throw new Error('Invalid Access key set');
