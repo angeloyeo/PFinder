@@ -592,6 +592,44 @@ function updateSearchMode() {
     : 'Title, author, institution, or usage context';
 }
 
+let networkFieldAverages;
+
+function loadNetworkFieldAverages() {
+  return networkFieldAverages ??= loadResearchTopicArchive().then(({papers}) => {
+    const lastYear = new Date().getFullYear();
+    const averages = new Map();
+    for (const paper of papers) {
+      const year = Number(paper.date.slice(0,4));
+      if (year < lastYear - 4 || year > lastYear) continue;
+      for (const field of new Set(fieldGroups(paper.fields))) {
+        averages.set(field,(averages.get(field) ?? 0)+1);
+      }
+    }
+    for (const [field,count] of averages) averages.set(field,count/5);
+    return averages;
+  }).catch(() => {
+    networkFieldAverages = undefined;
+    return undefined;
+  });
+}
+
+function packNetworkFields(hierarchy, averages, width, height) {
+  const fields = d3.hierarchy({children:hierarchy.children.map(group => ({
+    group, average:averages.get(group.data.name)
+  }))}).sum(item => item.average || 0).sort((a,b) => b.value-a.value);
+  d3.pack().size([width,height]).padding(9)(fields);
+  for (const {data:{group},x,y,r} of fields.children) {
+    const local = d3.hierarchy({children:group.children})
+      .sum(leaf => leaf.data?.paperCount || 0);
+    const diameter = r*1.88;
+    d3.pack().size([diameter,diameter]).padding(r*.05)(local);
+    for (const leaf of local.children) {
+      Object.assign(leaf.data,{x:x-r*.94+leaf.x,y:y-r*.94+leaf.y,r:leaf.r});
+    }
+    Object.assign(group,{x,y,r});
+  }
+}
+
 function spreadPackedResearchers(group) {
   const children = group.children;
   if (children.length === 1) {
@@ -762,6 +800,8 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   const selected = overviewCache?.sample ?? sampleNetworkResearchers(researchers,limit,marks,pinnedId,focusedGroup);
   if (overviewCache) overviewCache.sample = selected;
   const byAccount = grouping === 'account';
+  const fieldAverages = !byAccount && !focusedGroup ? await loadNetworkFieldAverages() : undefined;
+  if (signal.aborted) return;
   const nodeLayer = $('researcher-network-nodes');
   const duration = 680;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -815,12 +855,20 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   const hierarchy = d3.hierarchy({children:[...grouped].map(([name,children]) => ({name,children}))})
     .sum(item => item.paperCount || 0)
     .sort((a,b) => b.value-a.value);
-  if (overviewCache?.circles) {
+  const scaleByField = fieldAverages && hierarchy.children.every(group => fieldAverages.get(group.data.name) > 0);
+  if (overviewCache?.circles && overviewCache.scaled === scaleByField) {
     hierarchy.each((circle,index) => Object.assign(circle,overviewCache.circles[index]));
   } else {
-    d3.pack().size([width-32,height-32]).padding(9)(hierarchy);
-    if (!links.length) hierarchy.children.forEach(spreadPackedResearchers);
-    if (overviewCache) overviewCache.circles = hierarchy.descendants().map(({x,y,r}) => ({x,y,r}));
+    if (scaleByField) {
+      packNetworkFields(hierarchy,fieldAverages,width-32,height-32);
+    } else {
+      d3.pack().size([width-32,height-32]).padding(9)(hierarchy);
+      if (!links.length) hierarchy.children.forEach(spreadPackedResearchers);
+    }
+    if (overviewCache) {
+      overviewCache.scaled = scaleByField;
+      overviewCache.circles = hierarchy.descendants().map(({x,y,r}) => ({x,y,r}));
+    }
   }
   for (const leaf of hierarchy.leaves()) {
     Object.assign(leaf.data,{x:leaf.x+16,y:leaf.y+16,r:leaf.r});
@@ -937,6 +985,8 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
       : 'Colors show each researcher’s primary field. Purple lines mark coauthorship across fields. Thicker lines indicate more papers written together.'
     : byAccount
     ? 'Researchers are grouped by university affiliation on their latest matching paper. Circle area represents the number of matching papers.'
+    : scaleByField
+    ? 'Field circle area shows the archive’s annual average paper count over the latest five calendar years. Within a field, larger researcher circles show more matching papers.'
     : 'Researchers are grouped by research field. Circle area represents the number of matching papers.';
   let active = null;
   let highlightedGroup;
@@ -957,6 +1007,11 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
     const summary = document.createElement('span');
     summary.textContent = `${byAccount ? 'Top research fields' : 'Top university affiliations'}: ${breakdown.slice(0,3).map(([label,count]) => `${label} (${count})`).join(' · ')}`;
     groupTip.replaceChildren(title,counts,summary);
+    if (scaleByField) {
+      const average = document.createElement('span');
+      average.textContent = `${fieldAverages.get(name).toLocaleString('en-US',{maximumFractionDigits:1})} papers per year · Latest 5 calendar years`;
+      groupTip.insertBefore(average,counts);
+    }
     if (openGroup) {
       const hint = document.createElement('span');
       hint.textContent = 'Click to zoom in and explore researchers.';
@@ -1488,7 +1543,7 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   }
 
   chartSummary.textContent = openGroup
-    ? `${nodes.length.toLocaleString()} of ${(overviewCache?.total ?? researchers.length).toLocaleString()} researchers on the chart. Select a group to explore.`
+    ? `${nodes.length.toLocaleString()} of ${(overviewCache?.total ?? researchers.length).toLocaleString()} researchers on the chart. ${scaleByField ? 'Field circle area shows the five-year annual average paper count.' : 'Select a group to explore.'}`
     : 'Circle area represents the number of matching papers. Thicker lines indicate more papers written together.';
   function updateCoauthorFocus() {
     const selected = !openGroup && pinned;
