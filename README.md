@@ -28,6 +28,17 @@ The archive is updated through recurring literature searches targeting papers pu
 Natural language search uses a Cloudflare Worker and Vectorize when configured.
 See the [deployment and indexing guide](semantic/README.md).
 
+## J-STAGE review list
+
+Set the repository variable `PFINDER_JSTAGE_REVIEW=true` after confirming that
+the intended use meets the J-STAGE terms. Data refreshes then attach a
+`jstage-review` artifact with MATLAB and Simulink candidates from the current
+and previous year. Review the linked article or its abstract for explicit
+usage and affiliations before publishing. DOI registration agencies, including
+JaLC where applicable, are obtained from the DOI Foundation registry.
+
+[J-STAGE terms](https://www.jstage.jst.go.jp/static/pages/TermsAndPolicies/ForIndividuals/-char/en)
+
 ## Sources and limitations
 
 PFinder archives publicly available paper metadata from sources including OpenAlex and Europe PMC, along with excerpts that mention MATLAB or Simulink. It also records explicit Code Ocean code descriptions, public MATLAB Live Script and Simulink model links, and MATLAB batch commands where available. Capsule records display “Code Ocean · Software capsule” as the publication source. PFinder does not independently verify software use or research findings.

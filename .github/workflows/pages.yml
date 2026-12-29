@@ -123,6 +123,18 @@ jobs:
         with:
           path: .cache/collection-progress.json
           key: paper-progress-${{ github.repository }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Find Japanese papers for review
+        if: env.REFRESH_DATA == 'true' && !inputs.queue_only && vars.PFINDER_JSTAGE_REVIEW == 'true'
+        id: jstage_review
+        continue-on-error: true
+        run: python -m blacklight.jstage_review
+      - name: Save Japanese paper review list
+        if: steps.jstage_review.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jstage-review
+          path: .cache/jstage-review.json
+          if-no-files-found: error
       - name: Configure Pages
         if: steps.refresh.outputs.needs_deploy == 'true'
         uses: actions/configure-pages@v5
