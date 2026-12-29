@@ -5,8 +5,12 @@ import json
 import os
 import re
 import subprocess
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from blacklight.review_controls import control
 
 # The numbered prefix is immutable once submitted. Reorder the remaining suffix as needed.
 PLAN = ('CN', 'US', 'IN', 'FR', 'CN', 'US', 'GB', 'IT', 'CN', 'US',
@@ -40,7 +44,7 @@ def archive_dois(directory):
     return dois
 
 
-def outstanding(directory, country, through, published):
+def outstanding(directory, country, through, published, controls=None):
     first_month = START
     missing = searches = 0
     pending = set()
@@ -56,7 +60,8 @@ def outstanding(directory, country, through, published):
             searches += len(checkpoint['pending_searches']) + len(checkpoint['pending_pmc_pages'])
             pending.update(canonical(doi) for doi in checkpoint['pending_verification'])
         first_month = next_month
-    return {'months': missing, 'searches': searches, 'dois': len(pending - published)}
+    return {'months': missing, 'searches': searches,
+            'dois': sum(not control(controls, 'https://doi.org/' + suffix) for suffix in pending - published)}
 
 
 def published_steps(run_id):
@@ -103,9 +108,10 @@ def advance(now, directory=Path('data'), dry_run=False):
             return summarize('OpenAlex HTTP 429: wait until the next UTC day.')
     through = min(END, now.date())
     published = archive_dois(directory)
+    controls = json.loads((directory / 'collection.json').read_text(encoding='utf-8')).get('manual_review_controls')
     for index in range(position, len(PLAN)):
         country = PLAN[index]
-        counts = outstanding(directory, country, through, published)
+        counts = outstanding(directory, country, through, published, controls)
         if not any(counts.values()):
             summarize(f'Position {index + 1}: {country} already complete.')
             continue

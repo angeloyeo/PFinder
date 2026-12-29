@@ -17,6 +17,7 @@ from .contacts import html_contacts, unique, xml_contacts
 from .discovery import canonical_doi, discover, lookup_dois
 from .filters import COUNTRIES, SEARCH_COUNTRIES
 from .institutions import university_countries, combine_countries
+from .review_controls import control
 from .store import get_state, load_papers, save_papers, set_state, timestamp, utcnow
 
 DEFAULT_COUNTRIES = ','.join(SEARCH_COUNTRIES)
@@ -32,6 +33,12 @@ def educational_countries(paper, author=None):
     authors = [author] if author else paper.get('authorships', [])
     return sorted({institution['country_code'] for author in authors for institution in author.get('institutions', [])
                    if institution.get('type') == 'education' and institution.get('country_code') in COUNTRIES})
+
+
+def eligible_document(doi, work_type):
+    return (work_type in ('article', 'conference-paper')
+            or (work_type == 'software' and bool(CAPSULE_DOI.fullmatch(doi)))
+            or (work_type == 'preprint' and doi.startswith('https://doi.org/10.48550/arxiv.')))
 
 
 def evidence_blocks(blocks):
@@ -178,7 +185,7 @@ def refresh_contacts(engine, rows, now):
             row['corresponding_authors'] = unique(row.get('corresponding_authors', []) + found)
         suffix = row['doi'].split('doi.org/')[-1].lower()
         add_xml_contacts(row, metadata.get(suffix, {}))
-    save_papers(engine, pending, now)
+    engine.save_contacts(pending, now)
     return len(pending)
 
 
@@ -271,6 +278,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
     cache.mkdir(parents=True, exist_ok=True)
     legacy.CACHE = cache
     archived = load_papers(engine)
+    controls = get_state(engine, 'manual_review_controls', {})
     known = {canonical_doi(r['doi']) for r in archived}
     if period is not None:
         known.update(period.get('negative_dois', []))
@@ -359,7 +367,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
             searches.append({'country': country, 'product': term, 'page': page, 'returned': len(results), 'total': payload.get('meta', {}).get('count', 0), 'publication_start': window_start, 'publication_end': window_end})
             for p in results:
                 key = canonical_doi(p.get('doi'))
-                if (key and key not in known and (p.get('type') in ('article', 'conference-paper')
+                if (key and key not in known and not control(controls, key) and (p.get('type') in ('article', 'conference-paper')
                         or (p.get('type') == 'software' and CAPSULE_DOI.fullmatch(key)))
                         and window_start <= (p.get('publication_date') or '') <= window_end
                         and educational_countries(p)
@@ -457,7 +465,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
             for source, count in counts.items():
                 index_searches[source] = index_searches.get(source, 0) + count
             for doi, paper in found.items():
-                if (not set(scope).intersection(educational_countries(paper))
+                if (control(controls, doi) or not set(scope).intersection(educational_countries(paper))
                         or not low <= (paper.get('publication_date') or '') <= high
                         or (paper.get('type') not in ('article', 'conference-paper') and not
                             (paper.get('type') == 'preprint' and doi.startswith('https://doi.org/10.48550/arxiv.')))):
@@ -467,15 +475,18 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
                     historical_candidates[doi] = paper
     # Rotate unresolved candidates rather than checking the same newest papers every day.
     attempts = get_state(engine, 'verification_attempts', {})
+    source_queue = period['pending_verification'] if period is not None else get_state(engine, 'pending_verification', {})
+    held = {doi: value for doi, value in source_queue.items()
+            if (control(controls, doi) or {}).get('state') == 'pending'}
     if daily:
-        for doi, paper in get_state(engine, 'pending_verification', {}).items():
-            if (doi not in known and start <= paper.get('publication_date', '') <= end
+        for doi, paper in source_queue.items():
+            if (doi not in known and not control(controls, doi) and start <= paper.get('publication_date', '') <= end
                     and set(countries).intersection(educational_countries(paper))):
                 candidates.setdefault(doi, paper)
     if period is not None:
         # Only DOI and retry time are durable. Resolve old metadata in batches,
         # and keep every unresolved DOI if a provider fails or omits a work.
-        backlog = {doi: tried for doi, tried in period['pending_verification'].items() if doi not in known}
+        backlog = {doi: tried for doi, tried in source_queue.items() if doi not in known and not control(controls, doi)}
         for doi in candidates:
             backlog.setdefault(doi, '')
         scheduled = sorted(backlog, key=lambda doi: (backlog[doi], doi))[:verify_limit]
@@ -487,9 +498,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
             candidates.update((doi, p) for doi, p in recovered.items()
                               if start <= (p.get('publication_date') or '') <= end
                               and set(countries).intersection(educational_countries(p))
-                              and (p.get('type') in ('article', 'conference-paper')
-                                   or (p.get('type') == 'software' and CAPSULE_DOI.fullmatch(doi))
-                                   or (p.get('type') == 'preprint' and doi.startswith('https://doi.org/10.48550/arxiv.'))))
+                              and eligible_document(doi, p.get('type')))
             search_errors.extend(warnings)
         selected = [candidates[doi] for doi in scheduled if doi in candidates]
         for doi in scheduled:
@@ -570,7 +579,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
         verified_dois = {row['doi'] for row in confirmed}
         outstanding = {doi: paper for doi, paper in candidates.items() if doi not in verified_dois
                        and not paper.pop('_complete_negative', False)}
-        set_state(engine, 'pending_verification', outstanding)
+        set_state(engine, 'pending_verification', outstanding | held)
         set_state(engine, 'pending_searches', list(dict.fromkeys(map(tuple, pending))))
         set_state(engine, 'pending_pmc_pages', list(dict.fromkeys(pmc_pages)))
         report['pending_pmc_pages'] = len(set(pmc_pages))
@@ -583,7 +592,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
             backlog.pop(doi, None)
         period.update(pending_searches=list(dict.fromkeys(map(tuple, pending))),
                       pending_pmc_pages=list(dict.fromkeys(job[3] for job in pmc_pages)),
-                      pending_verification=backlog,
+                      pending_verification=backlog | held,
                       negative_dois={**period.get('negative_dois', {}), **negatives},
                       updated_at=timestamp(now))
         report['scheduled'] = len(scheduled)

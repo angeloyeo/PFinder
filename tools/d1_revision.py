@@ -8,6 +8,7 @@ SEARCH_INPUTS = (
     ":(glob)data/papers*.csv*",
     "data/collection.json",
     "blacklight/snapshot.py",
+    "blacklight/review_controls.py",
     "blacklight/taxonomy.py",
     "data/reviewed-paper-fields.csv",
     "tools/export_d1_search.py",

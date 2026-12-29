@@ -15,6 +15,7 @@ from blacklight.collector import educational_countries, evidence_blocks, verifie
 from blacklight.discovery import canonical_doi, lookup_dois
 from blacklight.filters import SEARCH_COUNTRIES
 from blacklight.snapshot import ROOT, SnapshotStore, read, write
+from blacklight.review_controls import control
 
 SOURCE = "Discovered via Softcite Extractions (CC BY 4.0); verified against public full text"
 
@@ -59,7 +60,7 @@ def refresh(directory=ROOT):
         doi = canonical_doi(candidates[offset]['doi'])
         pmcid = candidates[offset].get('pmcid')
         offset += 1
-        if doi and doi not in store.rows:
+        if doi and doi not in store.rows and not control(state.get('manual_review_controls'), doi):
             batch.append(doi)
             pmcids[doi] = pmcid
     if offset == start:

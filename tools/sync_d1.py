@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from blacklight.review_controls import review_key
 from tools.d1_revision import SEARCH_INPUTS, search_revision
 
 ENDPOINT = "https://pfinder-d1-preview.angeloyeo.workers.dev/internal/sync"
@@ -101,8 +102,13 @@ def plan(base, target):
         if previous.pop(doi, None) != fingerprint(item):
             changed.append(item)
     if previous:
-        raise RuntimeError("The target removed papers. An explicit deletion migration is required.")
-    changed.sort(key=lambda item: item["paper"]["doi"].lower())
+        controls = json.loads(git("show", f"{target}:data/collection.json")).get("manual_review_controls", {})
+        for doi in previous:
+            guard = controls.get(review_key(doi), {})
+            if guard.get("owned") is not True or guard.get("state") not in ("withheld", "pending"):
+                raise RuntimeError("The target removed papers without a manual withdrawal. An explicit deletion migration is required.")
+            changed.append({"withdraw_doi": doi})
+    changed.sort(key=lambda item: item.get("withdraw_doi") or item["paper"]["doi"].lower())
     digest = hashlib.sha256()
     for item in changed:
         digest.update(json.dumps(item, sort_keys=True, separators=(",", ":")).encode())
@@ -126,6 +132,11 @@ def synchronize(send, latest):
         return
     total, changed, digest = plan(base, target)
     job = {"base": base, "target": target, "total": total, "count": len(changed), "digest": digest}
+    withdrawals = sum("withdraw_doi" in item for item in changed)
+    if withdrawals:
+        if not state.get("review_withdrawals"):
+            raise RuntimeError("Deploy the D1 sync Worker with manual withdrawal support before resuming.")
+        job["withdrawals"] = withdrawals
     print(f"D1 base={base or 'empty'} target={target} snapshot={total} changed={len(changed)}")
     reads = state.get("rows_read", 0)
     writes = state.get("rows_written", 0)

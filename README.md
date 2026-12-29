@@ -12,6 +12,8 @@ This repository contains the website, paper collection tools, and published data
 
 [Explore PFinder](https://angeloyeo.github.io/PFinder/)
 
+Staff can review evidence of MATLAB or Simulink use and submit decisions for publication. [Staff review setup and local preview](review/README.md)
+
 ## Features
 
 - Search titles, authors, universities, and software usage passages.

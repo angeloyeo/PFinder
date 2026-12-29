@@ -110,6 +110,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       PAGES_URL: https://angeloyeo.github.io/PFinder
+      PFINDER_REVIEW_URL: ${{ vars.PFINDER_REVIEW_URL }}
     steps:
       - uses: actions/checkout@v4
         with:

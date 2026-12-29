@@ -37,6 +37,7 @@ const revisionPattern = /^[a-f0-9]{40}$/;
 const digestPattern = /^[a-f0-9]{64}$/;
 const isCount = value => Number.isSafeInteger(value) && value >= 0;
 const relations = ['fields', 'products', 'universities'];
+const manualSource = 'Manually verified usage evidence';
 
 function metrics(results) {
   return {
@@ -52,7 +53,7 @@ async function runSync(request, db, reply, day) {
     const legacy = revision?.match(/^pending:([a-f0-9]{40}):([a-f0-9]{40})$/);
     const pending = revision?.startsWith('pending:') &&
       job.results[0]?.target === revision.split(':').at(-1) ? job.results[0] : null;
-    return reply({protocol:2, day, revision:revision?.startsWith('pending:') ? null : revision,
+    return reply({protocol:2, review_withdrawals:true, day, revision:revision?.startsWith('pending:') ? null : revision,
       pending:pending ?? (legacy ? {base:legacy[1], target:legacy[2], cursor:0} : null),
       ...metrics([state, job])});
   }
@@ -66,8 +67,10 @@ async function runSync(request, db, reply, day) {
 
   const {base, target, digest, total, count, offset, items} = body;
   if (request.method === 'PATCH') {
+    const withdrawals = body.withdrawals ?? 0;
     if ((base !== null && !revisionPattern.test(base)) || !isCount(total) ||
-        total < 1 || !isCount(count) || count > total) {
+        !isCount(count) || !isCount(withdrawals) || withdrawals > count || count - withdrawals > total ||
+        (total === 0 && !withdrawals) || (base === null && withdrawals)) {
       return reply({error:'Invalid sync plan'}, 400);
     }
     const pending = 'pending:' + (base ?? '') + ':' + target;
@@ -122,19 +125,22 @@ async function runSync(request, db, reply, day) {
 
   if (request.method !== 'POST') return reply({error:'Unsupported method'}, 405);
   if (!isCount(offset) || !Array.isArray(items) || items.length < 1 || items.length > 20 ||
-      !items.every(item => typeof item?.paper?.doi === 'string' && item.paper.doi.startsWith('https://doi.org/') &&
+      !items.every(item => (typeof item?.withdraw_doi === 'string' &&
+        /^https:\/\/doi\.org\/10\.\d{4,9}\/[^\s|]+$/i.test(item.withdraw_doi) && Object.keys(item).length === 1) ||
+        (typeof item?.paper?.doi === 'string' && item.paper.doi.startsWith('https://doi.org/') &&
         typeof item.paper.publication_date === 'string' && typeof item.paper.discovered_at === 'string' &&
         typeof item.search_text === 'string' && typeof item.title_key === 'string' &&
-        relations.every(key => Array.isArray(item.paper[key])))) {
+        !('withdraw_doi' in item) && relations.every(key => Array.isArray(item.paper[key]))))) {
     return reply({error:'Invalid paper batch'}, 400);
   }
 
-  const dois = items.map(item => item.paper.doi.toLowerCase());
+  const dois = items.map(item => (item.withdraw_doi ?? item.paper.doi).toLowerCase());
   const lookup = await db.batch([
     db.prepare(progress),
     db.prepare(checkpoint),
     db.prepare(`
-      SELECT doi, json_array_length(record_json, '$.fields') +
+      SELECT doi, json_extract(record_json, '$.source') AS source,
+        json_array_length(record_json, '$.fields') +
         json_array_length(record_json, '$.products') +
         json_array_length(record_json, '$.universities') AS relations
       FROM papers WHERE doi IN (SELECT value FROM json_each(?))
@@ -151,6 +157,10 @@ async function runSync(request, db, reply, day) {
 
   if (job.day > day) return reply({stop:'utc_day_changed', ...metrics(lookup)});
 
+  const withdrawing = new Set(items.filter(item => item.withdraw_doi).map(item => item.withdraw_doi.toLowerCase()));
+  if (lookup[2].results.some(row => withdrawing.has(row.doi) && row.source !== manualSource)) {
+    return reply({error:'Withdrawal requires a manually published paper'}, 409);
+  }
   const oldRelations = new Map(lookup[2].results.map(row => [row.doi, row.relations]));
   const available = DAILY_BUDGET - CONTROL_RESERVE - (job.day === day ? job.charged : 0);
   let reservation = 2; // Cursor write and accounting settlement.
@@ -158,7 +168,7 @@ async function runSync(request, db, reply, day) {
   for (const {paper} of items) {
     // Count both sides of relationship updates and their indexes. Keep an
     // additional allowance for indexed paper columns and FTS shadow tables.
-    const relationCount = relations.reduce((sum, key) => sum + paper[key].length, 0);
+    const relationCount = paper ? relations.reduce((sum, key) => sum + paper[key].length, 0) : 0;
     const cost = 256 + 4 * (relationCount + (oldRelations.get(dois[length]) ?? 0));
     if (reservation + cost > available) break;
     reservation += cost;
@@ -169,7 +179,10 @@ async function runSync(request, db, reply, day) {
   const guardArgs = [target, digest, offset, day, day, reservation];
   const cursor = offset + length;
   const results = await db.batch([
-    ...items.slice(0, length).flatMap(({paper, search_text, title_key}, index) => [
+    ...items.slice(0, length).flatMap(({withdraw_doi, paper, search_text, title_key}, index) => withdraw_doi ? [
+      db.prepare(`DELETE FROM papers WHERE doi = ? AND json_extract(record_json, '$.source') = ?
+        AND EXISTS (SELECT 1 FROM sync_progress WHERE ${batchGuard})`).bind(dois[index], manualSource, ...guardArgs),
+    ] : [
       db.prepare(upsertPaper).bind(dois[index], paper.publication_date, paper.discovered_at,
         JSON.stringify(paper), ...guardArgs),
       db.prepare(upsertSearch).bind(dois[index], search_text, title_key, paper.doi, ...guardArgs),

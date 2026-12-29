@@ -1,0 +1,74 @@
+{
+  "paper_metadata": {
+    "message": "Could not verify the paper's title and DOI from its metadata.",
+    "legacy": "제목과 DOI가 일치하는 논문 메타데이터를 확인할 수 없습니다."
+  },
+  "publication_date": {
+    "message": "The publication date is missing or invalid.",
+    "legacy": "발행일을 확인할 수 없습니다."
+  },
+  "collection_period": {
+    "message": "The publication date falls outside PFinder's collection period.",
+    "legacy": "발행일이 PFinder의 수집 기간에 속하지 않습니다."
+  },
+  "document_type": {
+    "message": "The paper is retracted or its document type is outside PFinder's scope.",
+    "legacy": "철회된 논문이거나 공개 대상 문서 유형에 속하지 않습니다."
+  },
+  "affiliation": {
+    "message": "Could not verify an author's affiliation with an educational institution in a country listed for this candidate.",
+    "legacy": "해당 국가 교육기관의 저자 소속을 확인할 수 없습니다."
+  },
+  "unreadable_products": {
+    "message": "Could not read the selected products.",
+    "legacy": "선택한 제품을 확인할 수 없습니다."
+  },
+  "required_evidence": {
+    "message": "To confirm use, select a product, quote the evidence, and link to the article or supporting material.",
+    "legacy": "사용 확인에는 제품, 근거 문장, 원문 또는 보충자료의 출처 링크가 필요합니다."
+  },
+  "invalid_checkpoint": {
+    "message": "The stored checkpoint for this candidate has an invalid country or month.",
+    "legacy": "후보의 국가별 체크포인트를 확인할 수 없습니다."
+  },
+  "missing_checkpoint": {
+    "message": "The original monthly checkpoint is missing. The deferred DOI could not be returned to the verification queue.",
+    "legacy": "원래 월별 검증 체크포인트가 없어 보류 건을 복원할 수 없습니다."
+  },
+  "missing_queue_metadata": {
+    "message": "The original candidate metadata is missing. The DOI could not be returned to the verification queue.",
+    "legacy": "검증 대기열을 복원할 원본 정보가 없습니다."
+  },
+  "ineligible_doi": {
+    "message": "This DOI is invalid or excluded from publication.",
+    "legacy": "공개할 수 없는 DOI입니다."
+  },
+  "newer_decision": {
+    "message": "A newer decision has already been applied to the snapshot.",
+    "legacy": "이 판정보다 최신 버전이 이미 스냅샷에 반영되었습니다."
+  },
+  "invalid_decision": {
+    "message": "Choose a supported decision.",
+    "legacy": "지원되지 않는 판정입니다."
+  },
+  "snapshot_mismatch": {
+    "message": "The evidence or publication status in the snapshot differs from this decision. Review the record and save a correction.",
+    "legacy": "같은 판정 버전의 근거 또는 공개 상태가 스냅샷과 다릅니다. 확인 후 정정하세요."
+  },
+  "already_published": {
+    "message": "This DOI was already published through another collection process.",
+    "legacy": "이 DOI는 이미 별도 경로로 공개되어 있습니다."
+  },
+  "unreadable_metadata": {
+    "message": "Could not read the stored paper metadata.",
+    "legacy": "저장된 논문 메타데이터의 형식을 읽을 수 없습니다."
+  },
+  "lookup_failed": {
+    "message": "Could not retrieve the paper metadata. Try applying this decision again.",
+    "legacy": "메타데이터 조회에 실패했습니다. 다시 반영 요청할 수 있습니다."
+  },
+  "missing_author": {
+    "message": "Required author or affiliation details are missing from the paper metadata.",
+    "legacy": "논문 메타데이터에 필요한 저자 또는 소속 정보가 누락되었습니다."
+  }
+}

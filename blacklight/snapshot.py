@@ -8,6 +8,7 @@ import re
 from datetime import date
 from pathlib import Path
 
+from .review_controls import control
 from .taxonomy import apply_field_review, normalize_fields
 
 ROOT = Path(__file__).resolve().parents[1] / 'data'
@@ -112,11 +113,22 @@ class SnapshotStore:
     def load_papers(self):
         return [dict(row) for row in self.rows.values()]
 
-    def save_papers(self, rows, now):
+    def save_contacts(self, rows, now):
+        # Contact enrichment may update an existing manual record without
+        # replacing the reviewer's products, quotation or source.
+        updates = []
+        for row in rows:
+            previous = self.rows.get(row['doi'].lower())
+            if previous:
+                updates.append(dict(previous, corresponding_authors=row['corresponding_authors'],
+                                    contact_checked_date=row['contact_checked_date']))
+        self.save_papers(updates, now, manual=True)
+
+    def save_papers(self, rows, now, *, manual=False):
         added = 0
         for row in rows:
             key = row['doi'].lower()
-            if key in EXCLUDED_DOIS:
+            if key in EXCLUDED_DOIS or (not manual and control(self.state.get('manual_review_controls'), key)):
                 continue
             previous = self.rows.get(key)
             row = dict(row)

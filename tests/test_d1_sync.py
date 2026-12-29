@@ -30,7 +30,7 @@ class SyncProjectionTests(unittest.TestCase):
 
             git("init", "-q")
             (root / ".gitattributes").write_text("* -text\n")
-            for name in ("blacklight/__init__.py", "blacklight/snapshot.py", "blacklight/taxonomy.py",
+            for name in ("blacklight/__init__.py", "blacklight/snapshot.py", "blacklight/taxonomy.py", "blacklight/review_controls.py",
                          "tools/export_d1.py", "tools/export_d1_search.py"):
                 dest = root / name
                 dest.parent.mkdir(exist_ok=True)
@@ -100,3 +100,22 @@ class SyncProjectionTests(unittest.TestCase):
         self.assertEqual(calls[2][1]["offset"], 1)
         self.assertEqual(calls[2][1]["items"], items[1:])
         self.assertEqual(calls[3][1]["target"], pinned)
+
+    def test_only_explicit_manual_withdrawals_can_remove_a_paper(self):
+        doi = "https://doi.org/10.1000/withdrawn"
+        key = hashlib.sha256(doi.encode()).hexdigest()
+        paper = {"paper": {"doi": doi}, "search_text": "", "title_key": ""}
+        def project(revision):
+            return [paper] if revision == "base" else []
+
+        with patch.object(sync_d1, "projection", side_effect=project):
+            for guard in ({}, {"owned": False, "state": "withheld"}, {"owned": True, "state": "published"},
+                          {"owned": True, "state": "pending"}, {"owned": True, "state": "withheld"}):
+                manifest = {"manual_review_controls": {key: guard}}
+                with self.subTest(guard=guard), patch.object(sync_d1, "git", return_value=json.dumps(manifest)):
+                    if guard.get("owned") and guard["state"] in ("pending", "withheld"):
+                        total, changes, _ = sync_d1.plan("base", "target")
+                        self.assertEqual((total, changes), (0, [{"withdraw_doi": doi}]))
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "without a manual withdrawal"):
+                            sync_d1.plan("base", "target")

@@ -10,16 +10,17 @@ from collections import Counter, defaultdict
 from calendar import monthrange
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 ROOT = Path(__file__).resolve().parents[1]
 ORDER_RESEARCHER_PAGES = ROOT / 'static/researcher-pages.js'
 sys.path.insert(0, str(ROOT))
-from blacklight.snapshot import read
+from blacklight.snapshot import read, snapshot_files
 from tools.d1_revision import search_revision
 from tools.openalex_coverage import faq_coverage
 from blacklight.research_topics import topic_archive
-from blacklight.filters import SEARCH_COUNTRIES, FIELDS
+from blacklight.filters import COUNTRIES, SEARCH_COUNTRIES, FIELDS
 
 
 def archive_distribution(rows):
@@ -282,8 +283,69 @@ def write_recent_pages(directory, papers):
 
 
 
-def build(output=None):
+def public_collection(report):
+    summary = {}
+    for key in ('completed_at', 'publication_start', 'publication_end'):
+        value = report.get(key)
+        if isinstance(value, str):
+            try:
+                datetime.fromisoformat(value)
+            except ValueError:
+                continue
+            summary[key] = value
+    for key in ('searches', 'candidates', 'verified', 'new'):
+        if type(report.get(key)) is int:
+            summary[key] = report[key]
+    if isinstance(report.get('coverage_complete'), bool):
+        summary['coverage_complete'] = report['coverage_complete']
+    if isinstance(report.get('countries'), list):
+        summary['countries'] = [code for code in report['countries'] if isinstance(code, str) and code in SEARCH_COUNTRIES]
+    return summary
+
+
+def package_snapshot(directory, output):
+    """Package only verified CSV parts and the manifest fields needed to read them."""
+    state = json.loads((directory / 'collection.json').read_text(encoding='utf-8'))
+    names = snapshot_files(state)
+    manifest = {'dataset_sha256': state['dataset_sha256']}
+    if names:
+        manifest['snapshot_files'] = names
+    else:
+        names = ['papers.csv' if (directory / 'papers.csv').is_file() else 'papers.csv.gz']
+    output.mkdir(parents=True)
+    for name in names:
+        shutil.copyfile(directory / name, output / name)
+    (output / 'collection.json').write_text(json.dumps(manifest), encoding='utf-8')
+    read(output, normalize=False)
+
+
+def staff_review_url(local_url=None):
+    """Production takes a public HTTPS URL. An explicit preview uses loopback HTTP."""
+    value = (os.environ.get('PFINDER_REVIEW_URL', '') if local_url is None else local_url).strip()
+    if not value and local_url is None:
+        return ''
+    try:
+        link = urlsplit(value)
+        host = link.hostname or ''
+        valid = (not re.search(r'[\s\x00-\x1f\x7f\\?#]', value) and link.port != 0
+                 and link.username is None and link.password is None)
+        if local_url is None:
+            # DNS names for a Cloudflare-managed review host, including workers.dev.
+            dns_name = re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?', host)
+            valid = valid and link.scheme == 'https' and dns_name and not host.endswith('.localhost')
+        else:
+            valid = valid and link.scheme == 'http' and host in ('127.0.0.1', 'localhost', '::1')
+    except ValueError:
+        valid = False
+    if not valid:
+        raise ValueError('Use a loopback HTTP URL for the local preview.' if local_url is not None else
+                         'PFINDER_REVIEW_URL must be an absolute HTTPS URL on the review host, without credentials, query or fragment.')
+    return value
+
+
+def build(output=None, *, local_review_url=None):
     output = Path(output or ROOT / '_site')
+    review_url = staff_review_url(local_review_url)
     rows, state = read(ROOT / 'data')
     rss_url = json.loads((ROOT / 'rss/site-config.json').read_text(encoding='utf-8')).get('rss_url', '')
     semantic_url = ''
@@ -292,7 +354,6 @@ def build(output=None):
     for name, url in [('RSS', rss_url), ('Natural language search', semantic_url)]:
         if not url:
             continue
-        from urllib.parse import urlsplit
         parsed = urlsplit(url)
         if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError(f'{name} service URL must be a public HTTPS base URL.')
@@ -300,25 +361,37 @@ def build(output=None):
     (output / 'data').mkdir(exist_ok=True)
     shutil.copytree(ROOT / 'static', output / 'static', dirs_exist_ok=True)
     environment = Environment(loader=FileSystemLoader(ROOT / 'templates'), autoescape=select_autoescape(['html']))
+
     def asset_url(endpoint, filename):
         version = hashlib.sha256((ROOT / 'static' / filename).read_bytes()).hexdigest()[:16]
         return 'static/' + filename + '?v=' + version
+
     researchers = researcher_papers(rows, os.environ.get('PFINDER_RESEARCHER_CACHE'))
     html = environment.get_template('index.html').render(
         csrf_token='', url_for=asset_url, researcher_preview=bool(researchers['papers']),
-        coverage=faq_coverage(rows, ROOT / 'data'))
+        coverage=faq_coverage(rows, ROOT / 'data'), review_url=review_url)
     (output / 'index.html').write_text(html, encoding='utf-8')
     revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dataset = {'papers': rows, 'latest_dois': state.get('latest_dois', []),
+    # Checkpoints, verification attempts and manual controls belong to collection
+    # jobs. Publish the aggregate report fields consumed by the public site.
+    collection = public_collection(state.get('collection', {}))
+    published = {row['doi'].lower() for row in rows}
+    universities = sorted({name for row in rows for name in row['universities']})
+    mapping = state.get('university_countries', {})
+    public_mapping = {name: [code for code in mapping[name] if isinstance(code, str) and code in COUNTRIES]
+                      for name in universities if isinstance(mapping.get(name), list)}
+    dataset = {'papers': rows, 'latest_dois': [doi for doi in state.get('latest_dois', [])
+                                               if isinstance(doi, str) and doi.lower() in published],
                'metadata': {'countries': [{'code': code, 'name': name} for code, name in SEARCH_COUNTRIES.items()],
                    'fields': FIELDS, 'coverage': sorted({country for row in rows for country in row['countries']}),
-                   'universities': sorted({name for row in rows for name in row['universities']}),
-                   'university_countries': state.get('university_countries', {}),
+                   'universities': universities, 'university_countries': public_mapping,
                    'archive_publication_start': min((row['publication_date'] for row in rows), default=''),
                    'archive_publication_end': max((row['publication_date'] for row in rows), default=''),
                    'total': len(rows), 'alerts_available': bool(rss_url), 'rss_url': rss_url,
-                   'semantic_url': semantic_url, 'collection': state.get('collection', {}),
+                   'semantic_url': semantic_url, 'collection': collection,
                    'source_revision': revision, 'd1_revision': search_revision(), 'dataset_sha256': state['dataset_sha256']}}
+    if review_url:
+        dataset['metadata']['review_url'] = review_url
     (output / 'data/papers.json').write_text(json.dumps(dataset, ensure_ascii=False), encoding='utf-8')
     if semantic_url:
         # Semantic retrieval needs exact structured filters and DOI identity,
@@ -368,11 +441,30 @@ def build(output=None):
     (output / 'data/researchers.json').write_text(
         json.dumps(researchers, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f"Researcher data covers {len(researchers['papers'])} of {researchers['eligible_papers']} verified papers.")
-    shutil.copy2(ROOT / 'data/collection.json', output / 'data/collection.json')
+    public_manifest = {'dataset_sha256': state['dataset_sha256'], 'collection': collection,
+                       'latest_dois': dataset['latest_dois'], 'university_countries': public_mapping}
+    for key in ('snapshot_files', 'university_metadata_updated_at'):
+        if key in state:
+            public_manifest[key] = state[key]
+    (output / 'data/collection.json').write_text(json.dumps(public_manifest, ensure_ascii=False), encoding='utf-8')
     (output / '.nojekyll').touch()
     print('Built GitHub Pages website with ' + str(len(rows)) + ' verified papers.')
     return output
 
 
 if __name__ == '__main__':
-    build()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--snapshot-artifact', type=Path, help='Create a downloadable verified CSV snapshot in a new directory')
+    mode.add_argument('--preview-site', type=Path, help='Build the public site into a local preview directory')
+    parser.add_argument('--local-review-url', help='Loopback login URL for --preview-site')
+    args = parser.parse_args()
+    if bool(args.local_review_url) != bool(args.preview_site):
+        parser.error('--preview-site and --local-review-url are used together')
+    if args.preview_site:
+        build(args.preview_site, local_review_url=args.local_review_url)
+    elif args.snapshot_artifact:
+        package_snapshot(ROOT / 'data', args.snapshot_artifact)
+    else:
+        build()

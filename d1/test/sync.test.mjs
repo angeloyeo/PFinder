@@ -82,7 +82,7 @@ test('replayed batches preserve discovery and replace obsolete search relations'
     assert.equal((await request('PATCH', plan(revision, newer))).status, 409);
 
     const updated = {...seed, title:'Updated title', discovered_at:'2026-03-01T00:00:00+00:00',
-      fields:['New field'], products:['Simulink'], universities:['New university']};
+      fields:['New field'], products:['Simulink'], universities:['New university'], source:'Manually verified usage evidence'};
     db.exec('UPDATE sync_progress SET charged = 74900');
     assert.equal((await request('POST', batch(target, 0, updated, 'updated')).then(r => r.json())).stop, 'daily_budget');
     assert.equal((await request('PATCH', plan(revision, target)).then(r => r.json())).cursor, 0);
@@ -141,6 +141,19 @@ test('replayed batches preserve discovery and replace obsolete search relations'
     assert.equal(db.prepare('SELECT search_text FROM paper_search WHERE doi = ?').get(seed.doi).search_text, 'updated');
     assert.equal(db.prepare("SELECT count(*) AS n FROM paper_search_trigram WHERE paper_search_trigram MATCH 'original'").get().n, 0);
     assert.equal(db.prepare("SELECT count(*) AS n FROM paper_search_trigram WHERE paper_search_trigram MATCH 'updated'").get().n, 1);
+    const correction = 'e'.repeat(40);
+    const withdraw = {target:correction, digest, offset:0, items:[{withdraw_doi:seed.doi}]};
+    assert.equal((await state()).review_withdrawals, true);
+    assert.equal((await request('PATCH', {...plan(next, correction), total:2, withdrawals:1})).status, 200);
+    assert.equal((await request('POST', {...withdraw, items:[{withdraw_doi:second.doi}]})).status, 409);
+    assert.equal((await state()).pending.cursor, 0);
+    assert.equal((await request('POST', withdraw).then(r => r.json())).cursor, 1);
+    assert.equal((await request('POST', withdraw).then(r => r.json())).rows_written, 0);
+    assert.equal((await put(correction)).status, 200);
+    for (const table of ['papers','paper_search','paper_fields','paper_products','paper_universities']) {
+      assert.equal(db.prepare(`SELECT count(*) AS n FROM ${table} WHERE doi=?`).get(seed.doi).n, 0);
+    }
+    assert.equal(db.prepare("SELECT count(*) AS n FROM paper_search_trigram WHERE paper_search_trigram MATCH 'updated'").get().n, 0);
   } finally {
     if (previousTimingSafeEqual) crypto.subtle.timingSafeEqual = previousTimingSafeEqual;
     else delete crypto.subtle.timingSafeEqual;

@@ -15,6 +15,7 @@ from blacklight.collector import collect, DEFAULT_COUNTRIES
 from blacklight.filters import SEARCH_COUNTRIES
 from blacklight.snapshot import SnapshotStore, read, write
 from blacklight.institutions import combine_countries
+from blacklight.review_controls import control
 
 
 def periods(end=None, start=None):
@@ -51,9 +52,9 @@ def month_state(start, end, country, previous=None):
                 negative_dois=(previous or {}).get('negative_dois', {}), updated_at='')
 
 
-def remaining(scope):
+def remaining(scope, controls=None):
     return dict(search_pages=len(scope['pending_searches']) + len(scope['pending_pmc_pages']),
-                pending_dois=len(scope['pending_verification']))
+                pending_dois=sum(not control(controls, doi) for doi in scope['pending_verification']))
 
 
 def file_digest(path):
@@ -84,7 +85,8 @@ def collect_period(directory, *, source=None):
             scopes[key] = month_state(low.isoformat(), high.isoformat(), country, previous)
             baselines[key] = file_digest(path)
         low = high + timedelta(days=1)
-    work = sorted((key for key, scope in scopes.items() if any(remaining(scope).values())),
+    controls = state.get('manual_review_controls', {})
+    work = sorted((key for key, scope in scopes.items() if any(remaining(scope, controls).values())),
                   key=lambda key: (scopes[key]['updated_at'], key))
     budget = int(os.environ.get('COLLECT_VERIFY_LIMIT', '300'))
     if not 1 <= budget <= 1000:
@@ -101,7 +103,7 @@ def collect_period(directory, *, source=None):
                     if when != original_attempts.get(doi)}
         write(directory, [store.rows[doi] for doi in store.rows.keys() - known],
               dict(verification_attempts=attempts, university_countries=store.state.get('university_countries', {})))
-        outstanding = {key: remaining(scope) for key, scope in scopes.items()}
+        outstanding = {key: remaining(scope, controls) for key, scope in scopes.items()}
         status = 'partial' if any(any(counts.values()) for counts in outstanding.values()) else 'complete'
         report = dict(label=os.environ['BACKFILL_LABEL'], start=start.isoformat(), end=end.isoformat(),
                       status='failed' if error else status, error=error, remaining=outstanding,
@@ -160,9 +162,20 @@ def merge(directory, destination=None, expected=None):
                 raise ValueError('Invalid backfill checkpoint path.')
             target = destination / 'backfill' / path
             saved = report_path.parent / 'backfill' / path
-            if file_digest(target) not in (baseline, file_digest(saved)):
+            payload = saved.read_bytes()
+            controls = state.get('manual_review_controls')
+            if controls:
+                scope = json.loads(payload)
+                prior = json.loads(target.read_bytes()).get('pending_verification', {}) if target.exists() else {}
+                # An old artifact cannot retire a held DOI or requeue a final decision.
+                pending = scope['pending_verification']
+                scope['pending_verification'] = {doi: tried for doi, tried in pending.items() if not control(controls, doi)}
+                scope['pending_verification'].update({doi: tried for doi, tried in (pending | prior).items()
+                        if (control(controls, doi) or {}).get('state') == 'pending'})
+                payload = (json.dumps(scope, sort_keys=True, indent=2) + '\n').encode('utf-8')
+            if file_digest(target) not in (baseline, hashlib.sha256(payload).hexdigest()):
                 raise RuntimeError('Backfill month changed concurrently: ' + key)
-            checkpoint_updates[target] = saved.read_bytes()
+            checkpoint_updates[target] = payload
         store.save_papers([row for row in incoming if row['doi'].lower() not in store.rows], now)
         for doi, when in incoming_state.get('verification_attempts', {}).items():
             attempts[doi] = max(when, attempts.get(doi, ''))

@@ -18,6 +18,10 @@ on:
         description: Collect new papers before publishing
         type: boolean
         default: true
+      apply_reviews:
+        description: Process up to 30 operator-approved review applications
+        type: boolean
+        default: false
       softcite_only:
         description: Verify the next batch of Softcite candidates
         type: boolean
@@ -51,7 +55,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       PAGES_URL: https://angeloyeo.github.io/PFinder
+      PFINDER_REVIEW_URL: ${{ vars.PFINDER_REVIEW_URL }}
       REFRESH_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_data && !inputs.softcite_only && !inputs.refresh_openalex_coverage }}
+      APPLY_REVIEWS: ${{ github.ref == 'refs/heads/main' && (inputs.apply_reviews || vars.PFINDER_APPLY_REVIEWS == 'true') }}
       COLLECT_PROGRESS_FILE: .cache/collection-progress.json
       COLLECT_PUBLICATION_START: '2021-01-01'
       COLLECT_BACKFILL_MONTHS: ${{ inputs.full_backfill && '120' || '3' }}
@@ -81,6 +87,8 @@ jobs:
         run: node --test scheduler/test/*.test.mjs
       - name: Test D1 synchronization
         run: node --test d1/test/*.test.mjs
+      - name: Test private review authorization and decisions
+        run: node --test review/test/*.test.mjs
       - name: Test natural language search API
         run: node --test semantic/worker.test.mjs
       - uses: actions/setup-python@v5
@@ -110,6 +118,13 @@ jobs:
           git add data/openalex-coverage.json
           git commit -m 'Refresh OpenAlex FAQ count [skip ci]'
           git push origin HEAD:main
+      - name: Apply queued review revisions to the verified snapshot
+        if: env.APPLY_REVIEWS == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PFINDER_REVIEW_DATABASE_ID: ${{ vars.PFINDER_REVIEW_DATABASE_ID }}
+          PFINDER_REVIEW_D1_TOKEN: ${{ secrets.PFINDER_REVIEW_D1_TOKEN }}
+        run: python tools/apply_reviews.py prepare --receipt "$RUNNER_TEMP/pfinder-review-receipt.json"
       - name: Refresh CSV and check published version
         id: refresh
         env:
@@ -166,6 +181,13 @@ jobs:
       - name: Verify published revision and data
         if: steps.refresh.outputs.needs_deploy == 'true'
         run: python -u tools/verify_pages.py
+      - name: Acknowledge review revisions served by Pages
+        if: env.APPLY_REVIEWS == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PFINDER_REVIEW_DATABASE_ID: ${{ vars.PFINDER_REVIEW_DATABASE_ID }}
+          PFINDER_REVIEW_D1_TOKEN: ${{ secrets.PFINDER_REVIEW_D1_TOKEN }}
+        run: python tools/apply_reviews.py acknowledge --receipt "$RUNNER_TEMP/pfinder-review-receipt.json"
       - name: Synchronize Vectorize
         if: env.PFINDER_ENABLE_SEMANTIC_SEARCH == 'true' && env.PFINDER_SEMANTIC_URL != ''
         env:
@@ -177,12 +199,14 @@ jobs:
             exit 0
           fi
           node semantic/sync.mjs
-      - name: Keep refreshed data for inspection
+      - name: Prepare verified CSV snapshot for inspection
         if: always()
+        id: public_snapshot
+        run: python tools/build_pages.py --snapshot-artifact "$RUNNER_TEMP/verified-snapshot"
+      - name: Keep refreshed data for inspection
+        if: always() && steps.public_snapshot.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: paper-snapshot
-          path: |
-            data/papers*.csv*
-            data/collection.json
+          path: ${{ runner.temp }}/verified-snapshot
           retention-days: 7

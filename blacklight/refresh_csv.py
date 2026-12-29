@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from .collector import collect
 from .snapshot import ROOT, SnapshotStore, encode, read, write
+from .review_controls import control
 
 PROGRESS_KEYS = ('backfill_cursor', 'backfill_publication_start', 'verification_attempts', 'daily_backfill',
                  'pending_searches', 'pending_verification', 'pending_pmc_pages')
@@ -14,7 +15,11 @@ def refresh(directory=ROOT, collector=collect):
     progress_path = os.environ.get('COLLECT_PROGRESS_FILE')
     if progress_path and Path(progress_path).exists():
         progress = json.loads(Path(progress_path).read_text(encoding='utf-8'))
+        manual_pending = {doi: paper for doi, paper in state.get('pending_verification', {}).items()
+                          if (control(state.get('manual_review_controls'), doi) or {}).get('state') == 'pending'}
         state.update({key: progress[key] for key in PROGRESS_KEYS if key in progress})
+        if manual_pending:
+            state.setdefault('pending_verification', {}).update(manual_pending)
     store = SnapshotStore(rows, state)
     report = collector(store)
     # Europe PMC enriches metadata; every published paper still requires public full-text evidence.
@@ -46,8 +51,14 @@ def refresh(directory=ROOT, collector=collect):
         return encode([{**row, 'checked_date': '', 'contact_checked_date': ''} for row in items])
     changed = content(updated) != content(rows)
     if changed:
-        write(directory, updated, {key: value for key, value in store.state.items()
-                                   if key not in ('pending_verification', 'pending_searches', 'pending_pmc_pages') or not progress_path})
+        saved = {key: value for key, value in store.state.items()
+                 if key not in ('pending_verification', 'pending_searches', 'pending_pmc_pages') or not progress_path}
+        if progress_path:
+            held = {doi: paper for doi, paper in store.state.get('pending_verification', {}).items()
+                    if (control(store.state.get('manual_review_controls'), doi) or {}).get('state') == 'pending'}
+            if held:
+                saved['pending_verification'] = held
+        write(directory, updated, saved)
     print(json.dumps({'csv_changed': changed, 'papers': len(updated)}), flush=True)
     return changed
 

@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT))
 from blacklight.refresh_csv import refresh
 from blacklight.snapshot import read
 from tools.refresh_openalex_topics import refresh as refresh_topics
+from tools.build_pages import staff_review_url
 
 
 def git(*args):
@@ -21,6 +22,7 @@ def git(*args):
 
 def main():
     os.chdir(ROOT)
+    review_url = staff_review_url()
     changed = False
     softcite = os.environ.get('REFRESH_SOFTCITE') == 'true'
     if softcite or os.environ.get('REFRESH_DATA') == 'true':
@@ -52,7 +54,8 @@ def main():
                                          headers={'Cache-Control': 'no-cache'})
         with urllib.request.urlopen(request, timeout=20) as response:
             published = json.load(response)['metadata']
-        needs_deploy = published.get('dataset_sha256') != state['dataset_sha256'] or published.get('source_revision') != revision
+        needs_deploy = (published.get('dataset_sha256') != state['dataset_sha256']
+                        or published.get('source_revision') != revision or published.get('review_url', '') != review_url)
     except (OSError, ValueError, KeyError):
         pass
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:

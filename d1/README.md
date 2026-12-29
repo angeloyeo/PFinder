@@ -71,7 +71,10 @@ finishes. The Worker marks a revision complete after every item in the plan is
 applied and the paper and search counts agree with the target. A legacy pending
 checkpoint uses its saved base and target and starts the new cursor at zero.
 If no baseline exists, the initial pass compares all target papers through
-the Worker upserts. Removal needs a separate migration.
+the Worker upserts. When a manual review withdraws a paper previously published
+by that review path, the sync client checks the target manifest's DOI guard and
+sends the removal through the same resumable batch. The database cascades the
+removal to search and relation tables. Other removals require a separate migration.
 
 The sync allowance is 75,000 D1 rows written per UTC day. Before dispatching a
 batch, the Worker reserves space for paper, relation, index and checkpoint writes.
