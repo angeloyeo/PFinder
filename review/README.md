@@ -57,6 +57,8 @@ py -3 -m http.server 8792 --bind 127.0.0.1 --directory .cache/review/public-site
 
 2. Cloudflare 대시보드에서 **Workers & Pages → pfinder-review → Access → Protect this Worker behind Access**를 엽니다. **All traffic**을 선택하고 **Authentication policy**에서 승인할 이메일 또는 IdP 그룹을 지정한 **Allow** 정책을 선택한 뒤 **Apply Access**를 누릅니다. Zero Trust의 해당 Access 앱에서 로그인 공급자(조직 IdP 또는 이메일 일회용 PIN)와 허용 대상을 확인합니다. 팀 도메인(예: `team.cloudflareaccess.com`, 프로토콜 제외)을 `vars.ACCESS_TEAM_DOMAIN`에, 이 앱의 **Application Audience (AUD)** 값을 `vars.ACCESS_AUD`에 입력합니다. [Cloudflare의 Worker별 Access 설정 안내](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#protect-one-worker)
 
+   **Access 탭이 보이지 않을 때**는 **Settings → Domains & Routes**에서 운영용 `workers.dev` 행 오른쪽의 **…**를 엽니다. **Cloudflare Access** 또는 **Enable Cloudflare Access**가 보이면 켠 뒤 **Manage Cloudflare Access**로 들어갑니다. 해당 호스트의 **Allow** 정책에서 **Include → Emails**로 운영진 이메일을 지정합니다. 이 메뉴도 없으면 같은 계정의 **Zero Trust**를 열어 팀 초기 설정이 끝났는지, 대시보드 사용자에게 Workers와 Access 앱 관리 권한이 모두 있는지 확인합니다. [Cloudflare의 메뉴 스크린샷](https://developers.cloudflare.com/changelog/post/2025-10-03-one-click-access-for-workers/) · [Zero Trust 초기 설정](https://developers.cloudflare.com/cloudflare-one/setup/)
+
 3. Access에서 승인한 운영진 이메일을 `review_members`에도 등록합니다. 아래 예시 주소는 실제 허용할 주소로 바꾸세요. 최신 `main`에서 검토할 국가 코드를 지정해 후보를 준비하고 같은 비공개 D1에 가져옵니다. 운영할 국가마다 이 과정을 반복하면 **Country**에서 선택할 수 있습니다.
 
    ```powershell
@@ -68,7 +70,7 @@ py -3 -m http.server 8792 --bind 127.0.0.1 --directory .cache/review/public-site
    }
    ```
 
-4. Worker의 **Access** 탭에서 **All traffic** 보호가 적용되었는지 확인합니다. 이제 운영 설정 파일에서 `workers_dev`를 `true`로 바꾸고 `preview_urls`는 `false`로 유지한 뒤 `& $wrangler deploy --config review/wrangler.production.jsonc`를 실행합니다. Worker 대시보드의 실제 호스트로 `https://pfinder-review.<계정-하위도메인>.workers.dev/review/`를 엽니다. 로그인 전에는 Access가 인증을 요구하고, 승인된 운영진은 화면을 볼 수 있습니다. 화면과 `/review/api/session`은 매 요청마다 Access 서명·팀·AUD·유효기간과 D1 명단을 확인합니다. 검증이 끝나면 이 운영 URL을 GitHub 저장소 **Settings → Secrets and variables → Actions → Variables**의 `PFINDER_REVIEW_URL`에 설정하고 Pages를 빌드합니다. 공개 홈페이지 하단의 **Staff review**가 이 URL로 연결됩니다.
+4. Access 앱이 운영 트래픽을 보호하는지 확인합니다. Worker 단위로 설정했다면 **All traffic**이 선택되어 있어야 합니다. 호스트 단위로 설정했다면 앱에 운영용 `workers.dev` 주소 전체와 운영진 정책이 표시되어야 합니다. 이제 운영 설정 파일에서 `workers_dev`를 `true`로 바꾸고 `preview_urls`는 `false`로 유지한 뒤 `& $wrangler deploy --config review/wrangler.production.jsonc`를 실행합니다. Worker 대시보드의 실제 호스트로 `https://pfinder-review.<계정-하위도메인>.workers.dev/review/`를 엽니다. 로그인 전에는 Access가 인증을 요구하고, 승인된 운영진은 화면을 볼 수 있습니다. 화면과 `/review/api/session`은 매 요청마다 Access 서명·팀·AUD·유효기간과 D1 명단을 확인합니다. 검증이 끝나면 이 운영 URL을 GitHub 저장소 **Settings → Secrets and variables → Actions → Variables**의 `PFINDER_REVIEW_URL`에 설정하고 Pages를 빌드합니다. 공개 홈페이지 하단의 **Staff review**가 이 URL로 연결됩니다.
 
    자체 도메인을 사용할 때는 Cloudflare Zero Trust **Access → Applications**에서 해당 호스트 전체를 보호하는 Self-hosted 앱과 허용 정책을 구성합니다. 그 앱의 AUD를 사용하고 `routes`에 `[{"pattern":"review.example.org","custom_domain":true}]`처럼 실제 호스트를 지정합니다. 이 경우에는 `workers_dev`를 `false`로 유지하고 자체 도메인의 `/review/`를 `PFINDER_REVIEW_URL`로 사용합니다.
 
