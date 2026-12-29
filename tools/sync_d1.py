@@ -37,7 +37,11 @@ def request(token, method, payload=None):
     req = urllib.request.Request(
         ENDPOINT, method=method,
         data=None if payload is None else json.dumps(payload).encode(),
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "PFinder-D1-Sync/2",
+        },
     )
     try:
         with urllib.request.urlopen(req, timeout=45) as response:
