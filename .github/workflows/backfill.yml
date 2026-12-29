@@ -37,7 +37,7 @@ jobs:
     if: inputs.publish_run_id == ''
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
+      matrix: ${{ steps.split.outputs.matrix }}
       end: ${{ steps.plan.outputs.end }}
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +53,18 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - id: plan
         run: python tools/backfill.py plan
+      - id: split
+        env:
+          PERIODS: ${{ steps.plan.outputs.matrix }}
+        run: |
+          matrix=$(jq -c --arg countries "$COLLECT_COUNTRIES" '
+            ($countries | split(",") | map(gsub("^ +| +$"; "") | ascii_upcase) | unique) as $codes
+            | if ($codes | length) == 2
+              then {include: [.include[] as $period | $codes[] as $code | $period + {country: $code, artifact: ($period.label + "-" + $code), budget: "150"}]}
+              else {include: [.include[] | . + {country: $countries, artifact: .label, budget: "300"}]}
+              end
+          ' <<< "$PERIODS")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   collect:
     needs: plan
@@ -77,7 +89,8 @@ jobs:
           COLLECT_PUBLICATION_START: ${{ matrix.start }}
           COLLECT_PUBLICATION_END: ${{ matrix.end }}
           COLLECT_MAX_PAGES: '5'
-          COLLECT_VERIFY_LIMIT: '300'
+          COLLECT_COUNTRIES: ${{ matrix.country }}
+          COLLECT_VERIFY_LIMIT: ${{ matrix.budget }}
           COLLECT_VERIFY_WORKERS: '8'
           COLLECT_REFRESH_CONTACTS: '0'
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
@@ -91,7 +104,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: backfill-${{ matrix.label }}
+          name: backfill-${{ matrix.artifact }}
           path: _backfill/
           overwrite: true
           retention-days: 7
@@ -147,7 +160,7 @@ jobs:
         if: steps.merge.outputs.rate_limited == 'true'
         run: echo "OpenAlex returned HTTP 429. The historical queue waits until the next UTC day."
       - name: Mark periods needing retry
-        if: steps.merge.outputs.incomplete == 'true'
+        if: steps.merge.outputs.incomplete == 'true' || needs.collect.result == 'failure'
         run: |
           echo "Country-month checkpoints and verified papers were published. Rerun the remaining quarters to resume pending pages and DOI checks."
           exit 1
