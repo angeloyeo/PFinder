@@ -30,7 +30,7 @@ QUEUED = """
       JOIN review_candidates c ON c.doi=a.doi AND c.revision=a.revision
       JOIN review_decisions d ON d.doi=a.doi AND d.revision=a.revision
      WHERE a.state='queued'
-     ORDER BY a.requested_at, a.doi LIMIT 30
+     ORDER BY a.requested_at, a.doi
 """
 ACK = """UPDATE review_applications SET state=?, applied_at=?, error=?
            WHERE doi=? AND revision=? AND state='queued'"""

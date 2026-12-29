@@ -19,7 +19,7 @@ on:
         type: boolean
         default: true
       apply_reviews:
-        description: Process up to 30 operator-approved review applications
+        description: Process all queued staff review updates
         type: boolean
         default: false
       softcite_only:

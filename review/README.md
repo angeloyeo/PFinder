@@ -75,7 +75,7 @@ py -3 -m http.server 8792 --bind 127.0.0.1 --directory .cache/review/public-site
    자체 도메인을 사용할 때는 Cloudflare Zero Trust **Access → Applications**에서 해당 호스트 전체를 보호하는 Self-hosted 앱과 허용 정책을 구성합니다. 그 앱의 AUD를 사용하고 `routes`에 `[{"pattern":"review.example.org","custom_domain":true}]`처럼 실제 호스트를 지정합니다. 이 경우에는 `workers_dev`를 `false`로 유지하고 자체 도메인의 `/review/`를 `PFINDER_REVIEW_URL`로 사용합니다.
 
 5. GitHub Actions 변수 `CLOUDFLARE_ACCOUNT_ID`, `PFINDER_REVIEW_DATABASE_ID`와 Secret `PFINDER_REVIEW_D1_TOKEN`을 설정합니다. 토큰은 해당 계정의 D1 읽기·쓰기(**D1 Edit**)에 사용합니다. Cloudflare가 제공하는 계정 범위를 최소화하고, Worker 배포나 DNS 편집 권한은 부여하지 않습니다.
-6. GitHub Actions의 **Refresh papers and publish Pages**를 `main`에서 `apply_reviews=true`, `refresh_data=false`로 실행하면 대기 중인 신청 최대 30건을 처리합니다. 이후 해당 워크플로가 실행될 때마다 처리하려면 저장소 변수 `PFINDER_APPLY_REVIEWS=true`를 설정합니다. 스냅샷 푸시 뒤 게시에 실패한 경우 같은 워크플로를 다시 실행합니다. 기존 버전을 재사용하고 Pages의 리비전과 CSV 해시를 확인한 뒤 반영 완료로 기록합니다.
+6. GitHub Actions의 **Refresh papers and publish Pages**를 `main`에서 `apply_reviews=true`, `refresh_data=false`로 실행하면 조회 시점에 대기 중인 반영 요청을 모두 처리합니다. 이후 해당 워크플로가 실행될 때마다 처리하려면 저장소 변수 `PFINDER_APPLY_REVIEWS=true`를 설정합니다. 스냅샷 푸시 뒤 게시에 실패한 경우 같은 워크플로를 다시 실행합니다. 기존 버전을 재사용하고 Pages의 리비전과 CSV 해시를 확인한 뒤 반영 완료로 기록합니다.
 7. 공개 검색 D1을 사용하는 배포에는 이번 버전의 `d1/worker.mjs`도 반영합니다(`& $wrangler deploy --config d1/wrangler.jsonc`). 기존 **Synchronize D1** 워크플로가 같은 공개 스냅샷을 동기화합니다. 수동으로 공개한 뒤 회수한 DOI만 삭제 대상으로 보내며, 검색·관계 인덱스와 동기화 커서를 함께 갱신합니다. 수동 검토용 테이블은 공개 검색 D1 마이그레이션에 포함되지 않습니다.
 
 ### 운영진 추가와 회수
