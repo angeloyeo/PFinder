@@ -607,7 +607,7 @@
     },
     "start": "2021-01-01"
   },
-  "dataset_sha256": "4b6c5504b64abaf0565fde379d1c413fa893636f3d81cbd48a1da9f74a7971a6",
+  "dataset_sha256": "57131e8177becca9859a215bd442191ac502ebb76385e174728b7d98ef32753b",
   "latest_dois": [
     "https://doi.org/10.3390/met11020220",
     "https://doi.org/10.3390/s21020642",
@@ -627,8 +627,16 @@
     "https://doi.org/10.4236/acs.2021.112018",
     "https://doi.org/10.1038/s41598-021-81129-3",
     "https://doi.org/10.4236/jamp.2021.94055",
-    "https://doi.org/10.1016/j.jtauto.2021.100096"
+    "https://doi.org/10.1016/j.jtauto.2021.100096",
+    "https://doi.org/10.1155/2021/4925433"
   ],
+  "manual_review_controls": {
+    "41b5444a5a4b30f83dca6ee311af5da6b381228db8265803f6a5b58a844e6f77": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    }
+  },
   "snapshot_files": [
     "papers.csv",
     "papers-002.csv",
