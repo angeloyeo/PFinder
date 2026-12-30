@@ -60,7 +60,7 @@ def search_index(source, start, end, product):
     return [(row.get('externalIds') or {}).get('DOI') for row in data['data'][:40]]
 
 
-def lookup_dois(dois, countries):
+def lookup_dois(dois, countries, *, lookup_failures=None):
     """Resolve canonical DOIs through OpenAlex without losing a failed batch."""
     works, warnings = {}, []
     for offset in range(0, len(dois), 40):
@@ -75,6 +75,9 @@ def lookup_dois(dois, countries):
             results = json.loads(response['body'])['results']
         except (ValueError, KeyError):
             warnings.append('Supplementary DOI affiliation lookup failed')
+            if lookup_failures is not None:
+                lookup_failures.update(dict.fromkeys(batch, 'metadata_lookup_failed'))
+                lookup_failures.update(dict.fromkeys(dois[offset + len(batch):], 'metadata_lookup_interrupted'))
             break
         for work in results:
             doi = canonical_doi(work.get('doi'))

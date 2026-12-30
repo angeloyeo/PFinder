@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from blacklight.review_controls import control
+from blacklight.backfill_retry import RETRY_INTERVAL, backfill_history, due_time
 
 # The numbered prefix is immutable once submitted. Reorder the remaining suffix as needed.
 PLAN = ('CN', 'US', 'IN', 'FR', 'CN', 'US', 'GB', 'IT', 'CN', 'US',
@@ -44,10 +45,11 @@ def archive_dois(directory):
     return dois
 
 
-def outstanding(directory, country, through, published, controls=None):
+def outstanding(directory, country, through, published, controls=None, *, history, now):
     first_month = START
     missing = searches = 0
-    pending = set()
+    pending, due = set(), set()
+    cutoff = now - RETRY_INTERVAL
     while first_month <= through:
         next_month = (first_month.replace(day=28) + timedelta(days=4)).replace(day=1)
         month_end = min(through, next_month - timedelta(days=1))
@@ -58,10 +60,16 @@ def outstanding(directory, country, through, published, controls=None):
             checkpoint = json.loads(path.read_text(encoding='utf-8'))
             missing += checkpoint['end'] < month_end.isoformat()
             searches += len(checkpoint['pending_searches']) + len(checkpoint['pending_pmc_pages'])
-            pending.update(canonical(doi) for doi in checkpoint['pending_verification'])
+            for doi, tried in checkpoint['pending_verification'].items():
+                suffix = canonical(doi)
+                key = 'https://doi.org/' + suffix
+                if suffix in published or control(controls, key):
+                    continue
+                pending.add(key)
+                if due_time(key, tried, history, cutoff) is not None:
+                    due.add(key)
         first_month = next_month
-    return {'months': missing, 'searches': searches,
-            'dois': sum(not control(controls, 'https://doi.org/' + suffix) for suffix in pending - published)}
+    return {'months': missing, 'searches': searches, 'dois': len(due), 'deferred': len(pending - due)}
 
 
 def published_steps(run_id):
@@ -93,10 +101,18 @@ def advance(now, directory=Path('data'), dry_run=False):
     active = active_run()
     if active:
         return summarize(f'Waiting for active workflow {active["id"]}: {active["name"]}.')
-    runs = api('actions/workflows/backfill.yml/runs?branch=main&per_page=100')['workflow_runs']
-    submitted = [int(match[1]) for run in runs if (match := TITLE.fullmatch(run['display_title']))]
-    position = max(submitted, default=0)
-    if position >= len(PLAN):
+    path = 'actions/workflows/backfill.yml/runs?branch=main&per_page=100'
+    runs = api(path)['workflow_runs']
+    page = runs
+    submitted = set()
+    page_number = 1
+    while page:
+        submitted.update(int(match[1]) for run in page if (match := TITLE.fullmatch(run['display_title'])))
+        if len(page) < 100 or len(submitted) == len(PLAN):
+            break
+        page_number += 1
+        page = api(f'{path}&page={page_number}')['workflow_runs']
+    if all(position in submitted for position in range(1, len(PLAN) + 1)):
         return summarize(f'All {len(PLAN)} registered positions have been submitted.')
     if runs:
         prior = runs[0]
@@ -108,24 +124,27 @@ def advance(now, directory=Path('data'), dry_run=False):
             return summarize('OpenAlex HTTP 429: wait until the next UTC day.')
     through = min(END, now.date())
     published = archive_dois(directory)
-    controls = json.loads((directory / 'collection.json').read_text(encoding='utf-8')).get('manual_review_controls')
-    for index in range(position, len(PLAN)):
-        country = PLAN[index]
-        counts = outstanding(directory, country, through, published, controls)
-        if not any(counts.values()):
-            summarize(f'Position {index + 1}: {country} already complete.')
+    state = json.loads((directory / 'collection.json').read_bytes())
+    controls = state.get('manual_review_controls')
+    history = backfill_history(directory, state.get('verification_attempts', {}))
+    for position, country in enumerate(PLAN, 1):
+        if position in submitted:
             continue
-        message = f'Position {index + 1}/{len(PLAN)}: {country}, {json.dumps(counts)}.'
+        counts = outstanding(directory, country, through, published, controls, history=history, now=now)
+        if not (counts['months'] or counts['searches'] or counts['dois']):
+            summarize(f'Position {position}: {country} has no work due ({counts["deferred"]} deferred).')
+            continue
+        message = f'Position {position}/{len(PLAN)}: {country}, {json.dumps(counts)}.'
         if dry_run:
             return summarize(f'Dry run: {message}')
         active = active_run()
         if active:
             return summarize(f'Waiting for workflow {active["id"]}; dispatch skipped.')
         subprocess.run(['gh', 'workflow', 'run', 'backfill.yml', '--ref', 'main',
-                        '-f', f'queue_item={index + 1}', '-f', f'countries={country}',
+                        '-f', f'queue_item={position}', '-f', f'countries={country}',
                         '-f', f'start_date={START}', '-f', f'end_date={through}'], check=True)
         return summarize(f'Submitted {message}')
-    return summarize('All remaining registered positions already have no outstanding work.')
+    return summarize('No registered batch has work due now.')
 
 
 if __name__ == '__main__':

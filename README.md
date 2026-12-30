@@ -30,6 +30,22 @@ The archive is updated through recurring literature searches targeting papers pu
 Natural language search uses a Cloudflare Worker and Vectorize when configured.
 See the [deployment and indexing guide](semantic/README.md).
 
+## Investigating the historical verification queue
+
+For an unresolved DOI, open its country and month under `data/backfill/<country>/<YYYY-MM>.json`.
+Look up its canonical `https://doi.org/…` key in `awaiting_history`. The entry gives the
+first and latest recorded assignment times in UTC, the latest reason, and a count for each
+reason observed in that country and month. Recording starts with the first unresolved
+assignment after this feature was deployed. A missing entry means no reason has been
+recorded in that checkpoint yet. The entry is removed when the DOI leaves that queue.
+
+Search a collection job's log for `"stage": "awaiting"` to see individual assignments.
+The job summary and the merged backfill report in `data/collection.json` count reasons
+per assignment. These distinguish a failed metadata request, a lookup interrupted before
+its batch, a DOI omitted from the response, an out-of-scope result, a failed full-text
+request, a detected access block, insufficient usable text, and text without qualifying
+evidence. Waiting for the 24-hour retry interval adds no assignment to these counts.
+
 ## J-STAGE review list
 
 Set the repository variable `PFINDER_JSTAGE_REVIEW=true` after confirming that

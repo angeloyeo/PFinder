@@ -6,12 +6,15 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from blacklight.collector import collect, DEFAULT_COUNTRIES
+from blacklight.backfill_retry import RETRY_INTERVAL, backfill_history, due_time, merge_attempts
+from blacklight.store import utcnow
 from blacklight.filters import SEARCH_COUNTRIES
 from blacklight.snapshot import SnapshotStore, read, write
 from blacklight.institutions import combine_countries
@@ -49,12 +52,13 @@ def month_state(start, end, country, previous=None):
     return dict(start=start, end=end, country=country,
                 pending_searches=[[start, end, country, term, 1] for term in ('MATLAB', 'Simulink')],
                 pending_pmc_pages=[None], pending_verification=(previous or {}).get('pending_verification', {}),
+                awaiting_history=(previous or {}).get('awaiting_history', {}),
                 negative_dois=(previous or {}).get('negative_dois', {}), updated_at='')
 
 
-def remaining(scope, controls=None):
+def remaining(scope, controls=None, published=()):
     return dict(search_pages=len(scope['pending_searches']) + len(scope['pending_pmc_pages']),
-                pending_dois=sum(not control(controls, doi) for doi in scope['pending_verification']))
+                pending_dois=sum(doi not in published and not control(controls, doi) for doi in scope['pending_verification']))
 
 
 def file_digest(path):
@@ -86,13 +90,21 @@ def collect_period(directory, *, source=None):
             baselines[key] = file_digest(path)
         low = high + timedelta(days=1)
     controls = state.get('manual_review_controls', {})
-    work = sorted((key for key, scope in scopes.items() if any(remaining(scope, controls).values())),
-                  key=lambda key: (scopes[key]['updated_at'], key))
+    history = backfill_history(source, state.get('verification_attempts', {}))
+    def has_due_work(scope, cutoff):
+        if scope['pending_searches'] or scope['pending_pmc_pages']:
+            return True
+        return any(doi not in store.rows and not control(controls, doi)
+                   and due_time(doi, tried, history, cutoff) is not None
+                   for doi, tried in scope['pending_verification'].items())
+
+    work = sorted(scopes, key=lambda key: (scopes[key]['updated_at'], key))
     budget = int(os.environ.get('COLLECT_VERIFY_LIMIT', '300'))
     if not 1 <= budget <= 1000:
         raise ValueError('Verification budget must be between 1 and 1000.')
     deadline = time.monotonic() + 40 * 60
     captured = dict(new=0, verified=0, searches=0, warnings=[], countries=countries, openalex_rate_limited=False)
+    captured['pending_reasons'] = Counter()
     known = set(store.rows)
     original_attempts = dict(state.get('verification_attempts', {}))
     error, checkpoints = '', {}
@@ -103,8 +115,11 @@ def collect_period(directory, *, source=None):
                     if when != original_attempts.get(doi)}
         write(directory, [store.rows[doi] for doi in store.rows.keys() - known],
               dict(verification_attempts=attempts, university_countries=store.state.get('university_countries', {})))
-        outstanding = {key: remaining(scope, controls) for key, scope in scopes.items()}
-        status = 'partial' if any(any(counts.values()) for counts in outstanding.values()) else 'complete'
+        outstanding = {key: remaining(scope, controls, store.rows) for key, scope in scopes.items()}
+        status = 'complete'
+        if any(any(counts.values()) for counts in outstanding.values()):
+            cutoff = utcnow() - RETRY_INTERVAL
+            status = 'partial' if any(has_due_work(scope, cutoff) for scope in scopes.values()) else 'deferred'
         report = dict(label=os.environ['BACKFILL_LABEL'], start=start.isoformat(), end=end.isoformat(),
                       status='failed' if error else status, error=error, remaining=outstanding,
                       checkpoints=checkpoints, collection=captured)
@@ -119,11 +134,18 @@ def collect_period(directory, *, source=None):
             if budget <= 0 or time.monotonic() >= deadline:
                 break
             scope = scopes[key]
-            result = collect(store, countries_override=[scope['country']], period=scope, period_limit=budget)
+            now = utcnow()
+            if not has_due_work(scope, now - RETRY_INTERVAL):
+                continue
+            result = collect(store, now=now, countries_override=[scope['country']], period=scope,
+                             period_limit=budget, retry_history=history)
+            captured['pending_reasons'].update(result['pending_reasons'])
             for metric in ('new', 'verified', 'searches'):
                 captured[metric] += result[metric]
             notes = result['errors'] + result['warnings']
             captured['warnings'].extend(notes)
+            if result['verification_failures'] and not result['new']:
+                error = f"Full-text verification failed for {result['verification_failures']} candidates."
             captured['openalex_rate_limited'] |= result['openalex_rate_limited'] or any(
                 '429' in note and 'OpenAlex' in note for note in notes)
             budget -= result['scheduled']
@@ -142,8 +164,12 @@ def collect_period(directory, *, source=None):
             summary.write('\nCountry / month | Pending searches | Pending DOIs\n--- | ---: | ---:\n')
             for key, counts in report['remaining'].items():
                 summary.write(f"{key[:-5]} | {counts['search_pages']} | {counts['pending_dois']}\n")
+            if captured['pending_reasons']:
+                summary.write('\nUnresolved assignments in this job | Count\n--- | ---:\n')
+                for reason, count in captured['pending_reasons'].most_common():
+                    summary.write(f"{reason.replace('_', ' ')} | {count}\n")
     print(json.dumps({'period': report['label'], 'status': report['status'], 'error': error, 'new': captured['new']}), flush=True)
-    return report['status'] == 'complete'
+    return report['status'] in ('complete', 'deferred')
 
 
 def merge(directory, destination=None, expected=None):
@@ -172,21 +198,23 @@ def merge(directory, destination=None, expected=None):
                 scope['pending_verification'] = {doi: tried for doi, tried in pending.items() if not control(controls, doi)}
                 scope['pending_verification'].update({doi: tried for doi, tried in (pending | prior).items()
                         if (control(controls, doi) or {}).get('state') == 'pending'})
+                if 'awaiting_history' in scope:
+                    scope['awaiting_history'] = {doi: record for doi, record in scope['awaiting_history'].items()
+                                                 if doi in scope['pending_verification']}
                 payload = (json.dumps(scope, sort_keys=True, indent=2) + '\n').encode('utf-8')
             if file_digest(target) not in (baseline, hashlib.sha256(payload).hexdigest()):
                 raise RuntimeError('Backfill month changed concurrently: ' + key)
             checkpoint_updates[target] = payload
         store.save_papers([row for row in incoming if row['doi'].lower() not in store.rows], now)
-        for doi, when in incoming_state.get('verification_attempts', {}).items():
-            attempts[doi] = max(when, attempts.get(doi, ''))
+        merge_attempts(attempts, incoming_state.get('verification_attempts', {}))
         store.state['university_countries'] = combine_countries(
             store.state.get('university_countries', {}), incoming_state.get('university_countries', {}))
         reports.append(report)
     if not reports:
         raise RuntimeError('No validated backfill snapshots were downloaded.')
     expected = expected or periods()
-    completed = {report['label'] for report in reports if report['status'] == 'complete'}
-    missing = [period['label'] for period in expected if period['label'] not in completed]
+    finished = {report['label'] for report in reports if report['status'] in ('complete', 'deferred')}
+    missing = [period['label'] for period in expected if period['label'] not in finished]
     summaries = [{key: report[key] for key in ['label', 'start', 'end', 'status']} |
                  {'new': report['collection'].get('new', 0),
                   'verified': report['collection'].get('verified', 0),
@@ -200,6 +228,11 @@ def merge(directory, destination=None, expected=None):
                   searches=sum(item['collection'].get('searches', 0) for item in reports),
                   verified=sum(item['collection'].get('verified', 0) for item in reports),
                   countries=sorted({country for item in reports for country in item['collection'].get('countries', [])}))
+    if all('pending_reasons' in item['collection'] for item in reports):
+        reasons = Counter()
+        for item in reports:
+            reasons.update(item['collection']['pending_reasons'])
+        report['pending_reasons'] = dict(reasons)
     store.state.update(collection=report, verification_attempts=attempts,
                        backfill_publication_start='2021-01-01', backfill_cursor=0)
     write(destination, store.load_papers(), store.state)

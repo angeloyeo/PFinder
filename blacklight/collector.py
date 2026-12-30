@@ -5,6 +5,7 @@ import os
 import re
 import tempfile
 import time
+from collections import Counter
 from xml.etree import ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
@@ -12,6 +13,7 @@ from threading import Event, Lock
 from urllib.parse import urlencode, urlparse
 
 from . import legacy_monitor as legacy
+from .backfill_retry import RETRY_INTERVAL, due_time
 from .code_ocean import CAPSULE_DOI, evidence as capsule_evidence
 from .contacts import html_contacts, unique, xml_contacts
 from .discovery import canonical_doi, discover, lookup_dois
@@ -72,10 +74,12 @@ def pmc_body(meta):
 
 def verify(paper, meta):
     paper.pop('_complete_negative', None)
+    paper.pop('_pending_reason', None)
     quotes, evidence_urls, checked, errors = [], [], [], []
     if paper.get('type') == 'software' and CAPSULE_DOI.fullmatch(paper['doi']):
         findings = capsule_evidence(legacy.request, doi=paper['doi'])
         if not findings:
+            paper['_pending_reason'] = 'capsule_without_evidence'
             return None
         quotes, evidence_urls = map(list, zip(*findings))
         row = verified_row(paper, {}, quotes, list(dict.fromkeys(evidence_urls)), [])
@@ -96,8 +100,11 @@ def verify(paper, meta):
         raw = result.get('body', '')
         capsule_links.append(raw)
         contacts.extend(html_contacts(raw, corresponding_names, result.get('url', url)))
-        if result.get('error') or re.search(r'Checking your browser|Just a moment|Access Denied|sgcaptcha|Enable JavaScript and cookies', raw[:6000], re.I):
-            errors.append('Full text unavailable or blocked')
+        if result.get('error'):
+            errors.append('request_failed')
+            continue
+        if re.search(r'Checking your browser|Just a moment|Access Denied|sgcaptcha|Enable JavaScript and cookies', raw[:6000], re.I):
+            errors.append('access_blocked')
             continue
         parser = legacy.Paragraphs()
         parser.feed(raw)
@@ -135,6 +142,15 @@ def verify(paper, meta):
     log_stage('verification', doi=paper['doi'], status=status,
               parsed=len(checked), blocked_or_failed=len(errors))
     if not quotes:
+        if not paper.get('_complete_negative'):
+            if checked:
+                paper['_pending_reason'] = 'text_without_evidence'
+            elif 'access_blocked' in errors:
+                paper['_pending_reason'] = 'access_blocked'
+            elif errors:
+                paper['_pending_reason'] = 'full_text_request_failed'
+            else:
+                paper['_pending_reason'] = 'no_usable_text'
         return None
     return verified_row(paper, meta, quotes, evidence_urls, contacts)
 
@@ -259,7 +275,7 @@ def publication_start(now):
     return start.isoformat()
 
 
-def collect(engine, now=None, countries_override=None, *, period=None, period_limit=None):
+def collect(engine, now=None, countries_override=None, *, period=None, period_limit=None, retry_history=None):
     now = now or utcnow()
     countries = set(countries_override or os.environ.get('COLLECT_COUNTRIES', DEFAULT_COUNTRIES).split(','))
     countries = sorted(c.strip().upper() for c in countries if c.strip())
@@ -484,25 +500,34 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
                     and set(countries).intersection(educational_countries(paper))):
                 candidates.setdefault(doi, paper)
     if period is not None:
-        # Only DOI and retry time are durable. Resolve old metadata in batches,
-        # and keep every unresolved DOI if a provider fails or omits a work.
+        # Resolve old metadata in batches and keep unresolved assignments queued.
         backlog = {doi: tried for doi, tried in source_queue.items() if doi not in known and not control(controls, doi)}
         for doi in candidates:
             backlog.setdefault(doi, '')
-        scheduled = sorted(backlog, key=lambda doi: (backlog[doi], doi))[:verify_limit]
+        history = retry_history if retry_history is not None else dict(attempts)
+        cutoff = now - RETRY_INTERVAL
+        due = {doi: last for doi, tried in backlog.items()
+               if (last := due_time(doi, tried, history, cutoff)) is not None}
+        scheduled = sorted(due, key=lambda doi: (due[doi], doi))[:verify_limit]
+        pending_reasons = {}
         missing = [doi for doi in scheduled if doi not in candidates]
         if missing and rate_limited.is_set():
             scheduled = [doi for doi in scheduled if doi in candidates]
         elif missing:
-            recovered, warnings = lookup_dois(missing, countries)
+            recovered, warnings = lookup_dois(missing, countries, lookup_failures=pending_reasons)
             candidates.update((doi, p) for doi, p in recovered.items()
                               if start <= (p.get('publication_date') or '') <= end
                               and set(countries).intersection(educational_countries(p))
                               and eligible_document(doi, p.get('type')))
             search_errors.extend(warnings)
+            for doi in missing:
+                if doi not in candidates:
+                    reason = 'metadata_outside_scope' if doi in recovered else 'metadata_not_returned'
+                    pending_reasons.setdefault(doi, reason)
         selected = [candidates[doi] for doi in scheduled if doi in candidates]
         for doi in scheduled:
             backlog[doi] = timestamp(now)
+            history[doi] = backlog[doi]
     else:
         selected = balanced_candidates(candidates.values(), attempts, verify_limit)
     if daily and historical_candidates:
@@ -540,8 +565,13 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
                 row = future.result()
                 if row:
                     confirmed.append(row)
+                reason = p.pop('_pending_reason', None)
+                if period is not None and not row and not p.get('_complete_negative'):
+                    pending_reasons[p['doi']] = reason or 'unverified_reason_unknown'
             except Exception as exc:
                 verification_failures += 1
+                if period is not None:
+                    pending_reasons[p['doi']] = 'verification_error'
                 log_stage('verification', doi=p['doi'], status='error', error=type(exc).__name__)
             if completed % 25 == 0:
                 print(f'Verified {completed}/{len(selected)} candidates; confirmed: {len(confirmed)}', flush=True)
@@ -590,12 +620,23 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
         negatives = {p['doi']: p['_complete_negative'] for p in selected if p.get('_complete_negative')}
         for doi in negatives.keys() | {r['doi'] for r in confirmed}:
             backlog.pop(doi, None)
+        retained = backlog | held
+        diagnostics = {doi: record for doi, record in period.get('awaiting_history', {}).items() if doi in retained}
+        assigned_at = timestamp(now)
+        for doi, reason in pending_reasons.items():
+            record = diagnostics.setdefault(doi, {'first_recorded_at': assigned_at, 'reason_counts': {}})
+            counts = record['reason_counts']
+            counts[reason] = counts.get(reason, 0) + 1
+            record.update(last_recorded_at=assigned_at, last_reason=reason)
+            log_stage('awaiting', doi=doi, reason=reason, assigned_at=assigned_at, country=period['country'],
+                      month=period['start'][:7])
         period.update(pending_searches=list(dict.fromkeys(map(tuple, pending))),
                       pending_pmc_pages=list(dict.fromkeys(job[3] for job in pmc_pages)),
-                      pending_verification=backlog | held,
+                      pending_verification=retained, awaiting_history=diagnostics,
                       negative_dois={**period.get('negative_dois', {}), **negatives},
                       updated_at=timestamp(now))
         report['scheduled'] = len(scheduled)
+        report['pending_reasons'] = dict(Counter(pending_reasons.values()))
     if period is not None or queue_only or searches or (daily and (confirmed or outstanding or pending)):
         if daily and not queue_only and len(windows) > 1:
             if not historical_failed:

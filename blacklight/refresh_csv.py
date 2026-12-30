@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from .backfill_retry import merge_attempts
 from .collector import collect
 from .snapshot import ROOT, SnapshotStore, encode, read, write
 from .review_controls import control
@@ -17,7 +18,8 @@ def refresh(directory=ROOT, collector=collect):
         progress = json.loads(Path(progress_path).read_text(encoding='utf-8'))
         manual_pending = {doi: paper for doi, paper in state.get('pending_verification', {}).items()
                           if (control(state.get('manual_review_controls'), doi) or {}).get('state') == 'pending'}
-        state.update({key: progress[key] for key in PROGRESS_KEYS if key in progress})
+        merge_attempts(state.setdefault('verification_attempts', {}), progress.get('verification_attempts', {}))
+        state.update({key: progress[key] for key in PROGRESS_KEYS if key in progress and key != 'verification_attempts'})
         if manual_pending:
             state.setdefault('pending_verification', {}).update(manual_pending)
     store = SnapshotStore(rows, state)

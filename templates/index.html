@@ -242,15 +242,15 @@
     </ol>
     <div class="coverage-outcomes">
       <h3>3. Current status of recorded candidates</h3>
-      <p>Candidates wait for a check. After the check, PFinder publishes papers that meet its criteria.</p>
-      <div class="coverage-status-grid" aria-label="Verification can move an awaiting DOI to Published or Unpublished">
+      <p>Candidates wait for a check. PFinder publishes papers that meet its criteria. If a check is inconclusive, the candidate stays in the queue for another attempt.</p>
+      <div class="coverage-status-grid" aria-label="Current verification and publication status">
         <details class="coverage-status coverage-awaiting" name="coverage-status-tip">
           <summary>
-          <span>Awaiting verification <span aria-hidden="true">ⓘ</span></span>
+          <span>Awaiting verification or retry <span aria-hidden="true">ⓘ</span></span>
           <strong>{{ '{:,}'.format(coverage.awaiting_verification) }}</strong>
           {% if coverage.awaiting_percent is not none %}<span>{{ '%.1f'|format(coverage.awaiting_percent) }}%</span>{% endif %}
           </summary>
-          <div class="coverage-tip">This DOI is still queued for an evidence check. It stays here until a decision is recorded.</div>
+          <div class="coverage-tip">The paper is queued for its first evidence check or another attempt after an inconclusive check.</div>
         </details>
         <span class="coverage-arrow" aria-hidden="true"><span>verify</span></span>
         <details class="coverage-status coverage-published" name="coverage-status-tip">

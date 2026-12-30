@@ -34,6 +34,7 @@ jobs:
           ref: main
           sparse-checkout: |
             /tools/backfill_queue.py
+            /blacklight/backfill_retry.py
             /blacklight/review_controls.py
             /data/backfill/
             /data/collection.json

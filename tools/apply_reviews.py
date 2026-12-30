@@ -134,6 +134,7 @@ def update_queue(directory, state, item, paper, now, *, preview):
                     pending.setdefault(doi, now.isoformat())
                 else:
                     pending.pop(doi, None)
+                    checkpoint.get('awaiting_history', {}).pop(doi, None)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 temp = path.with_suffix('.tmp')
                 temp.write_text(json.dumps(checkpoint, indent=2, sort_keys=True) + '\n', encoding='utf-8', newline='\n')
