@@ -50,14 +50,17 @@ def faq_coverage(rows, directory):
         return None
     population = json.loads(path.read_text(encoding='utf-8'))
     published = {canonical_doi(row['doi']) for row in rows} - {''}
-    candidates = set(published)
+    pending, negative = set(), set()
     for code in SEARCH_COUNTRIES:
         for checkpoint in (directory / 'backfill' / code).glob('*.json'):
             state = json.loads(checkpoint.read_text(encoding='utf-8'))
-            for key in ('pending_verification', 'negative_dois'):
-                candidates.update(canonical_doi(doi) for doi in state.get(key, {}))
-    candidates.discard('')
+            pending.update(canonical_doi(doi) for doi in state.get('pending_verification', {}))
+            negative.update(canonical_doi(doi) for doi in state.get('negative_dois', {}))
+    candidates = (published | pending | negative) - {''}
+    awaiting = pending - published - {''}
     return {**population, 'published': len(published), 'candidates': len(candidates),
+            'awaiting_verification': len(awaiting),
+            'awaiting_percent': 100 * len(awaiting) / len(candidates) if candidates else None,
             'country_codes': ', '.join(sorted(SEARCH_COUNTRIES)),
             'published_percent': 100 * len(published) / len(candidates) if candidates else None,
             'candidate_share': 100 * len(candidates) / population['count']}
