@@ -58,7 +58,8 @@ def faq_coverage(rows, directory):
             negative.update(canonical_doi(doi) for doi in state.get('negative_dois', {}))
     candidates = (published | pending | negative) - {''}
     awaiting = pending - published - {''}
-    return {**population, 'published': len(published), 'candidates': len(candidates),
+    other = candidates - published - awaiting
+    return {**population, 'other_unpublished': len(other), 'published': len(published), 'candidates': len(candidates),
             'awaiting_verification': len(awaiting),
             'awaiting_percent': 100 * len(awaiting) / len(candidates) if candidates else None,
             'country_codes': ', '.join(sorted(SEARCH_COUNTRIES)),
