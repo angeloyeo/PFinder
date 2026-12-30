@@ -262,6 +262,15 @@
         </li>
       </ul>
     </div>
+    <div class="coverage-decision">
+      <h3>What happens after verification?</h3>
+      <div class="coverage-decision-source">Awaiting verification</div>
+      <div class="coverage-decision-paths">
+        <div><span>Meets publication criteria</span><span aria-hidden="true">↓</span><strong>Published</strong></div>
+        <div><span>Closed without publication</span><span aria-hidden="true">↓</span><strong>Other unpublished</strong></div>
+      </div>
+      <p>DOIs with an open decision stay in Awaiting verification.</p>
+    </div>
     <figcaption>OpenAlex covers {{ coverage.start }} through {{ coverage.through }}. Last queried on {{ coverage.checked_at[:10] }} UTC. Each recorded DOI belongs to one current status. Percentages use the recorded candidate total.</figcaption>
   </figure>
   <p>A recorded candidate is a unique DOI that PFinder has published or kept in a historical checkpoint. Checkpoints include items awaiting verification and items whose checked text did not provide qualifying evidence. One DOI counts once across countries and sources. The waiting count includes unpublished DOIs that are still marked pending in at least one checkpoint. PFinder updates these counts with each site build. Search hits that PFinder did not retain are outside this total.</p>

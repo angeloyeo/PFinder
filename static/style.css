@@ -162,6 +162,15 @@ input[type=checkbox] { accent-color:#111; width:14px; height:14px; flex-shrink:0
 .coverage-outcomes li { position:relative; align-content:start; padding:10px 4px; border:1px solid #aabddd; border-radius:8px; background:#f2f6fe; overflow-wrap:anywhere; font-size:clamp(11px,2.8vw,14px); }
 .coverage-outcomes li::before { content:''; position:absolute; top:-13px; left:50%; height:12px; border-left:1px solid #7895c7; }
 .coverage-outcomes li > strong { font-size:clamp(15px,3vw,23px); }
+.coverage-decision { margin-top:20px; padding:12px; border-top:1px solid var(--line); text-align:center; }
+.coverage-decision h3 { margin:0 0 8px; font-size:15px; }
+.coverage-decision-source { width:fit-content; margin:auto; padding:5px 10px; border-radius:5px; background:#e0eaff; font-size:14px; font-weight:650; }
+.coverage-decision-paths { position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding-top:19px; }
+.coverage-decision-paths::before { content:''; position:absolute; top:9px; inset-inline:25%; border-top:1px solid #7895c7; }
+.coverage-decision-paths::after { content:''; position:absolute; top:0; left:50%; height:9px; border-left:1px solid #7895c7; }
+.coverage-decision-paths > div { position:relative; display:grid; gap:4px; align-content:start; padding:7px 3px; background:#f2f6fe; border-radius:5px; font-size:clamp(11px,2.8vw,14px); }
+.coverage-decision-paths > div::before { content:''; position:absolute; top:-10px; left:50%; height:10px; border-left:1px solid #7895c7; }
+.coverage-decision p { margin:8px auto 0; font-size:13px; }
 .coverage-funnel figcaption { margin-top:8px; color:var(--muted); font-size:13px; }
 
 footer { border-top:1px solid var(--line); padding:35px 0 55px; display:flex; gap:35px; align-items:center; }
