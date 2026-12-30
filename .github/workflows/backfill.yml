@@ -60,7 +60,7 @@ jobs:
           matrix=$(jq -c --arg countries "$COLLECT_COUNTRIES" '
             ($countries | split(",") | map(gsub("^ +| +$"; "") | ascii_upcase) | unique) as $codes
             | if ($codes | length) == 2
-              then {include: [.include[] as $period | $codes[] as $code | $period + {country: $code, artifact: ($period.label + "-" + $code), budget: "150"}]}
+              then {include: [.include[] as $period | $codes[] as $code | $period + {country: $code, artifact: ($period.label + "-" + $code), budget: "300"}]}
               else {include: [.include[] | . + {country: $countries, artifact: .label, budget: "300"}]}
               end
           ' <<< "$PERIODS")
