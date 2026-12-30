@@ -32,10 +32,16 @@ export const html = `<!doctype html>
 <label><input type="checkbox" name="product" value="Simulink">Simulink</label></fieldset>
 <label class="field">Evidence quote <small>(required)</small><textarea id="quote" rows="3" maxlength="8000"></textarea></label>
 <label class="field">Source URL <small>(required)</small><input id="source" type="url" placeholder="https://" maxlength="4000"></label></div>
+<details><summary>Publication metadata (optional)</summary>
+<p class="muted" id="manualMetadataHelp">Fill in a field only to supply or correct metadata for this DOI. Leave it blank to use the existing value. Saved values can be published with a confirmed decision.</p>
+<label class="field">Title <small>(Optional)</small><input id="manualTitle" type="text" maxlength="1000" aria-describedby="manualMetadataHelp"></label>
+<label class="field">Authors <small>(Optional)</small><textarea id="manualAuthors" rows="3" maxlength="8000" aria-describedby="manualMetadataHelp manualAuthorsHelp"></textarea></label>
+<p class="muted" id="manualAuthorsHelp">Enter one author per line in publication order.</p></details>
 <label class="field">Staff note <small>(optional)</small><textarea id="memo" rows="2" maxlength="4000"></textarea></label>
 <button id="save" class="primary" type="submit">Save and review next</button></form>
 <div id="application" class="card" hidden><h3>Review the update</h3><dl><dt>Saved decision</dt><dd id="appVerdict"></dd><dt>What will change</dt><dd id="appEffect"></dd>
-<div id="appEvidence"><dt>Products and evidence quote</dt><dd id="appQuote"></dd><dt>Source URL</dt><dd id="appSource"></dd></div></dl>
+<div id="appEvidence"><dt>Products and evidence quote</dt><dd id="appQuote"></dd><dt>Source URL</dt><dd id="appSource"></dd></div>
+<div id="appMetadata" hidden><dt>Staff-entered publication metadata</dt><dd id="appMetadataValues"></dd></div></dl>
 <p id="appNote"></p><button id="apply" class="primary" type="button">Queue update</button><button id="edit" type="button">Edit decision</button><button id="refresh" type="button" hidden>Refresh status</button></div>
 </section></div></article></section></main></body></html>`;
 
@@ -252,6 +258,8 @@ function renderHistory(rows) {
     if (entry.quote) row.append(node('p', entry.quote, 'quote'));
     if (entry.sourceUrl) { const a = external(entry.sourceUrl); if (a) row.append(a); }
     if (entry.memo) row.append(node('p', 'Staff note · ' + entry.memo));
+    if (entry.title) row.append(node('p', 'Title · ' + entry.title));
+    if (entry.authors) row.append(node('p', 'Authors · ' + entry.authors.split('\\n').join(', ')));
     if (entry.applyState && entry.applyState !== 'none') {
       row.append(node('p', [applications[entry.applyState],entry.requestedBy,clock(entry.appliedAt || entry.requestedAt)].filter(Boolean).join(' · '), 'historyMeta'));
       if (entry.applyError) row.append(node('p', entry.applyError));
@@ -280,6 +288,9 @@ function recordForm(data) {
   el('quote').value = current?.quote || '';
   el('source').value = current?.sourceUrl || '';
   el('memo').value = current?.memo || '';
+  el('manualTitle').value = current?.title || '';
+  el('manualAuthors').value = current?.authors || '';
+  el('manualTitle').closest('details').open = !data.title || Boolean(current?.title || current?.authors);
   el('formHeading').textContent = current ? 'Edit decision' : 'Record a decision';
   proofFields();
   form.hidden = state.mode === 'ready' || data.applyState === 'queued';
@@ -296,6 +307,8 @@ function application(data) {
     rejected:'Remove the DOI from the review queue. If a reviewer previously added the paper to the public archive, withdraw it.',
     deferred:'Keep the DOI in the verification queue. If a reviewer previously added the paper to the public archive, withdraw it.'}[current.verdict];
   el('appEvidence').hidden = !confirmed;
+  el('appMetadata').hidden = !confirmed || !(current.title || current.authors);
+  if (!el('appMetadata').hidden) lines('appMetadataValues', [current.title, ...current.authors.split('\\n')].filter(Boolean));
   if (confirmed) {
     lines('appQuote', [current.products.join(', '), current.quote]);
     sourceLinks('appSource', [{label:current.sourceUrl,url:current.sourceUrl}]);
@@ -314,7 +327,7 @@ function showDetail(data) {
   el('article').hidden = false;
   const countries = (data.countries || [data.country]).map(code => regions.of(code)).join(' · ');
   el('meta').textContent = [countries, data.year || 'Publication year unavailable', verdicts[data.status]].join('  /  ');
-  el('title').textContent = data.title || 'Title unavailable';
+  el('title').textContent = data.decision?.title || data.title || 'Title unavailable';
   el('doi').href = data.doi;
   el('doi').textContent = data.doi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '');
   lines('affiliations',data.affiliations);
@@ -388,7 +401,8 @@ form.onsubmit=e=>{
   const data=state.detail, verdict=form.elements.verdict.value;
   const confirmed=verdict==='confirmed';
   const body={doi:data.doi,revision:data.revision,verdict,products:confirmed ? buttons('product').filter(x=>x.checked).map(x=>x.value) : [],
-    quote:confirmed ? el('quote').value.trim() : '',sourceUrl:confirmed ? el('source').value.trim() : '',memo:el('memo').value.trim()};
+    quote:confirmed ? el('quote').value.trim() : '',sourceUrl:confirmed ? el('source').value.trim() : '',memo:el('memo').value.trim(),
+    title:el('manualTitle').value.trim(),authors:el('manualAuthors').value.trim()};
   if (confirmed && (!body.quote || !external(body.sourceUrl))) { message('Enter the evidence quote and its HTTP or HTTPS source URL.',true); return; }
   run(async()=>{
     const following=state.items[state.items.findIndex(x=>x.doi===data.doi)+1]?.doi;

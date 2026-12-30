@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
 import {accessIdentity} from '../access.mjs';
 import {localD1} from '../local-db.mjs';
 import worker, {createReviewHandler} from '../worker.mjs';
 
-const migration = readFileSync(new URL('../migrations/0001_review.sql', import.meta.url), 'utf8');
+const migrations = new URL('../migrations/', import.meta.url);
 const origin = 'https://review.example.org';
 const email = 'curator@example.org';
 const doi = 'https://doi.org/10.1234/one';
@@ -15,7 +15,8 @@ const envAccess = {ACCESS_TEAM_DOMAIN: 'review-tests.cloudflareaccess.com', ACCE
 function fixture(t, initialCountry = 'JP') {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  db.exec(migration);
+  for (const name of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort())
+    db.exec(readFileSync(new URL(name, migrations), 'utf8'));
   db.prepare('INSERT INTO review_members(email) VALUES (?)').run(email);
   const seed = (key, priority = 1, country = 'JP') => db.prepare(
     'INSERT INTO review_candidates (doi,country,title,priority) VALUES (?,?,?,?)'

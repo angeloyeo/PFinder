@@ -23,7 +23,7 @@ from blacklight.snapshot import EXCLUDED_DOIS, SnapshotStore, read, write
 from tools.refresh_github import git
 
 QUEUED = """
-    SELECT a.doi, a.revision, d.verdict, d.products_json, d.quote, d.source_url,
+    SELECT a.doi, a.revision, d.verdict, d.products_json, d.quote, d.source_url, d.title, d.authors,
            (SELECT group_concat(m.country) FROM review_candidate_countries m WHERE m.doi=c.doi) AS countries,
            c.paper_json, c.checkpoint
       FROM review_applications a
@@ -66,7 +66,10 @@ def snapshot_quote(value):
 
 def checked_paper(item, paper, countries, today):
     doi = canonical_doi(item['doi'])
-    if not isinstance(paper, dict) or canonical_doi(paper.get('doi')) != doi or not (paper.get('title') or '').strip():
+    if not isinstance(paper, dict) or canonical_doi(paper.get('doi')) != doi:
+        raise Ineligible('paper_metadata')
+    title = item['title'] or (paper.get('title') or '').strip()
+    if not title:
         raise Ineligible('paper_metadata')
     try:
         published = date.fromisoformat(paper.get('publication_date') or '')
@@ -92,7 +95,12 @@ def checked_paper(item, paper, countries, today):
     if (not isinstance(products, list) or not products or any(p not in ('MATLAB', 'Simulink') for p in products)
             or not quote or not valid_source or any(c.isspace() for c in url)):
         raise Ineligible('required_evidence')
-    row = verified_row(dict(paper, doi=doi), {}, [quote], [url], [])
+    row = verified_row(dict(paper, doi=doi, title=title), {}, [quote], [url], [])
+    if item['authors']:
+        row['authors'] = item['authors'].splitlines()
+        row['corresponding_names'] = [name for name in row['corresponding_names'] if name in row['authors']]
+    elif not any(row['authors']):
+        raise Ineligible('missing_author')
     row.update(products=list(dict.fromkeys(products)), source='Manually verified usage evidence')
     return row
 
@@ -170,7 +178,9 @@ def prepare(query, directory, *, preview=False):
                 if matches and current:
                     matches = (current['products'] == list(dict.fromkeys(json.loads(item['products_json'])))
                                and current['quotes'] == snapshot_quote(item['quote'])
-                               and current['evidence_urls'] == [item['source_url'].strip()])
+                               and current['evidence_urls'] == [item['source_url'].strip()]
+                               and (not item['title'] or current['title'] == item['title'])
+                               and (not item['authors'] or current['authors'] == item['authors'].splitlines()))
                 if not matches:
                     raise Ineligible('snapshot_mismatch')
                 receipt.append([doi, revision])
@@ -184,13 +194,16 @@ def prepare(query, directory, *, preview=False):
             if not paper:
                 paper = store.state.get('pending_verification', {}).get(doi)
             countries = set((item['countries'] or '').split(',')).intersection(SEARCH_COUNTRIES)
-            required_metadata = ('doi', 'title', 'publication_date', 'type', 'authorships')
-            complete = isinstance(paper, dict) and all(paper.get(field) for field in required_metadata)
+            required_metadata = ('doi', 'publication_date', 'type', 'authorships')
+            complete = (isinstance(paper, dict) and all(paper.get(field) for field in required_metadata)
+                        and (item['title'] or paper.get('title'))
+                        and (item['authors'] or any((author.get('author') or {}).get('display_name')
+                                                    for author in paper['authorships'])))
             if verdict == 'confirmed' and not complete and not preview:
                 works, warnings = lookup_dois([doi], sorted(countries))
                 if warnings:
                     raise Ineligible('lookup_failed')
-                paper = works.get(doi)
+                paper = works.get(doi) or paper
             if verdict == 'confirmed':
                 try:
                     row = checked_paper(item, paper, countries, now.date())

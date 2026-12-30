@@ -1,0 +1,2 @@
+ALTER TABLE review_decisions ADD COLUMN title TEXT NOT NULL DEFAULT '';
+ALTER TABLE review_decisions ADD COLUMN authors TEXT NOT NULL DEFAULT '';

@@ -68,8 +68,9 @@ async function listCandidates(db, params) {
   if (status === 'pending') filter = "m.status = 'pending' AND m.available = 1 AND c.available = 1";
   else if (status === 'ready') filter = "m.status <> 'pending' AND m.apply_state IN ('none','failed')";
   else { filter = 'm.status = ?'; args.push(status); }
-  const {results} = await db.prepare(`SELECT m.doi,c.title,c.year,m.country,m.priority,c.status,c.revision,c.apply_state AS applyState
+  const {results} = await db.prepare(`SELECT m.doi,coalesce(nullif(d.title,''),c.title) AS title,c.year,m.country,m.priority,c.status,c.revision,c.apply_state AS applyState
     FROM review_candidate_countries AS m JOIN review_candidates AS c ON c.doi = m.doi
+    LEFT JOIN review_decisions AS d ON d.doi=c.doi AND d.revision=c.revision
     WHERE m.country = ? AND ${filter} ${after.length ? 'AND (m.priority,m.doi) < (?,?)' : ''}
     ORDER BY m.priority DESC,m.doi DESC LIMIT ?`).bind(...args, ...after, limit + 1).all();
   const items = results.slice(0, limit);
@@ -82,7 +83,7 @@ async function detail(db, doi) {
       affiliations_json,links_json,sentences_json,hints_json,hold_reason AS holdReason
       FROM review_candidates WHERE doi = ? AND (revision > 0 OR (available = 1 AND EXISTS
         (SELECT 1 FROM review_candidate_countries WHERE doi = ? AND available = 1)))`).bind(doi, doi),
-    db.prepare(`SELECT d.revision,d.verdict,d.products_json,d.quote,d.source_url AS sourceUrl,d.memo,
+    db.prepare(`SELECT d.revision,d.verdict,d.products_json,d.quote,d.source_url AS sourceUrl,d.memo,d.title,d.authors,
       d.actor,d.created_at AS createdAt,coalesce(a.state,'none') AS applyState,
       a.requested_by AS requestedBy,a.requested_at AS requestedAt,a.applied_at AS appliedAt,a.error AS applyError
       FROM review_decisions d LEFT JOIN review_applications a ON a.doi=d.doi AND a.revision=d.revision
@@ -131,6 +132,8 @@ function textField(value, maxLength) {
 async function saveDecision(db, email, entry) {
   const {doi, revision, verdict, products = []} = entry;
   const quote = textField(entry.quote, 8000), sourceUrl = textField(entry.sourceUrl, 4000), memo = textField(entry.memo, 4000);
+  const title = textField(entry.title, 1000);
+  const authors = textField(entry.authors, 8000).split(/\r?\n/).map(name => name.trim()).filter(Boolean).join('\n');
   if (!verdicts.includes(verdict) || !Array.isArray(products) || products.length > 2 ||
       products.some(product => !['MATLAB', 'Simulink'].includes(product))) throw new RequestError(400, 'Check the decision and the selected products.');
   if (verdict === 'confirmed' && (!products.length || !quote || !sourceUrl))
@@ -144,11 +147,11 @@ async function saveDecision(db, email, entry) {
   }
   // Insert and update the current status via trigger in one atomic statement.
   const result = await db.prepare(`INSERT INTO review_decisions
-    (doi,revision,verdict,products_json,quote,source_url,memo,actor)
-    SELECT doi,revision+1,?,?,?,?,?,? FROM review_candidates
+    (doi,revision,verdict,products_json,quote,source_url,memo,actor,title,authors)
+    SELECT doi,revision+1,?,?,?,?,?,?,?,? FROM review_candidates
     WHERE doi=? AND revision=? AND apply_state <> 'queued' AND (revision > 0 OR
       (available=1 AND EXISTS(SELECT 1 FROM review_candidate_countries WHERE doi=? AND available=1)))`)
-    .bind(verdict, JSON.stringify([...new Set(products)]), quote, sourceUrl, memo, email, doi, revision, doi).run();
+    .bind(verdict, JSON.stringify([...new Set(products)]), quote, sourceUrl, memo, email, title, authors, doi, revision, doi).run();
   if (!result.meta.changes) throw new RequestError(409, 'Refresh the candidate to see the latest decision and whether it can be edited.');
   return detail(db, doi);
 }

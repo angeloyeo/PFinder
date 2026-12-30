@@ -32,8 +32,8 @@ class ReviewPublicationTests(unittest.TestCase):
         self.db = sqlite3.connect(self.dbpath)
         self.addCleanup(self.db.close)
         self.db.row_factory = sqlite3.Row
-        migration = apply_reviews.ROOT / 'review/migrations/0001_review.sql'
-        self.db.executescript(migration.read_text(encoding='utf-8'))
+        for migration in sorted((apply_reviews.ROOT / 'review/migrations').glob('*.sql')):
+            self.db.executescript(migration.read_text(encoding='utf-8'))
         self.db.execute("""INSERT INTO review_candidates(doi,country,paper_json,checkpoint)
                            VALUES(?,'JP',?,'JP/2022-06.json')""", (DOI, json.dumps(SOURCE)))
         self.db.commit()
@@ -55,6 +55,18 @@ class ReviewPublicationTests(unittest.TestCase):
 
     def apply(self):
         return apply_reviews.local(self.dbpath, self.data)
+
+    def test_staff_metadata_replaces_missing_title_and_preserves_author_order(self):
+        self.db.execute('UPDATE review_candidates SET paper_json=? WHERE doi=?',
+                        (json.dumps(dict(SOURCE, title='')), DOI))
+        self.decide('confirmed')
+        self.db.execute('UPDATE review_decisions SET title=?,authors=? WHERE doi=?',
+                        ('Capsule title', 'First Author\nSecond Author', DOI))
+        self.queue()
+        self.assertEqual(self.apply(), [[DOI, 1]])
+        rows, _ = read(self.data)
+        self.assertEqual(rows[0]['title'], 'Capsule title')
+        self.assertEqual(rows[0]['authors'], ['First Author', 'Second Author'])
 
     def test_staging_snapshot_history_and_withdrawal(self):
         self.decide('confirmed')
