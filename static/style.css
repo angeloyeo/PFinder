@@ -141,10 +141,17 @@ input[type=checkbox] { accent-color:#111; width:14px; height:14px; flex-shrink:0
 .faq-section details[open] summary::after { content:'−'; }
 .faq-section p { color:#777; font-size:14px; max-width:820px; margin:12px 0 0; }
 .coverage-funnel { max-width:680px; margin:20px 0 16px; }
-.coverage-funnel ol { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
-.coverage-funnel li { box-sizing:border-box; display:grid; gap:5px; margin-inline:auto; padding:14px clamp(10px,3vw,22px); width:100%; text-align:center; background:#eef3fc; color:#253451; font-size:14px; }
-.coverage-funnel li:nth-child(2) { width:94%; background:#e0eaff; }
-.coverage-funnel li:nth-child(3) { width:88%; background:#ccdcfa; }
+.coverage-funnel ol {
+  --funnel-shape:polygon(0 0,100% 0,87% calc(100% - 20px),62% calc(100% - 20px),62% 100%,38% 100%,38% calc(100% - 20px),13% calc(100% - 20px));
+  position:relative; isolation:isolate; display:grid; margin:0; padding:12px 13% 32px; list-style:none;
+}
+.coverage-funnel ol::before, .coverage-funnel ol::after {
+  content:''; position:absolute; clip-path:var(--funnel-shape); pointer-events:none;
+}
+.coverage-funnel ol::before { inset:0; z-index:-2; background:#7895c7; }
+.coverage-funnel ol::after { inset:2px; z-index:-1; background:linear-gradient(#f2f6fe,#dbe7fb); }
+.coverage-funnel li { display:grid; gap:5px; padding:14px 4px; text-align:center; color:#253451; font-size:14px; }
+.coverage-funnel li + li { border-top:1px solid #aabddd; }
 .coverage-funnel li > span:first-child { font-weight:650; }
 .coverage-funnel li > strong { font-size:clamp(22px,4vw,30px); line-height:1.2; font-variant-numeric:tabular-nums; }
 .coverage-funnel-pending { border-top:1px solid #aabddd; margin-top:4px; padding-top:7px; }
