@@ -20,6 +20,7 @@ from .discovery import canonical_doi, discover, lookup_dois
 from .filters import COUNTRIES, SEARCH_COUNTRIES
 from .institutions import university_countries, combine_countries
 from .review_controls import control
+from .pdf_evidence import candidate_urls as pdf_urls, read_evidence as read_pdf_evidence
 from .store import get_state, load_papers, save_papers, set_state, timestamp, utcnow
 
 DEFAULT_COUNTRIES = ','.join(SEARCH_COUNTRIES)
@@ -75,6 +76,7 @@ def pmc_body(meta):
 def verify(paper, meta):
     paper.pop('_complete_negative', None)
     paper.pop('_pending_reason', None)
+    paper.pop('_pending_sources', None)
     quotes, evidence_urls, checked, errors = [], [], [], []
     if paper.get('type') == 'software' and CAPSULE_DOI.fullmatch(paper['doi']):
         findings = capsule_evidence(legacy.request, doi=paper['doi'])
@@ -136,6 +138,21 @@ def verify(paper, meta):
             row = verified_row(paper, meta, quotes, list(dict.fromkeys(evidence_urls)), contacts)
             row['source'] = 'OpenAlex metadata + Code Ocean capsule evidence'
             return row
+    pdf_outcomes = []
+    if not quotes:
+        for url in pdf_urls(paper, PUBLISHERS):
+            findings, outcome = read_pdf_evidence(url, PUBLISHERS, evidence_blocks)
+            pdf_outcomes.append(outcome)
+            log_stage('pdf_verification', doi=paper['doi'], host=urlparse(url).hostname, status=outcome)
+            if findings:
+                paper.pop('_complete_negative', None)
+                quotes, evidence_urls = map(list, zip(*findings))
+                return verified_row(paper, meta, quotes, list(dict.fromkeys(evidence_urls)), contacts)
+            if outcome == 'pdf_rate_limited':
+                break
+        if pdf_outcomes:
+            # Keep incomplete PDF checks available for retry or human review.
+            paper.pop('_complete_negative', None)
     status = 'confirmed' if quotes else 'unverified'
     if not quotes and paper.get('_complete_negative'):
         status = 'no_product_in_pmc_body'
@@ -143,7 +160,15 @@ def verify(paper, meta):
               parsed=len(checked), blocked_or_failed=len(errors))
     if not quotes:
         if not paper.get('_complete_negative'):
-            if checked:
+            paper['_pending_sources'] = {
+                'text_sources_checked': len(checked),
+                'html_request_errors': dict(Counter(errors)),
+                'pdf_outcomes': dict(Counter(pdf_outcomes)),
+            }
+            if pdf_outcomes:
+                paper['_pending_reason'] = next((reason for reason in ('pdf_rate_limited', 'pdf_text_without_evidence')
+                                                  if reason in pdf_outcomes), pdf_outcomes[0])
+            elif checked:
                 paper['_pending_reason'] = 'text_without_evidence'
             elif 'access_blocked' in errors:
                 paper['_pending_reason'] = 'access_blocked'
@@ -552,6 +577,7 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
     if epmc_errors:
         errors.append('Europe PMC metadata lookup partially failed')
     confirmed = []
+    pending_sources = {}
     verification_failures = 0
     workers = int(os.environ.get('COLLECT_VERIFY_WORKERS', '4'))
     if not 1 <= workers <= 16:
@@ -566,8 +592,11 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
                 if row:
                     confirmed.append(row)
                 reason = p.pop('_pending_reason', None)
+                sources = p.pop('_pending_sources', None)
                 if period is not None and not row and not p.get('_complete_negative'):
                     pending_reasons[p['doi']] = reason or 'unverified_reason_unknown'
+                    if sources:
+                        pending_sources[p['doi']] = sources
             except Exception as exc:
                 verification_failures += 1
                 if period is not None:
@@ -628,6 +657,8 @@ def collect(engine, now=None, countries_override=None, *, period=None, period_li
             counts = record['reason_counts']
             counts[reason] = counts.get(reason, 0) + 1
             record.update(last_recorded_at=assigned_at, last_reason=reason)
+            if doi in pending_sources:
+                record['last_source_checks'] = pending_sources[doi]
             log_stage('awaiting', doi=doi, reason=reason, assigned_at=assigned_at, country=period['country'],
                       month=period['start'][:7])
         period.update(pending_searches=list(dict.fromkeys(map(tuple, pending))),
