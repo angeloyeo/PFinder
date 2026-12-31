@@ -430,12 +430,37 @@ def build(output=None, *, local_review_url=None):
     network_countries = write_researcher_networks(output, researchers['papers'], revision)
     public_metadata = dict(dataset['metadata'], first_page=first_page,
                            researcher_networks={'revision': revision, 'countries': network_countries},
-                           country_archives=sorted(country_papers), recent_pages=True)
+                           country_archives=sorted(country_papers), recent_pages=True, research_topic_shards=True)
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
     write_affiliation_rankings(output, rows, dataset['metadata']['university_countries'])
     topics = topic_archive(rows, ROOT / 'data/research-topic-annotations.jsonl')
+    topic_dir = output / 'data/research-topics' / revision
+    topic_dir.mkdir(parents=True, exist_ok=True)
+    overview = Counter()
+    scoped_overview = Counter()
+    details = {}
+    for paper in topics['papers']:
+        month = paper['date'][:7]
+        dimensions = (month, *(tuple(sorted(set(paper[key]))) for key in
+                               ('countries', 'universities', 'fields', 'products')))
+        overview[(month, (), (), *dimensions[3:])] += 1
+        scoped_overview[dimensions] += 1
+        year = month[:4]
+        details.setdefault(year, Counter())[(*dimensions, tuple(sorted(set(paper['topics']))))] += 1
+    (topic_dir / 'overview.json').write_text(
+        json.dumps({'years': sorted(details), 'rows': [(*key, count) for key, count in overview.items()]},
+                   ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    (topic_dir / 'scoped-overview.json').write_text(
+        json.dumps({'rows': [(*key, count) for key, count in scoped_overview.items()]},
+                   ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    for year, counts in details.items():
+        keys = {topic for key in counts for topic in key[-1]}
+        (topic_dir / f'{year}.json').write_text(
+            json.dumps({'catalog': {key: topics['catalog'][key] for key in sorted(keys)},
+                        'rows': [(*key[:-1], count, key[-1]) for key, count in counts.items()]},
+                       ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (output / 'data/research-topics.json').write_text(
         json.dumps(topics, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (output / 'data/researchers.json').write_text(

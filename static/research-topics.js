@@ -9,6 +9,33 @@ function loadResearchTopicArchive(priority = 'auto') {
   }).catch(error => {researchTopicArchive = undefined; throw error;});
 }
 
+const topicShardRequests = new Map();
+function loadTopicShard(name, priority = 'auto') {
+  const url = `data/research-topics/${encodeURIComponent(meta.source_revision)}/${name}.json`;
+  if (!topicShardRequests.has(url)) {
+    topicShardRequests.set(url, fetch(url, {cache:'force-cache', priority}).then(response => {
+      if (!response.ok) throw new Error('Topic data unavailable');
+      return response.json();
+    }).catch(error => {
+      topicShardRequests.delete(url);
+      throw error;
+    }));
+  }
+  return topicShardRequests.get(url);
+}
+
+async function loadTopicChartData(scope, details) {
+  if (!meta.research_topic_shards) return loadResearchTopicArchive();
+  const overview = await loadTopicShard('overview');
+  const years = new Set(scope.months.map(month => month.slice(0,4)));
+  const shards = details ? await Promise.all(overview.years.filter(year => years.has(year)).map(year => loadTopicShard(year))) : [scope.account || scope.countries.length ? await loadTopicShard('scoped-overview') : overview];
+  return {
+    catalog: Object.assign({}, ...shards.map(shard => shard.catalog)),
+    papers: shards.flatMap(shard => shard.rows.map(([date,countries,universities,fields,products,count,topics]) =>
+      ({date,countries,universities,fields,products,count,topics}))),
+  };
+}
+
 function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor) {
   const {fieldGroups, matchesProduct} = globalThis.PFinderFilters;
   const el = id => document.getElementById(id);
@@ -24,7 +51,7 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
     '#b65e78','#417f89','#8a8448'];
   const topCount = 5;
   let archive, scope, scopeKey, version = 0, model;
-  let renderedScope;
+  let renderedScope, renderedDetailField, archiveKey;
   let selectedTopic = '', selectedPeriod = '';
   let detailField = '', overviewField = '', returnPeriod = '', overviewScroll = 0, zoomOrigin = '50% 50%', zoom;
   let tipAnchor, highlightedKey = '';
@@ -55,15 +82,15 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
           (scope.countries.length && !paper.countries.some(code => scope.countries.includes(code)))) continue;
       const fields = fieldGroups(paper.fields);
       if (field && !fields.includes(field)) continue;
-      total++;
+      const count = paper.count ?? 1;
+      total += count;
       const bin = bins.get(interval(paper.date));
-      bin.total++;
+      bin.total += count;
       const keys = detailField ? paper.topics : (field ? [field] : new Set(fields));
       for (const key of keys) {
-        if (!byKey.has(key)) byKey.set(key, []);
-        byKey.get(key).push(paper);
-        if (!bin.series.has(key)) bin.series.set(key, {key, papers:[]});
-        bin.series.get(key).papers.push(paper);
+        byKey.set(key, (byKey.get(key) || 0) + count);
+        if (!bin.series.has(key)) bin.series.set(key, {key, count:0});
+        bin.series.get(key).count += count;
       }
     }
     return {total, bins:[...bins.values()], byKey};
@@ -71,17 +98,17 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
 
   function rankSeries() {
     model.eligible = [...model.byKey.keys()].sort((a,b) =>
-      model.byKey.get(b).length - model.byKey.get(a).length || name(a).localeCompare(name(b)) || a.localeCompare(b));
+      model.byKey.get(b) - model.byKey.get(a) || name(a).localeCompare(name(b)) || a.localeCompare(b));
     for (const bin of model.bins) {
-      bin.ranked = [...bin.series.values()].sort((a,b) => b.papers.length - a.papers.length ||
+      bin.ranked = [...bin.series.values()].sort((a,b) => b.count - a.count ||
         name(a.key).localeCompare(name(b.key)) || a.key.localeCompare(b.key));
       let rank = 0;
       bin.ranked.forEach((topic, index, ranked) => {
-        if (topic.papers.length !== ranked[index - 1]?.papers.length) rank = index + 1;
+        if (topic.count !== ranked[index - 1]?.count) rank = index + 1;
         topic.rank = rank;
-        topic.tied = topic.papers.length === ranked[index - 1]?.papers.length ||
-          topic.papers.length === ranked[index + 1]?.papers.length;
-        topic.share = 1000 * topic.papers.length / bin.total;
+        topic.tied = topic.count === ranked[index - 1]?.count ||
+          topic.count === ranked[index + 1]?.count;
+        topic.share = 1000 * topic.count / bin.total;
       });
     }
   }
@@ -138,7 +165,7 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
   function nodeDescription(point) {
     const {topic, bin} = point;
     const rank = (topic.tied ? 'Tied for rank ' : 'Rank ') + integer.format(topic.rank);
-    return rank + ' · ' + integer.format(topic.papers.length) + ' of ' + integer.format(bin.total) +
+    return rank + ' · ' + integer.format(topic.count) + ' of ' + integer.format(bin.total) +
       ' papers · ' + decimal.format(topic.share) + ' per 1,000';
   }
 
@@ -226,14 +253,14 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
         zoomOrigin = percent((x - bounds.left) / bounds.width) + ' ' + percent((y - bounds.top) / bounds.height);
       }
     }
-    const swap = () => {
+    const swap = async () => {
       detailField = field;
       selectedTopic = selectedPeriod = '';
       scope.detailTopic = scope.topicPeriod = '';
       scopeKey = JSON.stringify(scope);
       setTopicFilter('', '');
       const nextFilter = field || overviewField;
-      if (nextFilter === scope.topic) rebuild();
+      if (nextFilter === scope.topic) await update();
       else setResearchField(nextFilter);
       let focusTarget = back;
       if (!field) {
@@ -259,9 +286,9 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
     const near = {transform:'scale(1.45)', opacity:0};
     const far = {transform:'scale(.78)', opacity:0};
     zoom = plot.animate([normal, field ? near : far], {duration:160, easing:'ease-in'});
-    zoom.onfinish = () => {
+    zoom.onfinish = async () => {
       if (el('topics-body').closest('[hidden]')) return;
-      swap();
+      await swap();
       zoom = plot.animate([field ? far : near, normal], {duration:240, easing:'ease-out'});
     };
   }
@@ -333,10 +360,10 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
       const current = new Map();
       const spacing = gap * fraction;
       const ribbonHeight = columnHeight - (entries.length - 1) * spacing;
-      const scale = ribbonHeight / d3.sum(entries, topic => topic.papers.length);
+      const scale = ribbonHeight / d3.sum(entries, topic => topic.count);
       let cursor = columnTop;
       entries.forEach(topic => {
-        const thickness = topic.papers.length * scale;
+        const thickness = topic.count * scale;
         const point = {key:topic.key, topic, bin, x:x(index), y:cursor + thickness / 2, thickness, spacing};
         cursor += thickness + spacing;
         points.push(point);
@@ -413,19 +440,24 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
     const key = detailField && archive.catalog[scope.detailTopic] ? scope.detailTopic : '';
     selectTopic(key, key ? scope.topicPeriod : '', false);
     renderedScope = scope;
+    renderedDetailField = detailField;
   }
 
   async function update() {
     const request = ++version;
     cancelZoom();
     clearTip();
-    if (el('topics-body').hidden || !scope || renderedScope === scope) return;
+    if (el('topics-body').hidden || !scope || (renderedScope === scope && renderedDetailField === detailField)) return;
     el('topics-retry').hidden = true;
     el('topics-content').hidden = true;
     try {
-      if (!archive) {
+      const key = detailField ? [...new Set(scope.months.map(month => month.slice(0,4)))].sort().join(',') : (scope.account || scope.countries.length ? 'scoped-overview' : 'overview');
+      if (archiveKey !== key) {
         el('topics-status').textContent = 'Loading topic data…';
-        [archive] = await Promise.all([loadResearchTopicArchive(), loadChartLibrary()]);
+        const [data] = await Promise.all([loadTopicChartData(scope, Boolean(detailField)), loadChartLibrary()]);
+        if (request !== version || el('topics-body').hidden) return;
+        archive = data;
+        archiveKey = key;
       }
       if (request !== version || el('topics-body').hidden) return;
       rebuild();
@@ -438,7 +470,7 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
     }
   }
   const toggle = el('topics-toggle');
-  prefetchSection(toggle, () => loadResearchTopicArchive('low'));
+  if (meta.research_topic_shards) prefetchSection(toggle, () => loadTopicShard('overview', 'low'));
   toggle.addEventListener('click', update);
   back.addEventListener('click', event => navigate('', event));
   el('topics-retry').addEventListener('click', update);
