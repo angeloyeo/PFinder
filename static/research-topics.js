@@ -1,7 +1,9 @@
 /* global d3 */
 let researchTopicArchive;
-function loadResearchTopicArchive() {
-  return researchTopicArchive ??= fetch('data/research-topics.json', {cache:'no-cache'}).then(response => {
+function loadResearchTopicArchive(priority = 'auto') {
+  const revision = meta.source_revision;
+  const url = revision ? `data/research-topics.json?revision=${encodeURIComponent(revision)}` : 'data/research-topics.json';
+  return researchTopicArchive ??= fetch(url, {cache:revision ? 'force-cache' : 'no-cache', priority}).then(response => {
     if (!response.ok) throw new Error('Topic archive unavailable');
     return response.json();
   }).catch(error => {researchTopicArchive = undefined; throw error;});
@@ -435,7 +437,9 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
       console.error(error);
     }
   }
-  el('topics-toggle').addEventListener('click', update);
+  const toggle = el('topics-toggle');
+  prefetchSection(toggle, () => loadResearchTopicArchive('low'));
+  toggle.addEventListener('click', update);
   back.addEventListener('click', event => navigate('', event));
   el('topics-retry').addEventListener('click', update);
   new ResizeObserver(([entry]) => {

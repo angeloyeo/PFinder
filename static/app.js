@@ -2183,6 +2183,28 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   },{once:true});
 }
 
+function prefetchSection(toggle, load) {
+  function prefetch() {
+    const connection = navigator.connection;
+    if (document.hidden || connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType || '')) return;
+    load().catch(() => {});
+  }
+  toggle.addEventListener('pointerenter', prefetch);
+  toggle.addEventListener('focus', prefetch);
+  const observe = () => {
+    if (typeof IntersectionObserver !== 'function') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(prefetch);
+      else setTimeout(prefetch, 500);
+    }, {rootMargin:'400px'});
+    observer.observe(toggle);
+  };
+  if (document.readyState === 'complete') observe();
+  else window.addEventListener('load', observe, {once:true});
+}
+
 function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherFieldChange) {
   const list = $('dashboard-researchers-list');
   if (!list) return () => {};
@@ -2799,9 +2821,10 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
     if (browse.open && loadDetails && await loadDetails()) render();
   });
 
-  function networkFile(path) {
+  function networkFile(path, priority = 'auto') {
     if (!networkFiles.has(path)) {
-      networkFiles.set(path, fetch(path,{signal:AbortSignal.timeout(15000)}).then(response => {
+      const cache = path.startsWith('data/researcher-networks/') ? 'force-cache' : 'default';
+      networkFiles.set(path, fetch(path,{cache,priority,signal:AbortSignal.timeout(15000)}).then(response => {
         if (!response.ok) throw new Error('Researcher data unavailable.');
         return response.json();
       }).catch(error => {
@@ -2928,7 +2951,20 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
       if (current()) status.textContent = 'Researcher data is temporarily unavailable.';
     }
   }
-  $('researcher-section-toggle').addEventListener('click',() => {
+  const toggle = $('researcher-section-toggle');
+  prefetchSection(toggle, async () => {
+    const files = meta.researcher_networks;
+    const selection = pendingSelection?.selection;
+    const countries = selection?.countries || [];
+    const country = countries.length === 1 ? countries[0] : '';
+    const defaults = defaultPublicationRange();
+    if (!files || !section.hidden || countries.length > 1 || (country && !files.countries.includes(country)) ||
+        (selection && (selection.account || selection.topic || selection.product ||
+          selection.from !== defaults.from || selection.to !== defaults.to)) ||
+        grouping !== 'field' || minPapers !== 1 || withCoauthors.checked || markedResearchers.size) return;
+    await networkFile(`data/researcher-networks/${files.revision}/${country || 'all'}-overview.json`, 'low');
+  });
+  toggle.addEventListener('click',() => {
     if (section.hidden) {
       if ($('researcher-network-plot').inert) {
         packingController?.abort();
