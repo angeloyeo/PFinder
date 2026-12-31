@@ -338,6 +338,19 @@
         "no_usable_text": 1
       }
     },
+    "https://doi.org/10.1016/j.engstruct.2023.116107": {
+      "first_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
+      }
+    },
     "https://doi.org/10.1016/j.epsr.2023.109354": {
       "first_recorded_at": "2026-12-31T04:32:29.293604+00:00",
       "last_reason": "no_usable_text",
@@ -2223,6 +2236,22 @@
         "pdf_access_blocked": 1
       }
     },
+    "https://doi.org/10.1371/journal.pcbi.1010983": {
+      "first_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_reason": "pdf_text_without_evidence",
+      "last_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_text_without_evidence": 1,
+          "pdf_unexpected_response": 1
+        },
+        "text_sources_checked": 3
+      },
+      "reason_counts": {
+        "pdf_text_without_evidence": 1
+      }
+    },
     "https://doi.org/10.2166/ws.2023.108": {
       "first_recorded_at": "2026-12-31T04:32:29.293604+00:00",
       "last_reason": "full_text_request_failed",
@@ -2749,6 +2778,21 @@
         "pdf_request_failed": 1
       }
     },
+    "https://doi.org/10.3390/electronics12081771": {
+      "first_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_reason": "pdf_request_failed",
+      "last_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_request_failed": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_request_failed": 1
+      }
+    },
     "https://doi.org/10.3390/electronics12081813": {
       "first_recorded_at": "2026-12-31T04:32:29.293604+00:00",
       "last_reason": "pdf_request_failed",
@@ -2768,6 +2812,21 @@
       "first_recorded_at": "2026-12-31T04:32:29.293604+00:00",
       "last_reason": "pdf_request_failed",
       "last_recorded_at": "2026-12-31T04:32:29.293604+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_request_failed": 1
+        },
+        "text_sources_checked": 1
+      },
+      "reason_counts": {
+        "pdf_request_failed": 1
+      }
+    },
+    "https://doi.org/10.3390/electronics12092053": {
+      "first_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_reason": "pdf_request_failed",
+      "last_recorded_at": "2026-12-31T08:19:14.885284+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -2828,6 +2887,21 @@
       "first_recorded_at": "2026-12-31T04:32:29.293604+00:00",
       "last_reason": "pdf_request_failed",
       "last_recorded_at": "2026-12-31T04:32:29.293604+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_request_failed": 1
+        },
+        "text_sources_checked": 1
+      },
+      "reason_counts": {
+        "pdf_request_failed": 1
+      }
+    },
+    "https://doi.org/10.3390/fractalfract7040325": {
+      "first_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_reason": "pdf_request_failed",
+      "last_recorded_at": "2026-12-31T08:19:14.885284+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -3542,6 +3616,21 @@
         "full_text_request_failed": 1
       }
     },
+    "https://doi.org/10.4018/ijssmet.321658": {
+      "first_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_reason": "full_text_request_failed",
+      "last_recorded_at": "2026-12-31T08:19:14.885284+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "full_text_request_failed": 1
+      }
+    },
     "https://doi.org/10.4018/jdm.321546": {
       "first_recorded_at": "2026-12-31T04:32:29.293604+00:00",
       "last_reason": "full_text_request_failed",
@@ -4162,7 +4251,7 @@
     "https://doi.org/10.1016/j.eng.2022.10.018": "2026-12-30T20:18:30.333265+00:00",
     "https://doi.org/10.1016/j.engeos.2023.100185": "2026-12-30T10:21:28.874591+00:00",
     "https://doi.org/10.1016/j.engfracmech.2023.109272": "2026-12-30T10:21:28.874591+00:00",
-    "https://doi.org/10.1016/j.engstruct.2023.116107": "2026-12-30T02:16:49.476053+00:00",
+    "https://doi.org/10.1016/j.engstruct.2023.116107": "2026-12-31T08:19:14.885284+00:00",
     "https://doi.org/10.1016/j.epsr.2023.109354": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.1016/j.epsr.2023.109356": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.1016/j.epsr.2023.109402": "2026-12-31T04:32:29.293604+00:00",
@@ -4622,7 +4711,7 @@
     "https://doi.org/10.13432/j.cnki.jgsau.2023.02.026": "2026-12-30T20:18:30.333265+00:00",
     "https://doi.org/10.1364/oe.482856": "2026-12-30T20:18:30.333265+00:00",
     "https://doi.org/10.1364/ol.487049": "2026-12-30T20:18:30.333265+00:00",
-    "https://doi.org/10.1371/journal.pcbi.1010983": "2026-12-30T02:16:49.476053+00:00",
+    "https://doi.org/10.1371/journal.pcbi.1010983": "2026-12-31T08:19:14.885284+00:00",
     "https://doi.org/10.1371/journal.pone.0283096": "2026-12-30T20:18:30.333265+00:00",
     "https://doi.org/10.14525/jjce.v17i2.14": "2026-12-30T20:18:30.333265+00:00",
     "https://doi.org/10.15388/22-infor501": "2026-12-30T20:18:30.333265+00:00",
@@ -4697,15 +4786,15 @@
     "https://doi.org/10.3390/e25040619": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.3390/electronics12071684": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.3390/electronics12071696": "2026-12-31T04:32:29.293604+00:00",
-    "https://doi.org/10.3390/electronics12081771": "2026-12-30T02:16:49.476053+00:00",
+    "https://doi.org/10.3390/electronics12081771": "2026-12-31T08:19:14.885284+00:00",
     "https://doi.org/10.3390/electronics12081813": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.3390/electronics12081886": "2026-12-31T04:32:29.293604+00:00",
-    "https://doi.org/10.3390/electronics12092053": "2026-12-30T02:16:49.476053+00:00",
+    "https://doi.org/10.3390/electronics12092053": "2026-12-31T08:19:14.885284+00:00",
     "https://doi.org/10.3390/en16083571": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.3390/en16083587": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.3390/fluids8040125": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.3390/fractalfract7040316": "2026-12-31T04:32:29.293604+00:00",
-    "https://doi.org/10.3390/fractalfract7040325": "2026-12-30T02:16:49.476053+00:00",
+    "https://doi.org/10.3390/fractalfract7040325": "2026-12-31T08:19:14.885284+00:00",
     "https://doi.org/10.3390/land12040824": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.3390/ma16093404": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.3390/machines11040491": "2026-12-31T04:32:29.293604+00:00",
@@ -4758,7 +4847,7 @@
     "https://doi.org/10.3991/ijet.v18i07.39239": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.4018/ijsir.322301": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.4018/ijssmet.321198": "2026-12-31T04:32:29.293604+00:00",
-    "https://doi.org/10.4018/ijssmet.321658": "2026-12-30T02:16:49.476053+00:00",
+    "https://doi.org/10.4018/ijssmet.321658": "2026-12-31T08:19:14.885284+00:00",
     "https://doi.org/10.4018/jdm.321546": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.4018/jdm.321554": "2026-12-31T04:32:29.293604+00:00",
     "https://doi.org/10.4018/jgim.321179": "2026-12-31T04:32:29.293604+00:00",
@@ -4870,5 +4959,5 @@
     "https://doi.org/10.9734/jerr/2023/v24i12856": "2026-12-30T10:21:28.874591+00:00"
   },
   "start": "2023-04-01",
-  "updated_at": "2026-12-31T04:32:29.293604+00:00"
+  "updated_at": "2026-12-31T08:19:14.885284+00:00"
 }
