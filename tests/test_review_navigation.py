@@ -16,7 +16,7 @@ class ReviewNavigationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, \
              patch.object(build_pages, 'read', return_value=([], {'dataset_sha256': 'test'})), \
              patch.object(build_pages, 'faq_coverage', return_value=None), \
-             patch.object(build_pages, 'topic_archive', return_value={}):
+             patch.object(build_pages, 'topic_archive', return_value={'fields': [], 'catalog': {}, 'papers': []}):
             for index, (configured, preview, expected) in enumerate([('', None, ''), (public, None, public), (public, local, local)]):
                 with self.subTest(configured=configured, preview=preview), patch.dict(os.environ, PFINDER_REVIEW_URL=configured):
                     output = build_pages.build(Path(temp, str(index)), local_review_url=preview)
