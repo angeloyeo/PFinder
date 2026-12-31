@@ -582,6 +582,23 @@
         "full_text_request_failed": 1
       }
     },
+    "https://doi.org/10.1002/hipo.70154": {
+      "first_recorded_at": "2026-12-31T21:10:18.094143+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2026-12-31T21:10:18.094143+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
     "https://doi.org/10.1002/hyp.70798": {
       "first_recorded_at": "2026-12-31T18:05:52.824439+00:00",
       "last_reason": "pdf_access_blocked",
@@ -10792,7 +10809,7 @@
     "https://doi.org/10.1002/est2.70585": "2026-12-31T18:05:52.824439+00:00",
     "https://doi.org/10.1002/for.70245": "2026-12-31T18:05:52.824439+00:00",
     "https://doi.org/10.1002/fuce.70182": "2026-12-31T18:05:52.824439+00:00",
-    "https://doi.org/10.1002/hipo.70154": "2026-12-30T17:11:00.058605+00:00",
+    "https://doi.org/10.1002/hipo.70154": "2026-12-31T21:10:18.094143+00:00",
     "https://doi.org/10.1002/hyp.70798": "2026-12-31T18:05:52.824439+00:00",
     "https://doi.org/10.1002/jbio.70410": "2026-12-30T17:11:00.058605+00:00",
     "https://doi.org/10.1002/jctb.70307": "2026-12-31T18:05:52.824439+00:00",
@@ -11561,5 +11578,5 @@
     "https://doi.org/10.7717/peerj-cs.3982": "2026-12-31T18:05:52.824439+00:00"
   },
   "start": "2026-11-01",
-  "updated_at": "2026-12-31T18:05:52.824439+00:00"
+  "updated_at": "2026-12-31T21:10:18.094143+00:00"
 }
