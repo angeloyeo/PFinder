@@ -552,6 +552,21 @@
         "full_text_request_failed": 1
       }
     },
+    "https://doi.org/10.3233/ica-230698": {
+      "first_recorded_at": "2026-12-31T04:31:29.265284+00:00",
+      "last_reason": "full_text_request_failed",
+      "last_recorded_at": "2026-12-31T04:31:29.265284+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "full_text_request_failed": 1
+      }
+    },
     "https://doi.org/10.3233/web-220052": {
       "first_recorded_at": "2026-12-31T02:19:07.112163+00:00",
       "last_reason": "full_text_request_failed",
@@ -565,6 +580,19 @@
       },
       "reason_counts": {
         "full_text_request_failed": 1
+      }
+    },
+    "https://doi.org/10.3389/fenvs.2023.1092768": {
+      "first_recorded_at": "2026-12-31T04:31:29.265284+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2026-12-31T04:31:29.265284+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
       }
     },
     "https://doi.org/10.3389/fmars.2023.1100653": {
@@ -2938,9 +2966,9 @@
     "https://doi.org/10.31449/inf.v46i4.3279": "2026-12-31T02:19:07.112163+00:00",
     "https://doi.org/10.31857/s0044457x22601419": "2026-12-31T02:19:07.112163+00:00",
     "https://doi.org/10.31857/s0044457x22601687": "2026-12-31T02:19:07.112163+00:00",
-    "https://doi.org/10.3233/ica-230698": "2026-12-30T02:16:29.951755+00:00",
+    "https://doi.org/10.3233/ica-230698": "2026-12-31T04:31:29.265284+00:00",
     "https://doi.org/10.3233/web-220052": "2026-12-31T02:19:07.112163+00:00",
-    "https://doi.org/10.3389/fenvs.2023.1092768": "2026-12-30T02:16:29.951755+00:00",
+    "https://doi.org/10.3389/fenvs.2023.1092768": "2026-12-31T04:31:29.265284+00:00",
     "https://doi.org/10.3389/fmars.2023.1085118": "2026-12-30T02:16:29.951755+00:00",
     "https://doi.org/10.3389/fmars.2023.1100653": "2026-12-31T02:19:07.112163+00:00",
     "https://doi.org/10.3389/fphy.2023.1142400": "2026-12-31T02:19:07.112163+00:00",
@@ -3091,5 +3119,5 @@
     "https://doi.org/10.9734/jerr/2023/v24i2802": "2026-12-30T10:21:10.828316+00:00"
   },
   "start": "2023-02-01",
-  "updated_at": "2026-12-31T02:19:07.112163+00:00"
+  "updated_at": "2026-12-31T04:31:29.265284+00:00"
 }
