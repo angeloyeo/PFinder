@@ -391,6 +391,19 @@
         "pdf_access_blocked": 1
       }
     },
+    "https://doi.org/10.1016/j.lithos.2021.106409": {
+      "first_recorded_at": "2026-12-31T13:37:00.916030+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2026-12-31T13:37:00.916030+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
+      }
+    },
     "https://doi.org/10.1016/j.marpolbul.2021.112306": {
       "first_recorded_at": "2026-12-31T06:12:51.832341+00:00",
       "last_reason": "pdf_access_blocked",
@@ -793,6 +806,35 @@
       "first_recorded_at": "2026-12-31T06:12:51.832341+00:00",
       "last_reason": "no_usable_text",
       "last_recorded_at": "2026-12-31T06:12:51.832341+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
+      }
+    },
+    "https://doi.org/10.1016/j.sysconle.2021.105011": {
+      "first_recorded_at": "2026-12-31T13:37:00.916030+00:00",
+      "last_reason": "pdf_text_without_evidence",
+      "last_recorded_at": "2026-12-31T13:37:00.916030+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1,
+          "pdf_text_without_evidence": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_text_without_evidence": 1
+      }
+    },
+    "https://doi.org/10.1016/j.tecto.2021.229032": {
+      "first_recorded_at": "2026-12-31T13:37:00.916030+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2026-12-31T13:37:00.916030+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
@@ -2722,7 +2764,7 @@
     "https://doi.org/10.1016/j.jmps.2021.104601": "2026-12-31T06:12:51.832341+00:00",
     "https://doi.org/10.1016/j.jocs.2021.101434": "2026-12-31T06:12:51.832341+00:00",
     "https://doi.org/10.1016/j.jpowsour.2021.230297": "2026-12-31T06:12:51.832341+00:00",
-    "https://doi.org/10.1016/j.lithos.2021.106409": "2026-12-30T06:05:21.835372+00:00",
+    "https://doi.org/10.1016/j.lithos.2021.106409": "2026-12-31T13:37:00.916030+00:00",
     "https://doi.org/10.1016/j.marpolbul.2021.112306": "2026-12-31T06:12:51.832341+00:00",
     "https://doi.org/10.1016/j.matdes.2021.110024": "2026-12-31T06:12:51.832341+00:00",
     "https://doi.org/10.1016/j.matdes.2021.110032": "2026-12-31T06:12:51.832341+00:00",
@@ -2752,8 +2794,8 @@
     "https://doi.org/10.1016/j.scs.2021.103255": "2026-12-31T06:12:51.832341+00:00",
     "https://doi.org/10.1016/j.soildyn.2021.106918": "2026-12-31T06:12:51.832341+00:00",
     "https://doi.org/10.1016/j.spinee.2021.05.124": "2026-12-31T06:12:51.832341+00:00",
-    "https://doi.org/10.1016/j.sysconle.2021.105011": "2026-12-30T06:05:21.835372+00:00",
-    "https://doi.org/10.1016/j.tecto.2021.229032": "2026-12-30T06:05:21.835372+00:00",
+    "https://doi.org/10.1016/j.sysconle.2021.105011": "2026-12-31T13:37:00.916030+00:00",
+    "https://doi.org/10.1016/j.tecto.2021.229032": "2026-12-31T13:37:00.916030+00:00",
     "https://doi.org/10.1016/j.trd.2021.102995": "2026-12-31T06:12:51.832341+00:00",
     "https://doi.org/10.1016/j.tre.2021.102463": "2026-12-31T06:12:51.832341+00:00",
     "https://doi.org/10.1016/j.trsl.2021.08.004": "2026-12-31T06:12:51.832341+00:00",
@@ -3121,5 +3163,5 @@
     "https://doi.org/10.7307/ptt.v33i4.3694": "2026-12-30T16:55:19.305018+00:00"
   },
   "start": "2021-08-01",
-  "updated_at": "2026-12-31T06:12:51.832341+00:00"
+  "updated_at": "2026-12-31T13:37:00.916030+00:00"
 }
