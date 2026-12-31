@@ -1,17 +1,80 @@
 {
+  "awaiting_history": {
+    "https://doi.org/10.1016/j.visres.2021.03.009": {
+      "first_recorded_at": "2026-12-31T10:51:54.268765+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2026-12-31T10:51:54.268765+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
+    "https://doi.org/10.1103/physrevresearch.3.023030": {
+      "first_recorded_at": "2026-12-31T10:51:54.268765+00:00",
+      "last_reason": "pdf_body_not_identified",
+      "last_recorded_at": "2026-12-31T10:51:54.268765+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_body_not_identified": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_body_not_identified": 1
+      }
+    },
+    "https://doi.org/10.3989/scimar.05052.001": {
+      "first_recorded_at": "2026-12-31T10:51:54.268765+00:00",
+      "last_reason": "full_text_request_failed",
+      "last_recorded_at": "2026-12-31T10:51:54.268765+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "full_text_request_failed": 1
+      }
+    },
+    "https://doi.org/10.46300/9102.2021.15.7": {
+      "first_recorded_at": "2026-12-31T10:51:54.268765+00:00",
+      "last_reason": "pdf_request_failed",
+      "last_recorded_at": "2026-12-31T10:51:54.268765+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_request_failed": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_request_failed": 1
+      }
+    }
+  },
   "country": "NZ",
   "end": "2021-04-30",
   "negative_dois": {},
   "pending_pmc_pages": [],
   "pending_searches": [],
   "pending_verification": {
-    "https://doi.org/10.1016/j.visres.2021.03.009": "2026-12-29T08:16:32.857583+00:00",
+    "https://doi.org/10.1016/j.visres.2021.03.009": "2026-12-31T10:51:54.268765+00:00",
     "https://doi.org/10.1080/02640414.2021.1912966": "2026-12-29T08:16:32.857583+00:00",
-    "https://doi.org/10.1103/physrevresearch.3.023030": "2026-12-29T08:16:32.857583+00:00",
-    "https://doi.org/10.3389/feart.2021.645532": "2026-12-29T08:16:32.857583+00:00",
-    "https://doi.org/10.3989/scimar.05052.001": "2026-12-29T08:16:32.857583+00:00",
-    "https://doi.org/10.46300/9102.2021.15.7": "2026-12-29T08:16:32.857583+00:00"
+    "https://doi.org/10.1103/physrevresearch.3.023030": "2026-12-31T10:51:54.268765+00:00",
+    "https://doi.org/10.3989/scimar.05052.001": "2026-12-31T10:51:54.268765+00:00",
+    "https://doi.org/10.46300/9102.2021.15.7": "2026-12-31T10:51:54.268765+00:00"
   },
   "start": "2021-04-01",
-  "updated_at": "2026-12-29T08:16:32.857583+00:00"
+  "updated_at": "2026-12-31T10:51:54.268765+00:00"
 }

@@ -1,4 +1,102 @@
 {
+  "awaiting_history": {
+    "https://doi.org/10.1002/adma.202407398": {
+      "first_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
+    "https://doi.org/10.1002/aenm.202401447": {
+      "first_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
+    "https://doi.org/10.1016/j.aej.2024.09.006": {
+      "first_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
+    "https://doi.org/10.1088/1402-4896/ad7ade": {
+      "first_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_reason": "pdf_text_without_evidence",
+      "last_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_text_without_evidence": 1
+        },
+        "text_sources_checked": 1
+      },
+      "reason_counts": {
+        "pdf_text_without_evidence": 1
+      }
+    },
+    "https://doi.org/10.1103/physrevlett.133.110801": {
+      "first_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_reason": "pdf_body_not_identified",
+      "last_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_body_not_identified": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_body_not_identified": 1
+      }
+    },
+    "https://doi.org/10.1109/uffc-js60046.2024.10794017": {
+      "first_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_reason": "pdf_body_not_identified",
+      "last_recorded_at": "2026-12-31T10:58:55.627936+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_body_not_identified": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_body_not_identified": 1
+      }
+    }
+  },
   "country": "SG",
   "end": "2024-09-30",
   "negative_dois": {
@@ -8,32 +106,28 @@
   "pending_searches": [],
   "pending_verification": {
     "https://doi.org/10.1002/adfm.202411331": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1002/adma.202407398": "2026-12-29T06:50:29.977100+00:00",
+    "https://doi.org/10.1002/adma.202407398": "2026-12-31T10:58:55.627936+00:00",
     "https://doi.org/10.1002/admt.202400517": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1002/aenm.202401447": "2026-12-29T06:50:29.977100+00:00",
+    "https://doi.org/10.1002/aenm.202401447": "2026-12-31T10:58:55.627936+00:00",
     "https://doi.org/10.1002/aisy.202400150": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1007/s10444-024-10190-z": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1016/j.aej.2024.09.006": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1016/j.apacoust.2024.110268": "2026-12-29T06:50:29.977100+00:00",
+    "https://doi.org/10.1016/j.aej.2024.09.006": "2026-12-31T10:58:55.627936+00:00",
     "https://doi.org/10.1016/j.cose.2024.104128": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1016/j.geoai.2025.100004": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1016/j.triboint.2024.110256": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1021/acs.iecr.4c02257": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1038/s41558-024-02114-y": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1038/s41592-024-02400-9": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1088/1402-4896/ad7ade": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1103/physrevlett.133.110801": "2026-12-29T06:50:29.977100+00:00",
+    "https://doi.org/10.1088/1402-4896/ad7ade": "2026-12-31T10:58:55.627936+00:00",
+    "https://doi.org/10.1103/physrevlett.133.110801": "2026-12-31T10:58:55.627936+00:00",
     "https://doi.org/10.1109/msp.2024.3422653": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1109/ojpel.2024.3469916": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1109/taes.2024.3456760": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1109/tie.2024.3451135": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1109/tnet.2024.3462539": "2026-12-29T06:50:29.977100+00:00",
-    "https://doi.org/10.1109/uffc-js60046.2024.10794017": "2026-12-29T06:50:29.977100+00:00",
+    "https://doi.org/10.1109/uffc-js60046.2024.10794017": "2026-12-31T10:58:55.627936+00:00",
     "https://doi.org/10.1111/emre.12686": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1177/09544062241277342": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1177/14613484241286617": "2026-12-29T06:50:29.977100+00:00",
     "https://doi.org/10.1287/moor.2022.0307": "2026-12-29T06:50:29.977100+00:00"
   },
   "start": "2024-09-01",
-  "updated_at": "2026-12-29T06:50:29.977100+00:00"
+  "updated_at": "2026-12-31T10:58:55.627936+00:00"
 }
