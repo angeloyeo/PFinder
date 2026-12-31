@@ -1,6 +1,49 @@
 {
+  "awaiting_history": {
+    "https://doi.org/10.1016/j.oregeorev.2026.107779": {
+      "first_recorded_at": "2026-12-31T07:32:04.474788+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2026-12-31T07:32:04.474788+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
+    "https://doi.org/10.1117/1.jmm.25.4.044405": {
+      "first_recorded_at": "2026-12-31T07:32:04.474788+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2026-12-31T07:32:04.474788+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
+      }
+    },
+    "https://doi.org/10.67731/ijbs.26.0001": {
+      "first_recorded_at": "2026-12-31T07:32:04.474788+00:00",
+      "last_reason": "text_without_evidence",
+      "last_recorded_at": "2026-12-31T07:32:04.474788+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 1
+      },
+      "reason_counts": {
+        "text_without_evidence": 1
+      }
+    }
+  },
   "country": "KR",
-  "end": "2026-12-30",
+  "end": "2026-12-31",
   "negative_dois": {},
   "pending_pmc_pages": [],
   "pending_searches": [],
@@ -28,7 +71,9 @@
     "https://doi.org/10.1016/j.neuron.2026.10.025": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1016/j.newideapsych.2026.101325": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1016/j.nxnano.2026.101001": "2026-12-30T21:33:08.219976+00:00",
+    "https://doi.org/10.1016/j.nxnano.2026.101003": "",
     "https://doi.org/10.1016/j.oceaneng.2026.129852": "2026-12-30T21:33:08.219976+00:00",
+    "https://doi.org/10.1016/j.oregeorev.2026.107779": "2026-12-31T07:32:04.474788+00:00",
     "https://doi.org/10.1016/j.seares.2026.102781": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1016/j.solener.2026.115463": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1016/j.ultramic.2026.114490": "2026-12-30T21:33:08.219976+00:00",
@@ -37,6 +82,7 @@
     "https://doi.org/10.1021/acsmeasuresciau.6c00299": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1029/2026jd046941": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1029/2026wr044575": "2026-12-30T21:33:08.219976+00:00",
+    "https://doi.org/10.1038/s41398-026-04501-9": "",
     "https://doi.org/10.1038/s41467-026-79715-y": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1038/s41467-026-79834-6": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1038/s41467-026-80163-x": "2026-12-30T21:33:08.219976+00:00",
@@ -52,6 +98,7 @@
     "https://doi.org/10.1103/vvy1-t7pb": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1109/tcad.2026.3722824": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1109/tvcg.2026.3768003": "2026-12-30T21:33:08.219976+00:00",
+    "https://doi.org/10.1117/1.jmm.25.4.044405": "2026-12-31T07:32:04.474788+00:00",
     "https://doi.org/10.1145/3857951": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1152/ajpcell.90206.2026": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.1177/00187208261515249": "2026-12-30T21:33:08.219976+00:00",
@@ -74,8 +121,9 @@
     "https://doi.org/10.3744/snak.2026.63.6.475": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.4097/kja.26191": "2026-12-30T21:33:08.219976+00:00",
     "https://doi.org/10.5370/kiee.2026.75.12.3408": "2026-12-30T21:33:08.219976+00:00",
+    "https://doi.org/10.67731/ijbs.26.0001": "2026-12-31T07:32:04.474788+00:00",
     "https://doi.org/10.9753/icce.v39.management.167": "2026-12-30T21:33:08.219976+00:00"
   },
   "start": "2026-12-01",
-  "updated_at": "2026-12-30T21:33:08.219976+00:00"
+  "updated_at": "2026-12-31T07:32:04.474788+00:00"
 }
