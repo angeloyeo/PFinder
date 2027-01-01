@@ -17,6 +17,21 @@
         "pdf_access_blocked": 1
       }
     },
+    "https://doi.org/10.1002/adsu.202200397": {
+      "first_recorded_at": "2027-01-01T18:51:34.991248+00:00",
+      "last_reason": "full_text_request_failed",
+      "last_recorded_at": "2027-01-01T18:51:34.991248+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "full_text_request_failed": 1
+      }
+    },
     "https://doi.org/10.1002/cta.3516": {
       "first_recorded_at": "2027-01-01T01:02:24.427508+00:00",
       "last_reason": "full_text_request_failed",
@@ -56,6 +71,22 @@
         "pdf_outcomes": {
           "pdf_request_failed": 1,
           "pdf_text_without_evidence": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_text_without_evidence": 1
+      }
+    },
+    "https://doi.org/10.1007/s00199-022-01475-9": {
+      "first_recorded_at": "2027-01-01T18:51:34.991248+00:00",
+      "last_reason": "pdf_text_without_evidence",
+      "last_recorded_at": "2027-01-01T18:51:34.991248+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_text_without_evidence": 1,
+          "pdf_unexpected_response": 1
         },
         "text_sources_checked": 0
       },
@@ -457,6 +488,19 @@
       "first_recorded_at": "2027-01-01T01:02:24.427508+00:00",
       "last_reason": "no_usable_text",
       "last_recorded_at": "2027-01-01T01:02:24.427508+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
+      }
+    },
+    "https://doi.org/10.1016/j.neuroimage.2022.119805": {
+      "first_recorded_at": "2027-01-01T18:51:34.991248+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-01T18:51:34.991248+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
@@ -1178,6 +1222,21 @@
       },
       "reason_counts": {
         "pdf_text_without_evidence": 1
+      }
+    },
+    "https://doi.org/10.1093/cercor/bhac464": {
+      "first_recorded_at": "2027-01-01T18:51:34.991248+00:00",
+      "last_reason": "full_text_request_failed",
+      "last_recorded_at": "2027-01-01T18:51:34.991248+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "full_text_request_failed": 1
       }
     },
     "https://doi.org/10.1093/cercor/bhac489": {
@@ -2141,11 +2200,11 @@
   "pending_searches": [],
   "pending_verification": {
     "https://doi.org/10.1002/admt.202201467": "2027-01-01T01:02:24.427508+00:00",
-    "https://doi.org/10.1002/adsu.202200397": "2026-12-30T05:04:27.216910+00:00",
+    "https://doi.org/10.1002/adsu.202200397": "2027-01-01T18:51:34.991248+00:00",
     "https://doi.org/10.1002/cta.3516": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1002/mma.8986": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1007/s00009-022-02223-y": "2027-01-01T01:02:24.427508+00:00",
-    "https://doi.org/10.1007/s00199-022-01475-9": "2026-12-30T05:04:27.216910+00:00",
+    "https://doi.org/10.1007/s00199-022-01475-9": "2027-01-01T18:51:34.991248+00:00",
     "https://doi.org/10.1007/s10444-022-10000-4": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1007/s10910-022-01427-7": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1007/s11071-022-07978-3": "2026-12-30T05:04:27.216910+00:00",
@@ -2188,7 +2247,7 @@
     "https://doi.org/10.1016/j.mlwa.2022.100445": "2026-12-30T05:04:27.216910+00:00",
     "https://doi.org/10.1016/j.nbd.2022.105941": "2026-12-30T05:04:27.216910+00:00",
     "https://doi.org/10.1016/j.neuroimage.2022.119802": "2026-12-30T05:04:27.216910+00:00",
-    "https://doi.org/10.1016/j.neuroimage.2022.119805": "2026-12-30T05:04:27.216910+00:00",
+    "https://doi.org/10.1016/j.neuroimage.2022.119805": "2027-01-01T18:51:34.991248+00:00",
     "https://doi.org/10.1016/j.neuroimage.2022.119806": "2026-12-30T05:04:27.216910+00:00",
     "https://doi.org/10.1016/j.neurom.2022.11.004": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1016/j.neuropsychologia.2022.108446": "2026-12-30T05:04:27.216910+00:00",
@@ -2251,7 +2310,7 @@
     "https://doi.org/10.1088/1742-6596/2412/1/012010": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1088/1748-0221/17/12/c12016": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1093/brain/awac446": "2026-12-30T05:04:27.216910+00:00",
-    "https://doi.org/10.1093/cercor/bhac464": "2026-12-30T05:04:27.216910+00:00",
+    "https://doi.org/10.1093/cercor/bhac464": "2027-01-01T18:51:34.991248+00:00",
     "https://doi.org/10.1093/cercor/bhac489": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1093/imammb/dqac018": "2027-01-01T01:02:24.427508+00:00",
     "https://doi.org/10.1109/cdc51059.2022.9992362": "2027-01-01T01:02:24.427508+00:00",
@@ -2341,5 +2400,5 @@
     "https://doi.org/10.5755/j02.eie.31487": "2027-01-01T01:02:24.427508+00:00"
   },
   "start": "2022-12-01",
-  "updated_at": "2027-01-01T01:02:24.427508+00:00"
+  "updated_at": "2027-01-01T18:51:34.991248+00:00"
 }

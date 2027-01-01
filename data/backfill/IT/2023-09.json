@@ -1,5 +1,37 @@
 {
   "awaiting_history": {
+    "https://doi.org/10.1002/adfm.202307681": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
+    "https://doi.org/10.1002/adhm.202301480": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_reason": "full_text_request_failed",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "full_text_request_failed": 1
+      }
+    },
     "https://doi.org/10.1002/admi.202300581": {
       "first_recorded_at": "2027-01-01T01:05:27.096570+00:00",
       "last_reason": "pdf_access_blocked",
@@ -17,10 +49,10 @@
         "pdf_access_blocked": 1
       }
     },
-    "https://doi.org/10.1002/adsu.202300220": {
-      "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1002/admi.202300583": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -32,12 +64,46 @@
       },
       "reason_counts": {
         "pdf_access_blocked": 1
+      }
+    },
+    "https://doi.org/10.1002/adom.202300731": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_reason": "pdf_size_limit",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_size_limit": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_size_limit": 1
+      }
+    },
+    "https://doi.org/10.1002/adsu.202300220": {
+      "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1002/cepa.2182": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -48,13 +114,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1002/cepa.2206": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -65,13 +131,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1002/cepa.2263": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -82,13 +148,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1002/eqe.4015": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -99,13 +165,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1002/nbm.5028": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -116,16 +182,16 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1002/smtd.202300447": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
-          "request_failed": 1
+          "request_failed": 2
         },
         "pdf_outcomes": {
           "pdf_access_blocked": 1
@@ -133,59 +199,59 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1007/978-3-031-37955-0_50": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1007/978-3-031-38537-7_4": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1007/978-3-031-42697-1_8": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1007/978-3-031-43662-8_53": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1007/s10040-023-02683-w": {
@@ -206,20 +272,20 @@
     "https://doi.org/10.1007/s10915-023-02348-6": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1007/s11071-023-08897-7": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -228,7 +294,7 @@
         "text_sources_checked": 1
       },
       "reason_counts": {
-        "pdf_request_failed": 1
+        "pdf_request_failed": 2
       }
     },
     "https://doi.org/10.1007/s42496-023-00172-7": {
@@ -249,14 +315,14 @@
     "https://doi.org/10.1016/j.actaastro.2023.08.043": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.actaastro.2023.09.003": {
@@ -275,7 +341,7 @@
     "https://doi.org/10.1016/j.actbio.2023.09.029": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -284,65 +350,65 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.agwat.2023.108536": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.ajpath.2023.08.013": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.amc.2023.128299": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.apacoust.2023.109625": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.apenergy.2023.121895": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -351,33 +417,33 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1016/j.applthermaleng.2023.121479": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.autcon.2023.105072": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.cam.2023.115571": {
@@ -396,7 +462,20 @@
     "https://doi.org/10.1016/j.cattod.2023.114386": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 2
+      }
+    },
+    "https://doi.org/10.1016/j.cma.2023.116376": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
@@ -409,7 +488,7 @@
     "https://doi.org/10.1016/j.cma.2023.116416": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_text_without_evidence",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -418,39 +497,39 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_text_without_evidence": 1
+        "pdf_text_without_evidence": 2
       }
     },
     "https://doi.org/10.1016/j.cmpb.2023.107825": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.comcom.2023.09.019": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.compositesa.2023.107774": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -459,7 +538,7 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.compstruc.2023.107154": {
@@ -480,7 +559,7 @@
     "https://doi.org/10.1016/j.compstruc.2023.107157": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -489,46 +568,46 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.conengprac.2023.105672": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.cortex.2023.08.012": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.ecoinf.2023.102310": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.egyr.2023.09.131": {
@@ -547,72 +626,72 @@
     "https://doi.org/10.1016/j.ejcon.2023.100901": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.ejcon.2023.100902": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.ejmp.2023.102663": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.energy.2023.129204": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.enggeo.2023.107286": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.envres.2023.117191": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -621,7 +700,22 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
+      }
+    },
+    "https://doi.org/10.1016/j.epsl.2023.118344": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
       }
     },
     "https://doi.org/10.1016/j.est.2023.108865": {
@@ -640,33 +734,33 @@
     "https://doi.org/10.1016/j.expthermflusci.2023.111052": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.foodchem.2023.137517": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.fusengdes.2023.113982": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -675,13 +769,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1016/j.ijdrr.2023.104001": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -690,26 +784,26 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.imavis.2023.104812": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.ins.2023.119706": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -718,13 +812,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.jadr.2023.100660": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -733,78 +827,93 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.jbiomech.2023.111796": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.jclepro.2023.138657": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
+      }
+    },
+    "https://doi.org/10.1016/j.jcp.2023.112493": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_reason": "pdf_size_limit",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_size_limit": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_size_limit": 1
       }
     },
     "https://doi.org/10.1016/j.jelechem.2023.117791": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.jenvman.2023.118776": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.jhydrol.2023.130233": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.jiph.2023.08.025": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -813,20 +922,20 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.jisako.2023.09.004": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.jml.2023.104468": {
@@ -845,14 +954,14 @@
     "https://doi.org/10.1016/j.jsg.2023.104956": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.marpolbul.2023.115540": {
@@ -871,20 +980,20 @@
     "https://doi.org/10.1016/j.matdes.2023.112361": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.measurement.2023.113635": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -893,26 +1002,26 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.mechmachtheory.2023.105491": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.mechmat.2023.104810": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_size_limit",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -921,13 +1030,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_size_limit": 1
+        "pdf_size_limit": 2
       }
     },
     "https://doi.org/10.1016/j.mssp.2023.107838": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_size_limit",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -938,46 +1047,46 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_size_limit": 1
+        "pdf_size_limit": 2
       }
     },
     "https://doi.org/10.1016/j.neunet.2023.08.051": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.neuroimage.2023.120384": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.nme.2023.101500": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.oceaneng.2023.115646": {
@@ -996,20 +1105,48 @@
     "https://doi.org/10.1016/j.resp.2023.104162": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.rico.2023.100294": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 2
+      }
+    },
+    "https://doi.org/10.1016/j.rineng.2023.101466": {
+      "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 2
+      }
+    },
+    "https://doi.org/10.1016/j.rser.2023.113701": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
@@ -1019,40 +1156,27 @@
         "no_usable_text": 1
       }
     },
-    "https://doi.org/10.1016/j.rineng.2023.101466": {
-      "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
-      "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
-      "last_source_checks": {
-        "html_request_errors": {},
-        "pdf_outcomes": {
-          "pdf_access_blocked": 1
-        },
-        "text_sources_checked": 0
-      },
-      "reason_counts": {
-        "pdf_access_blocked": 1
-      }
-    },
     "https://doi.org/10.1016/j.rser.2023.113759": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
-        "html_request_errors": {},
+        "html_request_errors": {
+          "request_failed": 1
+        },
         "pdf_outcomes": {
           "pdf_access_blocked": 1
         },
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.scitotenv.2023.167196": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1061,13 +1185,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1016/j.sna.2023.114643": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1076,33 +1200,33 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1016/j.surfcoat.2023.129981": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.trc.2023.104334": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1016/j.treng.2023.100203": {
@@ -1121,7 +1245,7 @@
     "https://doi.org/10.1021/acsanm.3c02946": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1130,13 +1254,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1029/2023jf007230": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1147,7 +1271,7 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1029/2023rs007740": {
@@ -1187,7 +1311,7 @@
     "https://doi.org/10.1029/2023wr034473": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1198,13 +1322,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1029/2023wr035084": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1215,26 +1339,26 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1039/d3an01182h": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1039/d3nr01568h": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1243,26 +1367,26 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1049/pel2.12580": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1063/5.0156189": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1271,13 +1395,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1063/5.0156942": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_text_without_evidence",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1286,13 +1410,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_text_without_evidence": 1
+        "pdf_text_without_evidence": 2
       }
     },
     "https://doi.org/10.1063/5.0163885": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1301,13 +1425,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1063/5.0169102": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1316,13 +1440,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1080/01969722.2023.2247257": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1333,13 +1457,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1080/0951192x.2023.2258111": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1350,26 +1474,26 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1088/1742-6596/2590/1/012006": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1098/rspb.2023.1469": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_unexpected_response",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1378,13 +1502,13 @@
         "text_sources_checked": 2
       },
       "reason_counts": {
-        "pdf_unexpected_response": 1
+        "pdf_unexpected_response": 2
       }
     },
     "https://doi.org/10.1108/hff-04-2023-0188": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1393,91 +1517,91 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1109/amps59207.2023.10297244": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/bats59463.2023.10303161": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/cafe58535.2023.10291417": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/emceurope57790.2023.10274347": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/etfa54631.2023.10275356": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/icce-berlin58801.2023.10375667": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/icorr58425.2023.10304688": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1486,13 +1610,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/icorr58425.2023.10304763": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1501,52 +1625,52 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/icpse59506.2023.10329307": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/ius51837.2023.10307405": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/jsen.2023.3309589": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/pimrc56721.2023.10293769": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1555,39 +1679,52 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
+      }
+    },
+    "https://doi.org/10.1109/psc57974.2023.10297278": {
+      "first_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
       }
     },
     "https://doi.org/10.1109/star58331.2023.10302441": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/star58331.2023.10302650": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/tap.2023.3310148": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1596,13 +1733,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/tase.2023.3310328": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1611,13 +1748,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/tcst.2023.3310891": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1626,13 +1763,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/temc.2023.3303619": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1641,20 +1778,20 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/therminic60375.2023.10325872": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1109/tie.2023.3308132": {
@@ -1690,7 +1827,7 @@
     "https://doi.org/10.1109/tmrb.2023.3320260": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1699,13 +1836,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/tpel.2023.3318245": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1714,13 +1851,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/tvt.2023.3318237": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_body_not_identified",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1729,26 +1866,26 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_body_not_identified": 1
+        "pdf_body_not_identified": 2
       }
     },
     "https://doi.org/10.1109/wisee58383.2023.10289208": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1111/codi.16732": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1757,13 +1894,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1111/ffe.14155": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1774,26 +1911,26 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1117/12.2672913": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.1142/s2661339523500130": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_text_without_evidence",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1804,13 +1941,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_text_without_evidence": 1
+        "pdf_text_without_evidence": 2
       }
     },
     "https://doi.org/10.1145/3576781.3608716": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1819,13 +1956,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1145/3605390.3605422": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1834,13 +1971,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1145/3607928": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1849,13 +1986,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.1145/3627345.3627359": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1864,26 +2001,26 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.11591/ijai.v12.i3.pp1091-1103": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.13164/re.2023.0438": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -1892,13 +2029,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_request_failed": 1
+        "pdf_request_failed": 2
       }
     },
     "https://doi.org/10.1556/096.2023.00094": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1907,13 +2044,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21014/actaimeko.v12i3.1534": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1922,13 +2059,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21014/actaimeko.v12i3.1565": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1937,13 +2074,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902677-16": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1952,13 +2089,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902677-18": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1967,13 +2104,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902677-2": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1982,13 +2119,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902677-3": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -1997,13 +2134,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902677-35": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2012,13 +2149,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902677-41": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2027,13 +2164,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902677-48": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2042,13 +2179,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902714-18": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2057,13 +2194,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902714-34": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2072,13 +2209,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902714-54": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2087,13 +2224,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902714-56": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2102,13 +2239,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902714-57": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2117,13 +2254,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902714-7": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2132,13 +2269,13 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.21741/9781644902714-9": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2147,85 +2284,85 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264497": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264606": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264621": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.23919/eurad58043.2023.10289478": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.2478/ijmce-2023-0015": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.2478/sbeef-2023-0010": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.2514/1.c037479": {
@@ -2246,7 +2383,7 @@
     "https://doi.org/10.26868/25222708.2023.1599": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2255,7 +2392,7 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.26868/25222708.2023.1628": {
@@ -2276,7 +2413,7 @@
     "https://doi.org/10.3390/app131810459": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -2285,13 +2422,13 @@
         "text_sources_checked": 1
       },
       "reason_counts": {
-        "pdf_request_failed": 1
+        "pdf_request_failed": 2
       }
     },
     "https://doi.org/10.3390/en16176387": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -2300,13 +2437,13 @@
         "text_sources_checked": 1
       },
       "reason_counts": {
-        "pdf_request_failed": 1
+        "pdf_request_failed": 2
       }
     },
     "https://doi.org/10.3390/en16186546": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -2315,13 +2452,13 @@
         "text_sources_checked": 1
       },
       "reason_counts": {
-        "pdf_request_failed": 1
+        "pdf_request_failed": 2
       }
     },
     "https://doi.org/10.3390/en16186673": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -2330,7 +2467,7 @@
         "text_sources_checked": 1
       },
       "reason_counts": {
-        "pdf_request_failed": 1
+        "pdf_request_failed": 2
       }
     },
     "https://doi.org/10.3390/fractalfract7100703": {
@@ -2351,7 +2488,7 @@
     "https://doi.org/10.3390/w15183221": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -2360,13 +2497,13 @@
         "text_sources_checked": 1
       },
       "reason_counts": {
-        "pdf_request_failed": 1
+        "pdf_request_failed": 2
       }
     },
     "https://doi.org/10.34190/ecgbl.17.1.1661": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -2375,156 +2512,156 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.36001/phmap.2023.v4i1.3623": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36001/phmap.2023.v4i1.3628": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-205": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-272": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-318": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-355": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-379": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-396": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-548": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-567": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.36688/ewtec-2023-619": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.37394/232015.2023.19.75": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "pdf_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -2533,20 +2670,20 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_request_failed": 1
+        "pdf_request_failed": 2
       }
     },
     "https://doi.org/10.3846/mma.2023.16897": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.5281/zenodo.24675874": {
@@ -2565,27 +2702,27 @@
     "https://doi.org/10.5281/zenodo.8358555": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.5281/zenodo.8380238": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
       "last_reason": "text_without_evidence",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 1
       },
       "reason_counts": {
-        "text_without_evidence": 1
+        "text_without_evidence": 2
       }
     },
     "https://doi.org/10.5802/msia.34": {
@@ -2603,17 +2740,16 @@
     },
     "https://doi.org/10.7769/gesec.v14i9.2425": {
       "first_recorded_at": "2026-12-31T03:39:39.685962+00:00",
-      "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2026-12-31T03:39:39.685962+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-01T18:55:01.395620+00:00",
       "last_source_checks": {
-        "html_request_errors": {
-          "request_failed": 1
-        },
+        "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 1,
+        "no_usable_text": 1
       }
     }
   },
@@ -2627,234 +2763,234 @@
   "pending_pmc_pages": [],
   "pending_searches": [],
   "pending_verification": {
-    "https://doi.org/10.1002/adfm.202307681": "2026-12-28T22:14:17.558548+00:00",
-    "https://doi.org/10.1002/adhm.202301480": "2026-12-28T22:14:17.558548+00:00",
+    "https://doi.org/10.1002/adfm.202307681": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1002/adhm.202301480": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1002/admi.202300581": "2027-01-01T01:05:27.096570+00:00",
-    "https://doi.org/10.1002/admi.202300583": "2026-12-28T22:14:17.558548+00:00",
-    "https://doi.org/10.1002/adom.202300731": "2026-12-28T22:14:17.558548+00:00",
-    "https://doi.org/10.1002/adsu.202300220": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1002/admi.202300583": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1002/adom.202300731": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1002/adsu.202300220": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1002/ceat.202300191": "2026-12-28T22:14:17.558548+00:00",
-    "https://doi.org/10.1002/cepa.2182": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1002/cepa.2206": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1002/cepa.2263": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1002/cepa.2182": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1002/cepa.2206": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1002/cepa.2263": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1002/cepa.2652": "2026-12-28T22:14:17.558548+00:00",
-    "https://doi.org/10.1002/eqe.4015": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1002/nbm.5028": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1002/smtd.202300447": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1007/978-3-031-37955-0_50": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1007/978-3-031-38537-7_4": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1007/978-3-031-42697-1_8": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1007/978-3-031-43662-8_53": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1002/eqe.4015": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1002/nbm.5028": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1002/smtd.202300447": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1007/978-3-031-37955-0_50": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1007/978-3-031-38537-7_4": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1007/978-3-031-42697-1_8": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1007/978-3-031-43662-8_53": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1007/s10040-023-02683-w": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1007/s10915-023-02348-6": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1007/s11071-023-08897-7": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1007/s10915-023-02348-6": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1007/s11071-023-08897-7": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1007/s42496-023-00172-7": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.actaastro.2023.08.043": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.actaastro.2023.08.043": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.actaastro.2023.09.003": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.actbio.2023.09.029": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.actbio.2023.09.029": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.addlet.2023.100175": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.agwat.2023.108536": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.ajpath.2023.08.013": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.amc.2023.128299": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.agwat.2023.108536": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.ajpath.2023.08.013": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.amc.2023.128299": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.amc.2023.128322": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.apacoust.2023.109625": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.apenergy.2023.121895": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.applthermaleng.2023.121479": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.autcon.2023.105072": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.apacoust.2023.109625": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.apenergy.2023.121895": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.applthermaleng.2023.121479": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.autcon.2023.105072": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.automatica.2023.111265": "2026-12-28T06:51:58.235784+00:00",
     "https://doi.org/10.1016/j.cam.2023.115571": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.cattod.2023.114386": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.cma.2023.116376": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.cma.2023.116416": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.cmpb.2023.107825": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.comcom.2023.09.019": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.compositesa.2023.107774": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.cattod.2023.114386": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.cma.2023.116376": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.cma.2023.116416": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.cmpb.2023.107825": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.comcom.2023.09.019": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.compositesa.2023.107774": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.compstruc.2023.107154": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.compstruc.2023.107157": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.conengprac.2023.105672": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.cortex.2023.08.012": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.compstruc.2023.107157": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.conengprac.2023.105672": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.cortex.2023.08.012": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.desal.2023.116962": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.ecoinf.2023.102310": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.ecoinf.2023.102310": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.egyr.2023.09.131": "2027-01-01T01:05:27.096570+00:00",
-    "https://doi.org/10.1016/j.ejcon.2023.100901": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.ejcon.2023.100902": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.ejmp.2023.102663": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.ejcon.2023.100901": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.ejcon.2023.100902": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.ejmp.2023.102663": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.eneco.2023.107006": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.energy.2023.129204": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.enggeo.2023.107286": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.envres.2023.117191": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.epsl.2023.118344": "2026-12-28T06:51:58.235784+00:00",
+    "https://doi.org/10.1016/j.energy.2023.129204": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.enggeo.2023.107286": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.envres.2023.117191": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.epsl.2023.118344": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.est.2023.108865": "2026-12-31T03:39:39.685962+00:00",
     "https://doi.org/10.1016/j.est.2023.108927": "2026-12-28T06:51:58.235784+00:00",
     "https://doi.org/10.1016/j.est.2023.108990": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.expthermflusci.2023.111052": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.foodchem.2023.137517": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.fusengdes.2023.113982": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.ijdrr.2023.104001": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.imavis.2023.104812": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.ins.2023.119706": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.expthermflusci.2023.111052": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.foodchem.2023.137517": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.fusengdes.2023.113982": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.ijdrr.2023.104001": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.imavis.2023.104812": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.ins.2023.119706": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.jacep.2023.07.023": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.jadr.2023.100660": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.jbiomech.2023.111796": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.jclepro.2023.138657": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.jcp.2023.112493": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.jelechem.2023.117791": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.jenvman.2023.118776": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.jhydrol.2023.130233": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.jiph.2023.08.025": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.jisako.2023.09.004": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.jadr.2023.100660": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.jbiomech.2023.111796": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.jclepro.2023.138657": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.jcp.2023.112493": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.jelechem.2023.117791": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.jenvman.2023.118776": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.jhydrol.2023.130233": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.jiph.2023.08.025": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.jisako.2023.09.004": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.jml.2023.104468": "2027-01-01T01:05:27.096570+00:00",
-    "https://doi.org/10.1016/j.jsg.2023.104956": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.jsg.2023.104956": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.jsg.2023.104960": "2026-12-28T06:51:58.235784+00:00",
     "https://doi.org/10.1016/j.marpolbul.2023.115540": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.matdes.2023.112361": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.measurement.2023.113635": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.mechmachtheory.2023.105491": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.mechmat.2023.104810": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.mssp.2023.107838": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.neunet.2023.08.051": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.neuroimage.2023.120384": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.nme.2023.101500": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.matdes.2023.112361": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.measurement.2023.113635": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.mechmachtheory.2023.105491": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.mechmat.2023.104810": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.mssp.2023.107838": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.neunet.2023.08.051": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.neuroimage.2023.120384": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.nme.2023.101500": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.oceaneng.2023.115646": "2027-01-01T01:05:27.096570+00:00",
     "https://doi.org/10.1016/j.renene.2023.119256": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.resp.2023.104162": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.rico.2023.100294": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.rineng.2023.101466": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.rser.2023.113701": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.rser.2023.113759": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.scitotenv.2023.167196": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1016/j.sna.2023.114643": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.resp.2023.104162": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.rico.2023.100294": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.rineng.2023.101466": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.rser.2023.113701": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.rser.2023.113759": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.scitotenv.2023.167196": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1016/j.sna.2023.114643": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.sna.2023.114667": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.surfcoat.2023.129981": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.surfcoat.2023.129981": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.trc.2023.104316": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1016/j.trc.2023.104334": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1016/j.trc.2023.104334": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1016/j.trc.2023.104335": "2026-12-28T06:51:58.235784+00:00",
     "https://doi.org/10.1016/j.treng.2023.100203": "2026-12-31T03:39:39.685962+00:00",
     "https://doi.org/10.1021/acs.jctc.3c00590": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1021/acsanm.3c02946": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1029/2023jf007230": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1021/acsanm.3c02946": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1029/2023jf007230": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1029/2023rs007740": "2026-12-31T03:39:39.685962+00:00",
     "https://doi.org/10.1029/2023tc007798": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1029/2023wr034473": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1029/2023wr035084": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1029/2023wr034473": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1029/2023wr035084": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1038/s41562-023-01704-8": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1039/d3an01182h": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1039/d3an01182h": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1039/d3nr01512b": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1039/d3nr01568h": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1049/pel2.12580": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1063/5.0156189": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1063/5.0156942": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1039/d3nr01568h": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1049/pel2.12580": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1063/5.0156189": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1063/5.0156942": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1063/5.0157490": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1063/5.0163885": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1063/5.0163885": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1063/5.0164410": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1063/5.0169102": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1080/01969722.2023.2247257": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1080/0951192x.2023.2258111": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1063/5.0169102": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1080/01969722.2023.2247257": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1080/0951192x.2023.2258111": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1088/1741-4326/acf3fc": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1088/1742-6596/2590/1/012006": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1098/rspb.2023.1469": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1108/hff-04-2023-0188": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/amps59207.2023.10297244": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/bats59463.2023.10303161": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/cafe58535.2023.10291417": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/emceurope57790.2023.10274347": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/etfa54631.2023.10275356": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/icce-berlin58801.2023.10375667": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/icorr58425.2023.10304688": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1088/1742-6596/2590/1/012006": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1098/rspb.2023.1469": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1108/hff-04-2023-0188": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/amps59207.2023.10297244": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/bats59463.2023.10303161": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/cafe58535.2023.10291417": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/emceurope57790.2023.10274347": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/etfa54631.2023.10275356": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/icce-berlin58801.2023.10375667": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/icorr58425.2023.10304688": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1109/icorr58425.2023.10304738": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1109/icorr58425.2023.10304763": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/icpse59506.2023.10329307": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1109/icorr58425.2023.10304763": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/icpse59506.2023.10329307": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1109/itsc57777.2023.10422091": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1109/ius51837.2023.10307405": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/jsen.2023.3309589": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1109/ius51837.2023.10307405": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/jsen.2023.3309589": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1109/nusod59562.2023.10273529": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1109/pimrc56721.2023.10293769": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1109/pimrc56721.2023.10293769": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1109/pimrc56721.2023.10294073": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1109/psc57974.2023.10297278": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1109/star58331.2023.10302441": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/star58331.2023.10302650": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/tap.2023.3310148": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/tase.2023.3310328": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/tcst.2023.3310891": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1109/psc57974.2023.10297278": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/star58331.2023.10302441": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/star58331.2023.10302650": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/tap.2023.3310148": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/tase.2023.3310328": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/tcst.2023.3310891": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1109/tdei.2023.3313569": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1109/temc.2023.3303619": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/therminic60375.2023.10325872": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1109/temc.2023.3303619": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/therminic60375.2023.10325872": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1109/tie.2023.3308132": "2027-01-01T01:05:27.096570+00:00",
     "https://doi.org/10.1109/tmag.2023.3315474": "2027-01-01T01:05:27.096570+00:00",
-    "https://doi.org/10.1109/tmrb.2023.3320260": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/tpel.2023.3318245": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1109/tmrb.2023.3320260": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/tpel.2023.3318245": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1109/tste.2023.3320190": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1109/tvt.2023.3318237": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1109/wisee58383.2023.10289208": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1109/tvt.2023.3318237": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1109/wisee58383.2023.10289208": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1111/ceo.14296": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1111/codi.16732": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1111/codi.16732": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1111/ejn.16146": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1111/ffe.14155": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1111/ffe.14155": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.1111/psyp.14447": "2026-12-28T06:51:58.235784+00:00",
     "https://doi.org/10.1116/6.0002788": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.1117/12.2672913": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1142/s2661339523500130": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1145/3576781.3608716": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1145/3605390.3605422": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1145/3607928": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1145/3627345.3627359": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.11591/ijai.v12.i3.pp1091-1103": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.1117/12.2672913": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1142/s2661339523500130": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1145/3576781.3608716": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1145/3605390.3605422": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1145/3607928": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1145/3627345.3627359": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.11591/ijai.v12.i3.pp1091-1103": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.12783/shm2023/36954": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.13164/re.2023.0438": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.1556/096.2023.00094": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21014/actaimeko.v12i3.1534": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21014/actaimeko.v12i3.1565": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902677-16": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902677-18": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902677-2": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902677-3": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902677-35": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902677-41": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902677-48": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902714-18": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902714-34": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902714-54": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902714-56": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902714-57": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902714-7": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.21741/9781644902714-9": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264497": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264606": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264621": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.23919/eurad58043.2023.10289478": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.2478/ijmce-2023-0015": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.2478/sbeef-2023-0010": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.13164/re.2023.0438": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.1556/096.2023.00094": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21014/actaimeko.v12i3.1534": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21014/actaimeko.v12i3.1565": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902677-16": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902677-18": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902677-2": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902677-3": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902677-35": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902677-41": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902677-48": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902714-18": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902714-34": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902714-54": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902714-56": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902714-57": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902714-7": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.21741/9781644902714-9": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264497": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264606": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.23919/epe23ecceeurope58414.2023.10264621": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.23919/eurad58043.2023.10289478": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.2478/ijmce-2023-0015": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.2478/sbeef-2023-0010": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.2514/1.c037479": "2027-01-01T01:05:27.096570+00:00",
-    "https://doi.org/10.26868/25222708.2023.1599": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.26868/25222708.2023.1599": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.26868/25222708.2023.1628": "2026-12-31T03:39:39.685962+00:00",
     "https://doi.org/10.3390/analytics2030037": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.3390/app131810459": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.3390/en16176387": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.3390/en16186546": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.3390/en16186673": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.3390/app131810459": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.3390/en16176387": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.3390/en16186546": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.3390/en16186673": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.3390/fractalfract7100703": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.3390/w15183221": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.34190/ecgbl.17.1.1661": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36001/phmap.2023.v4i1.3623": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36001/phmap.2023.v4i1.3628": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36688/ewtec-2023-205": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36688/ewtec-2023-272": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36688/ewtec-2023-318": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36688/ewtec-2023-355": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36688/ewtec-2023-379": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36688/ewtec-2023-396": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.3390/w15183221": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.34190/ecgbl.17.1.1661": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36001/phmap.2023.v4i1.3623": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36001/phmap.2023.v4i1.3628": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36688/ewtec-2023-205": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36688/ewtec-2023-272": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36688/ewtec-2023-318": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36688/ewtec-2023-355": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36688/ewtec-2023-379": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36688/ewtec-2023-396": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.36688/ewtec-2023-500": "2026-12-28T06:51:58.235784+00:00",
-    "https://doi.org/10.36688/ewtec-2023-548": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36688/ewtec-2023-567": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.36688/ewtec-2023-619": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.37394/232015.2023.19.75": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.3846/mma.2023.16897": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.36688/ewtec-2023-548": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36688/ewtec-2023-567": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.36688/ewtec-2023-619": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.37394/232015.2023.19.75": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.3846/mma.2023.16897": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.5281/zenodo.24675874": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.5281/zenodo.8358555": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.5281/zenodo.8380238": "2026-12-31T03:39:39.685962+00:00",
+    "https://doi.org/10.5281/zenodo.8358555": "2027-01-01T18:55:01.395620+00:00",
+    "https://doi.org/10.5281/zenodo.8380238": "2027-01-01T18:55:01.395620+00:00",
     "https://doi.org/10.5802/msia.34": "2026-12-31T03:39:39.685962+00:00",
-    "https://doi.org/10.7769/gesec.v14i9.2425": "2026-12-31T03:39:39.685962+00:00"
+    "https://doi.org/10.7769/gesec.v14i9.2425": "2027-01-01T18:55:01.395620+00:00"
   },
   "start": "2023-09-01",
-  "updated_at": "2027-01-01T01:05:27.096570+00:00"
+  "updated_at": "2027-01-01T18:55:01.395620+00:00"
 }

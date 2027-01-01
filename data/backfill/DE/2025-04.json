@@ -162,7 +162,7 @@
     "https://doi.org/10.1002/suco.70046": {
       "first_recorded_at": "2026-12-31T14:42:45.304467+00:00",
       "last_reason": "pdf_access_blocked",
-      "last_recorded_at": "2026-12-31T14:42:45.304467+00:00",
+      "last_recorded_at": "2027-01-01T19:01:59.314314+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 2
@@ -173,7 +173,7 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_access_blocked": 1
+        "pdf_access_blocked": 2
       }
     },
     "https://doi.org/10.1002/suco.70071": {
@@ -428,7 +428,7 @@
     "https://doi.org/10.1016/j.camwa.2025.04.006": {
       "first_recorded_at": "2026-12-31T14:42:45.304467+00:00",
       "last_reason": "pdf_text_without_evidence",
-      "last_recorded_at": "2026-12-31T14:42:45.304467+00:00",
+      "last_recorded_at": "2027-01-01T19:01:59.314314+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {
@@ -437,7 +437,7 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "pdf_text_without_evidence": 1
+        "pdf_text_without_evidence": 2
       }
     },
     "https://doi.org/10.1016/j.camwa.2025.04.019": {
@@ -916,6 +916,21 @@
       },
       "reason_counts": {
         "no_usable_text": 2
+      }
+    },
+    "https://doi.org/10.1016/j.jmps.2025.106158": {
+      "first_recorded_at": "2027-01-01T19:01:59.314314+00:00",
+      "last_reason": "pdf_size_limit",
+      "last_recorded_at": "2027-01-01T19:01:59.314314+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_size_limit": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_size_limit": 1
       }
     },
     "https://doi.org/10.1016/j.jqsrt.2025.109443": {
@@ -2152,7 +2167,7 @@
     "https://doi.org/10.1002/eng2.70137": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1002/jctb.7860": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1002/msd2.70006": "2027-01-01T01:11:16.507843+00:00",
-    "https://doi.org/10.1002/suco.70046": "2026-12-31T14:42:45.304467+00:00",
+    "https://doi.org/10.1002/suco.70046": "2027-01-01T19:01:59.314314+00:00",
     "https://doi.org/10.1002/suco.70071": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1002/we.70011": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1007/978-3-031-86169-7_51": "2027-01-01T01:11:16.507843+00:00",
@@ -2170,7 +2185,7 @@
     "https://doi.org/10.1016/j.bioadv.2025.214311": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1016/j.brs.2025.04.011": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1016/j.bspc.2025.107904": "2027-01-01T01:11:16.507843+00:00",
-    "https://doi.org/10.1016/j.camwa.2025.04.006": "2026-12-31T14:42:45.304467+00:00",
+    "https://doi.org/10.1016/j.camwa.2025.04.006": "2027-01-01T19:01:59.314314+00:00",
     "https://doi.org/10.1016/j.camwa.2025.04.019": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1016/j.ceja.2025.100744": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1016/j.celrep.2025.115623": "2027-01-01T01:11:16.507843+00:00",
@@ -2214,7 +2229,7 @@
     "https://doi.org/10.1016/j.jbiomech.2025.112723": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1016/j.jcis.2025.137663": "2027-01-01T01:11:16.507843+00:00",
     "https://doi.org/10.1016/j.jeconom.2025.106002": "2026-12-29T06:15:25.178549+00:00",
-    "https://doi.org/10.1016/j.jmps.2025.106158": "2026-12-29T06:15:25.178549+00:00",
+    "https://doi.org/10.1016/j.jmps.2025.106158": "2027-01-01T19:01:59.314314+00:00",
     "https://doi.org/10.1016/j.jqsrt.2025.109443": "2026-12-31T14:42:45.304467+00:00",
     "https://doi.org/10.1016/j.jtos.2025.04.008": "2026-12-31T14:42:45.304467+00:00",
     "https://doi.org/10.1016/j.knee.2025.04.002": "2027-01-01T01:11:16.507843+00:00",
@@ -2321,5 +2336,5 @@
     "https://doi.org/10.5281/zenodo.17867918": "2027-01-01T01:11:16.507843+00:00"
   },
   "start": "2025-04-01",
-  "updated_at": "2027-01-01T01:11:16.507843+00:00"
+  "updated_at": "2027-01-01T19:01:59.314314+00:00"
 }
