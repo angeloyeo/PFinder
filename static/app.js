@@ -77,9 +77,10 @@ function countryPageFile(code, file) {
 
 async function countryPaperPage(filters, page) {
   const {countries, sort, view, from, to, rolling_days, ...selection} = filters;
-  if (!hasCountryArchive(filters) || sort !== 'date_desc' || view !== 'all' ||
+  const all = !countries?.length && meta.monthly_pages;
+  if ((!all && !hasCountryArchive(filters)) || sort !== 'date_desc' || view !== 'all' ||
       Object.values(selection).some(Boolean)) return null;
-  const [code] = countries;
+  const code = all ? '_all' : countries[0];
   const index = await countryPageFile(code, 'index');
   const window = publicationWindow(filters);
   let start = 0, total = 0;
@@ -95,6 +96,7 @@ async function countryPaperPage(filters, page) {
   if (last > Math.max(first, 6)) {
     const firstChunk = Math.floor((Math.max(first, 6) - 6) / chunkSize);
     const lastChunk = Math.floor((last - 7) / chunkSize);
+    if (all && (!index.chunks.includes(firstChunk) || !index.chunks.includes(lastChunk))) return null;
     const chunks = await Promise.all(Array.from({length:lastChunk - firstChunk + 1},
       (_, i) => countryPageFile(code, firstChunk + i)));
     chunks.forEach((chunk, i) => {
@@ -152,7 +154,7 @@ async function archiveRows(filters) {
   }
   return (await archive()).papers;
 }
-const {matching, matchesProduct, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
+const {matching, paperPredicate, sortPapers, matchesProduct, fieldGroups, unclassified, recentPublicationWindow, publicationWindow, semanticConstraints, csvLines} = globalThis.PFinderFilters;
 let semanticQuery = '', semanticRequest;
 const searchWorker = 'https://pfinder-d1-preview.angeloyeo.workers.dev';
 const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
@@ -172,13 +174,49 @@ async function searchResponse(path, filters, page) {
   return response;
 }
 
-async function searchPapers(filters, requestedPage) {
+// Reuse only the latest local result. Archive arrays are immutable for this page.
+let localResult;
+async function localMatches(rows, filters, version) {
+  const {query, first, corresponding, ...scope} = filters;
+  const today = new Date();
+  const key = JSON.stringify([scope, today.toISOString().slice(0,10)]);
+  const term = (query || '').trim().toLowerCase();
+  const previous = localResult;
+  if (version !== searchVersion) return [];
+  // Extending the final token or adding tokens can only narrow an AND search.
+  const refine = previous?.rows === rows && previous.key === key && term.startsWith(previous.term) &&
+    (!previous.first || first) && (!previous.corresponding || corresponding);
+  const sameQuery = refine && term === previous.term;
+  if (sameQuery && first === previous.first && corresponding === previous.corresponding) return previous.matches;
+
+  const candidates = refine ? previous.matches : rows;
+  const accepts = paperPredicate(sameQuery ? {...filters,query:''} : filters,today);
+  const matches = [];
+  let deadline = performance.now() + 10;
+  for (let i = 0; i < candidates.length; i++) {
+    if (accepts(candidates[i])) matches.push(candidates[i]);
+    if (i % 512 === 511 && performance.now() >= deadline) {
+      // Give input, painting and ongoing animations time during a large scan.
+      if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+      else await new Promise(resolve => setTimeout(resolve,0));
+      if (version !== searchVersion) return [];
+      deadline = performance.now() + 10;
+    }
+  }
+  if (!refine) sortPapers(matches,filters);
+  localResult = {rows,key,term,first,corresponding,matches};
+  return matches;
+}
+
+// Keep a few successful, revision-specific API pages for back/forward navigation.
+const servicePages = new Map();
+async function searchPapers(filters, requestedPage, version = searchVersion) {
   if (semanticQuery) {
     const result = await semanticPapers(filters, requestedPage);
     return {...result, page:requestedPage, page_size:6};
   }
   if (filters.researcherGroup || filters.detailTopic) {
-    const rows = await matchingScopedPapers(filters);
+    const rows = await matchingScopedPapers(filters,version);
     return {total:rows.length, page:requestedPage, page_size:6,
       papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
   }
@@ -203,10 +241,17 @@ async function searchPapers(filters, requestedPage) {
   const countryPage = await countryPaperPage(filters, requestedPage).catch(() => null);
   if (countryPage) return countryPage;
   try {
+    const key = JSON.stringify([meta.d1_revision || meta.source_revision, filters, requestedPage,
+      new Date().toISOString().slice(0,10)]);
+    if (servicePages.has(key)) return servicePages.get(key);
     const response = await searchResponse('/api/papers', filters, requestedPage);
-    return await response.json();
+    const result = await response.json();
+    if (servicePages.size >= 8) servicePages.delete(servicePages.keys().next().value);
+    servicePages.set(key,result);
+    return result;
   } catch {
-    const rows = matching(await archiveRows(filters), filters);
+    if (version !== searchVersion) throw new Error('Search superseded');
+    const rows = await localMatches(await archiveRows(filters), filters, version);
     return {total:rows.length, page:requestedPage, page_size:6,
       papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
   }
@@ -332,11 +377,49 @@ async function semanticPapers(filters, page) {
   return {total:ids.length, papers:forPage(ids).map(doi=>eligible.get(doi))};
 }
 
-async function matchingScopedPapers(filters) {
+const networkPaperFiles = new Map();
+function networkPaperFile(revision, chunk) {
+  const url = `data/researcher-networks/${encodeURIComponent(revision)}/papers/${chunk}.json`;
+  if (!networkPaperFiles.has(url)) {
+    const request = fetch(url, {priority:'high', signal:AbortSignal.timeout(10000)})
+      .then(response => {
+        if (!response.ok) throw new Error('Researcher papers unavailable.');
+        return response.json();
+      });
+    networkPaperFiles.set(url, request);
+    request.catch(() => {
+      if (networkPaperFiles.get(url) === request) networkPaperFiles.delete(url);
+    });
+    if (networkPaperFiles.size > 64) networkPaperFiles.delete(networkPaperFiles.keys().next().value);
+  }
+  return networkPaperFiles.get(url);
+}
+
+async function scopedArchive(group) {
+  const revision = meta.researcher_networks?.revision;
+  if (!revision || !group?.chunks?.every(Number.isInteger)) return archive();
+  try {
+    const batches = await Promise.all(group.chunks.map(chunk => networkPaperFile(revision,chunk)));
+    const papers = batches.flat().filter(([, row]) => group.dois.has(row.doi.toLowerCase()))
+      .sort(([a],[b]) => a-b).map(([, row]) => row);
+    if (papers.length === group.dois.size) return {papers};
+  } catch { /* Missing files during deployment use the original search path. */ }
+  return archive();
+}
+
+let lastScope;
+async function matchingScopedPapers(filters, version) {
   const {account,topic,dois} = filters.researcherGroup || {};
+  const {researcherGroup, detailTopic, topicPeriod} = filters;
+  // A group can contain a Set of DOIs. Compare its identity, never its JSON encoding.
+  if (lastScope && lastScope.researcherGroup === researcherGroup &&
+      lastScope.detailTopic === detailTopic && lastScope.topicPeriod === topicPeriod) {
+    return version === undefined ? matching(lastScope.rows,filters) : localMatches(lastScope.rows,filters,version);
+  }
   const [data, topicData] = await Promise.all([
-    archive(), filters.detailTopic ? loadResearchTopicArchive() : null,
+    scopedArchive(filters.researcherGroup), filters.detailTopic ? loadResearchTopicArchive() : null,
   ]);
+  if (version !== undefined && version !== searchVersion) return [];
   const topicDois = topicData && new Set(topicData.papers
     .filter(paper => paper.topics.includes(filters.detailTopic) && paper.date.startsWith(filters.topicPeriod || ''))
     .map(paper => paper.doi.toLowerCase()));
@@ -345,7 +428,8 @@ async function matchingScopedPapers(filters) {
     (!topic || fieldGroups(row.fields).includes(topic)) &&
     (!dois || dois.has(row.doi.toLowerCase())) &&
     (!topicDois || topicDois.has(row.doi.toLowerCase())));
-  return matching(rows,filters);
+  lastScope = {researcherGroup,detailTopic,topicPeriod,rows};
+  return version === undefined ? matching(rows,filters) : localMatches(rows,filters,version);
 }
 
 function toast(message) { $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),5000); }
@@ -430,7 +514,9 @@ function showAppliedFilters(f, selection) {
   const focusedLabel = applied.contains(document.activeElement) && document.activeElement.getAttribute('aria-label');
   const chip = ([label,key,value])=>{
     const item = document.createElement('span');
-    item.textContent = label;
+    const text = document.createElement('bdi');
+    text.textContent = label;
+    item.append(text);
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.setAttribute('aria-label', `Remove ${label} filter`);
@@ -541,7 +627,7 @@ function updateRss(f) {
   $('rss-open').href=url.href;
   $('rss-date-note').hidden=!f.to;
 }
-function changed(delay = 200) { page=1; searchVersion++; clearTimeout(debounce); debounce=setTimeout(search,typeof delay === 'number' ? delay : 200); }
+function changed(delay = 0) { page=1; searchVersion++; clearTimeout(debounce); debounce=setTimeout(search,typeof delay === 'number' ? delay : 0); }
 function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
@@ -594,23 +680,18 @@ function updateSearchMode() {
 
 let networkFieldAverages;
 
-function loadNetworkFieldAverages() {
-  return networkFieldAverages ??= loadResearchTopicArchive().then(({papers}) => {
-    const lastYear = new Date().getFullYear();
-    const averages = new Map();
-    for (const paper of papers) {
-      const year = Number(paper.date.slice(0,4));
-      if (year < lastYear - 4 || year > lastYear) continue;
-      for (const field of new Set(fieldGroups(paper.fields))) {
-        averages.set(field,(averages.get(field) ?? 0)+1);
-      }
-    }
-    for (const [field,count] of averages) averages.set(field,count/5);
-    return averages;
-  }).catch(() => {
-    networkFieldAverages = undefined;
-    return undefined;
-  });
+async function loadNetworkFieldAverages() {
+  // The dashboard already counts each paper once per field and month.
+  const dashboard = await archiveDistribution().catch(() => null);
+  if (!dashboard) return;
+  const lastYear = new Date().getFullYear();
+  const totals = new Map();
+  for (const {month, field, papers} of dashboard.field_months.published) {
+    const year = Number(month.slice(0,4));
+    if (year >= lastYear - 4 && year <= lastYear) totals.set(field,(totals.get(field) ?? 0) + papers);
+  }
+  for (const [field,count] of totals) totals.set(field,count/5);
+  return totals;
 }
 
 function packNetworkFields(hierarchy, averages, width, height) {
@@ -800,7 +881,9 @@ async function renderResearcherPacking(researchers, paperAuthors, signal, {
   const selected = overviewCache?.sample ?? sampleNetworkResearchers(researchers,limit,marks,pinnedId,focusedGroup);
   if (overviewCache) overviewCache.sample = selected;
   const byAccount = grouping === 'account';
-  const fieldAverages = !byAccount && !focusedGroup ? await loadNetworkFieldAverages() : undefined;
+  // Rebuild cached overview labels synchronously so Back can restore keyboard focus.
+  const fieldAverages = !byAccount && !focusedGroup
+    ? (networkFieldAverages ??= await loadNetworkFieldAverages()) : undefined;
   if (signal.aborted) return;
   const nodeLayer = $('researcher-network-nodes');
   const duration = 680;
@@ -2530,7 +2613,7 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
           ({id,name,institutions,published,doi,title,totalPaperCount,field,paperCount,coauthorCount,
             searchName:normalize(name),fields:new Set(fields),
             fieldPaper:{published:latest[0],doi:latest[1],title:latest[2]}}));
-      groupPapers = page.papers.map(([authors,doi]) => ({authors,doi}));
+      groupPapers = page.papers.map(([authors,doi,chunk]) => ({authors,doi,chunk}));
       activeCamera = undefined;
       if (origin && !origin.researcherId) {
         bubbleField = name;
@@ -2618,9 +2701,11 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
     papersFollowNetwork = true;
     if (paperResearcher) {
       const {id,name} = paperResearcher;
-      const dois = new Set(groupPapers.filter(({authors}) => authors.includes(id)).map(({doi}) => doi.toLowerCase()));
+      const selected = groupPapers.filter(({authors}) => authors.includes(id));
+      const dois = new Set(selected.map(({doi}) => doi.toLowerCase()));
+      const chunks = [...new Set(selected.map(({chunk}) => chunk))];
       const topic = grouping === 'field' ? activeGroup : '';
-      onGroupChange({label:`Researcher: ${name}`,key:JSON.stringify(['researcher',id,topic]),topic,dois});
+      onGroupChange({label:`Researcher: ${name}`,key:JSON.stringify(['researcher',id,topic]),topic,dois,chunks});
       return;
     }
     const group = activeGroup;
@@ -2824,7 +2909,8 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
   function networkFile(path, priority = 'auto') {
     if (!networkFiles.has(path)) {
       const cache = path.startsWith('data/researcher-networks/') ? 'force-cache' : 'default';
-      networkFiles.set(path, fetch(path,{cache,priority,signal:AbortSignal.timeout(15000)}).then(response => {
+      const url = cache === 'force-cache' ? path + '?v=2' : path;
+      networkFiles.set(path, fetch(url,{cache,priority,signal:AbortSignal.timeout(15000)}).then(response => {
         if (!response.ok) throw new Error('Researcher data unavailable.');
         return response.json();
       }).catch(error => {
@@ -2863,7 +2949,7 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
       if (!current()) return false;
       const researchers = new Map();
       const matchedPapers = [];
-      for (const [published, doi, title, authors, fields, products] of data.papers) {
+      for (const [index, [published, doi, title, authors, fields, products]] of data.papers.entries()) {
         if ((from && published < from) || (to && published > to) ||
             !matchesProduct(products, product)) continue;
         const coauthors = new Set();
@@ -2878,7 +2964,7 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
           researcher.paperCount++;
           for (const field of fields || []) researcher.fields.set(field,(researcher.fields.get(field) || 0)+1);
         }
-        if (coauthors.size) matchedPapers.push({authors:[...coauthors],doi,published,title,fields:fields || []});
+        if (coauthors.size) matchedPapers.push({authors:[...coauthors],doi,published,title,fields:fields || [],chunk:data.chunks?.[index]});
       }
       matches = [...researchers.values()];
       for (const researcher of matches) {
@@ -2904,7 +2990,7 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
         if (summary?.from === from && summary.to === to) {
           matches = summary.researchers.map(([id,name,institutions,published,doi,title,paperCount,field]) =>
             ({id,name,searchName:normalize(name),institutions,published,doi,title,paperCount,field}));
-          paperAuthors = summary.papers.map(([authors,doi]) => ({authors,doi}));
+          paperAuthors = summary.papers.map(([authors,doi,chunk]) => ({authors,doi,chunk}));
           overviewTotal = summary.total;
           if (summary.groups) previewPages = {groups:summary.groups,path:`${directory}/${country || 'all'}`};
           let hydration;
@@ -3123,7 +3209,8 @@ function initUniversityDashboard() {
   }
 
   async function dashboardFromArchive(selection) {
-    const rows = matching(await archiveRows(selection), selection);
+    const rows = await archiveRows(selection);
+    const accepts = paperPredicate(selection);
     const published = new Map(), fields = new Map();
     function tally(bucket,key,labels,row) {
       if (!bucket.has(key)) bucket.set(key,{...labels,papers:0,matlab:0,simulink:0,both:0});
@@ -3134,6 +3221,7 @@ function initUniversityDashboard() {
       counts.both += Number(matchesProduct(row.products, exactProducts[2]));
     }
     for (const row of rows) {
+      if (!accepts(row)) continue;
       const month = row.publication_date.slice(0,7);
       tally(published,month,{month},row);
       for (const field of new Set(fieldGroups(row.fields))) {
@@ -3346,7 +3434,8 @@ function initUniversityDashboard() {
     const months = currentMonths();
     const intervals = chartIntervals(months);
     activeMonths = intervals.find(interval => interval.key === selectedInterval)?.months || months;
-    const fieldMonths = dashboard.field_months.published.filter(row => !field.value || row.field === field.value);
+    const fieldMonths = field.value ? dashboard.field_months.published.filter(row => row.field === field.value)
+      : dashboard.field_months.published;
     const trend = field.value ? fieldMonths : dashboard.published;
     const rows = new Map(trend.map(row => [row.month,row]));
     const active = new Set(activeMonths);
@@ -3533,9 +3622,9 @@ async function init() {
   let usingGuideExample = false;
   $('query').addEventListener('input',event=>{
     usingGuideExample = false;
-    if (!event.isComposing) submitSearch($('semantic-mode').checked ? 650 : 200);
+    if (!event.isComposing) submitSearch($('semantic-mode').checked ? 650 : 150);
   });
-  $('query').addEventListener('compositionend',()=>submitSearch($('semantic-mode').checked ? 650 : 200));
+  $('query').addEventListener('compositionend',()=>submitSearch($('semantic-mode').checked ? 650 : 150));
   function submitSearch(delay) {
     const next = $('semantic-mode').checked ? $('query').value.trim() : '';
     if (next !== semanticQuery) {

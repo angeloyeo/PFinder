@@ -134,7 +134,24 @@ def researcher_papers(rows, cache_dir):
     return {'eligible_papers': len(eligible), 'papers': papers}
 
 
-def write_researcher_group_pages(directory, code, researchers, field_counts, papers, candidates):
+def write_network_papers(directory, rows, papers):
+    """Group frequent collaborators' papers together. Keep original order for title sort ties."""
+    directory.mkdir(parents=True, exist_ok=True)
+    authors = {paper[1]: [author[0] for author in paper[3]] for paper in papers}
+    counts = Counter(identity for ids in authors.values() for identity in ids)
+    records = [(i, row) for i, row in enumerate(rows) if row['doi'] in authors]
+    records.sort(key=lambda pair: max(authors[pair[1]['doi']], key=counts.get))
+    chunks = {}
+    for start in range(0, len(records), 24):
+        chunk = start // 24
+        batch = records[start:start + 24]
+        chunks.update((row['doi'], chunk) for _, row in batch)
+        (directory / f'{chunk}.json').write_text(
+            json.dumps(batch, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    return chunks
+
+
+def write_researcher_group_pages(directory, code, researchers, field_counts, papers, candidates, chunks):
     groups = defaultdict(list)
     for date, doi, title, ids, fields in papers:
         for field in sorted(set(fields or ['Unclassified'])):
@@ -186,7 +203,8 @@ process.stdout.write(JSON.stringify(groups));
                     locations.setdefault(identity, {})[size] = start // size
                 # Preserve DOI links and counts for the whole field for researchers on this page.
                 selected_papers = sorted({paper for identity in ids for paper in author_papers[identity]})
-                projected = [[sorted(field_papers[paper][3] & page_ids), field_papers[paper][1]]
+                projected = [[sorted(field_papers[paper][3] & page_ids), field_papers[paper][1],
+                              chunks[field_papers[paper][1]]]
                              for paper in selected_papers]
                 members = [[*researchers[identity], counts[identity], latest[identity],
                             list(field_counts[identity]), len(neighbors[identity])]
@@ -198,7 +216,7 @@ process.stdout.write(JSON.stringify(groups));
     return manifest
 
 
-def write_researcher_networks(output, papers, revision):
+def write_researcher_networks(output, papers, revision, chunks):
     directory = output / 'data' / 'researcher-networks' / revision
     directory.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc)
@@ -225,7 +243,7 @@ def write_researcher_networks(output, papers, revision):
 
     for code, scoped in [('all', papers), *sorted(by_country.items())]:
         if code != 'all':
-            write_network(f'{code}.json', {'papers': scoped})
+            write_network(f'{code}.json', {'papers': scoped, 'chunks': [chunks[p[1]] for p in scoped]})
         researchers = {}
         field_counts = defaultdict(Counter)
         connections = []
@@ -255,13 +273,40 @@ def write_researcher_networks(output, papers, revision):
             if rank < 240 or seen[field] < 6:
                 candidates.add(identity)
             seen[field] += 1
-        edges = [[sorted(ids & candidates), doi] for _, doi, _, ids, _ in connections if ids & candidates]
-        groups = write_researcher_group_pages(directory, code, researchers, field_counts, connections, candidates)
+        edges = [[sorted(ids & candidates), doi, chunks[doi]] for _, doi, _, ids, _ in connections if ids & candidates]
+        groups = write_researcher_group_pages(directory, code, researchers, field_counts, connections, candidates, chunks)
         write_network(f'{code}-overview.json',
                       {'from': start, 'to': end, 'total': len(ranked),
                        'researchers': [row for row in ranked if row[0] in candidates],
                        'papers': edges, 'groups': groups})
     return sorted(by_country)
+
+
+def write_date_pages(directory, ordered, dashboard=None):
+    """Write a complete country index or a sparse one for worldwide searches."""
+    chunk_size = 24
+    dates = Counter(row['publication_date'] for row in ordered)
+    index = {'days': list(dates.items()), 'first': ordered[:6], 'chunk_size': chunk_size}
+    starts = range(6, len(ordered), chunk_size)
+    if dashboard is None:
+        # Cache the first four pages at every month boundary. A page may span two chunks.
+        chunks = set()
+        for i, row in enumerate(ordered):
+            if i and row['publication_date'][:7] == ordered[i - 1]['publication_date'][:7]:
+                continue
+            first = max(0, (i - 6) // chunk_size)
+            last = (i + chunk_size - 1 - 6) // chunk_size
+            chunks.update(range(first, last + 1))
+        index['chunks'] = sorted(chunk for chunk in chunks if chunk < len(starts))
+        starts = [starts[chunk] for chunk in index['chunks']]
+    else:
+        index['dashboard'] = dashboard
+    (directory / 'index.json').write_text(
+        json.dumps(index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    for start in starts:
+        (directory / f'{(start - 6) // chunk_size}.json').write_text(
+            json.dumps(ordered[start:start + chunk_size], ensure_ascii=False,
+                       separators=(',', ':')), encoding='utf-8')
 
 
 def write_recent_pages(directory, papers):
@@ -403,34 +448,29 @@ def build(output=None, *, local_review_url=None):
         ]}
         (output / 'data/semantic-scope.json').write_text(
             json.dumps(scope, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    first_page = sorted(rows, key=lambda row: (row['publication_date'], row['doi']), reverse=True)[:6]
+    by_date = sorted(rows, key=lambda row: (row['publication_date'], row['doi']), reverse=True)
+    first_page = by_date[:6]
     country_papers = {}
     for row in rows:
         for code in set(row['countries']).intersection(SEARCH_COUNTRIES):
             country_papers.setdefault(code, []).append(row)
     page_root = output / 'data' / 'country-pages' / state['dataset_sha256']
     write_recent_pages(page_root / '_all' / 'recent', rows)
+    write_date_pages(page_root / '_all', by_date)
     for code, papers in country_papers.items():
         ordered = sorted(papers, key=lambda row: (row['publication_date'], row['doi']), reverse=True)
-        dates = Counter(row['publication_date'] for row in ordered)
-        directory = output / 'data' / 'country-pages' / state['dataset_sha256'] / code
-        write_recent_pages(directory / 'recent', papers)
-        chunk_size = 24
-        index = {'days': list(dates.items()), 'first': ordered[:6], 'chunk_size': chunk_size,
-                 'dashboard': archive_distribution(papers)}
-        (directory / 'index.json').write_text(
-            json.dumps(index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-        for start in range(6, len(ordered), chunk_size):
-            (directory / f'{(start - 6) // chunk_size}.json').write_text(
-                json.dumps(ordered[start:start + chunk_size], ensure_ascii=False,
-                           separators=(',', ':')), encoding='utf-8')
+        write_recent_pages(page_root / code / 'recent', papers)
+        write_date_pages(page_root / code, ordered, dashboard=archive_distribution(papers))
         (output / f'data/papers-{code}.json').write_text(
             json.dumps({'source_revision': revision, 'papers': papers}, ensure_ascii=False,
                        separators=(',', ':')), encoding='utf-8')
-    network_countries = write_researcher_networks(output, researchers['papers'], revision)
+    chunks = write_network_papers(output / 'data/researcher-networks' / revision / 'papers',
+                                  rows, researchers['papers'])
+    researchers['chunks'] = [chunks[p[1]] for p in researchers['papers']]
+    network_countries = write_researcher_networks(output, researchers['papers'], revision, chunks)
     public_metadata = dict(dataset['metadata'], first_page=first_page,
                            researcher_networks={'revision': revision, 'countries': network_countries},
-                           country_archives=sorted(country_papers), recent_pages=True, research_topic_shards=True)
+                           country_archives=sorted(country_papers), monthly_pages=True, recent_pages=True, research_topic_shards=True)
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
@@ -441,6 +481,7 @@ def build(output=None, *, local_review_url=None):
     overview = Counter()
     scoped_overview = Counter()
     details = {}
+    field_details = defaultdict(Counter)
     for paper in topics['papers']:
         month = paper['date'][:7]
         dimensions = (month, *(tuple(sorted(set(paper[key]))) for key in
@@ -448,13 +489,19 @@ def build(output=None, *, local_review_url=None):
         overview[(month, (), (), *dimensions[3:])] += 1
         scoped_overview[dimensions] += 1
         year = month[:4]
-        details.setdefault(year, Counter())[(*dimensions, tuple(sorted(set(paper['topics']))))] += 1
+        tags = tuple(sorted(set(paper['topics'])))
+        details.setdefault(year, Counter())[(*dimensions, tags)] += 1
+        # The unscoped field chart needs no university or country lists.
+        for field in dimensions[3] or ('Unclassified',):
+            field_details[field][(month, (), (), (field,), dimensions[4], tags)] += 1
+    field_files = {field: f'field-{i}' for i, field in enumerate(sorted(field_details))}
     (topic_dir / 'overview.json').write_text(
-        json.dumps({'years': sorted(details), 'rows': [(*key, count) for key, count in overview.items()]},
+        json.dumps({'years': sorted(details), 'fields': field_files, 'rows': [(*key, count) for key, count in overview.items()]},
                    ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (topic_dir / 'scoped-overview.json').write_text(
         json.dumps({'rows': [(*key, count) for key, count in scoped_overview.items()]},
                    ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    details.update({field_files[field]: counts for field, counts in field_details.items()})
     for year, counts in details.items():
         keys = {topic for key in counts for topic in key[-1]}
         (topic_dir / f'{year}.json').write_text(

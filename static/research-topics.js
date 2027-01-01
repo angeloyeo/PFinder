@@ -11,7 +11,7 @@ function loadResearchTopicArchive(priority = 'auto') {
 
 const topicShardRequests = new Map();
 function loadTopicShard(name, priority = 'auto') {
-  const url = `data/research-topics/${encodeURIComponent(meta.source_revision)}/${name}.json`;
+  const url = `data/research-topics/${encodeURIComponent(meta.source_revision)}/${name}.json?v=2`;
   if (!topicShardRequests.has(url)) {
     topicShardRequests.set(url, fetch(url, {cache:'force-cache', priority}).then(response => {
       if (!response.ok) throw new Error('Topic data unavailable');
@@ -28,7 +28,12 @@ async function loadTopicChartData(scope, details) {
   if (!meta.research_topic_shards) return loadResearchTopicArchive();
   const overview = await loadTopicShard('overview');
   const years = new Set(scope.months.map(month => month.slice(0,4)));
-  const shards = details ? await Promise.all(overview.years.filter(year => years.has(year)).map(year => loadTopicShard(year))) : [scope.account || scope.countries.length ? await loadTopicShard('scoped-overview') : overview];
+  const scoped = scope.account || scope.countries.length;
+  const fieldFile = !scoped && overview.fields?.[scope.topic];
+  let shards;
+  if (!details) shards = [scoped ? await loadTopicShard('scoped-overview') : overview];
+  else if (fieldFile) shards = [await loadTopicShard(fieldFile, 'low')];
+  else shards = await Promise.all(overview.years.filter(year => years.has(year)).map(year => loadTopicShard(year)));
   return {
     catalog: Object.assign({}, ...shards.map(shard => shard.catalog)),
     papers: shards.flatMap(shard => shard.rows.map(([date,countries,universities,fields,products,count,topics]) =>
@@ -451,7 +456,10 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
     el('topics-retry').hidden = true;
     el('topics-content').hidden = true;
     try {
-      const key = detailField ? [...new Set(scope.months.map(month => month.slice(0,4)))].sort().join(',') : (scope.account || scope.countries.length ? 'scoped-overview' : 'overview');
+      const scoped = Boolean(scope.account || scope.countries.length);
+      const key = detailField
+        ? JSON.stringify([scoped, scope.topic, [...new Set(scope.months.map(month => month.slice(0,4)))].sort()])
+        : (scoped ? 'scoped-overview' : 'overview');
       if (archiveKey !== key) {
         el('topics-status').textContent = 'Loading topic data…';
         const [data] = await Promise.all([loadTopicChartData(scope, Boolean(detailField)), loadChartLibrary()]);

@@ -3,6 +3,7 @@ import json
 import os
 from datetime import datetime, timezone
 from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -12,7 +13,9 @@ def test_period():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.environ.get('BROWSER_EXECUTABLE'))
         page = browser.new_page()
-        papers = page.request.get(urljoin(base, 'data/papers.json')).json()['papers']
+        # Playwright's base64 transport exceeds the Node string limit on the full archive.
+        with urlopen(urljoin(base, 'data/papers.json')) as response:
+            papers = json.load(response)['papers']
         recent = sorted(papers, key=lambda paper: (paper['publication_date'], paper['doi']), reverse=True)
         loaded = []
         page.on('request', lambda request: loaded.append(urlsplit(request.url).path))
