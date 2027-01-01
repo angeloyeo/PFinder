@@ -146,3 +146,7 @@ feature already loaded the full archive, the existing archive path is used.
 Researcher-group filtering continues to use the full archive. Deploy the
 Worker and Pages independently in either order; older combinations remain
 compatible through fallback. Vector search recall and ranking are unchanged.
+
+Public Pages search uses the static index by default. To restore D1 search,
+run the **Synchronize D1** workflow manually, set the GitHub Actions repository
+variable `PFINDER_ENABLE_D1_SEARCH` to `true`, and republish Pages.

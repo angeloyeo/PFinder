@@ -1,9 +1,6 @@
 name: Synchronize D1
 
 on:
-  schedule:
-    # 09:17 Asia/Seoul, after the D1 UTC-day reset.
-    - cron: "17 0 * * *"
   workflow_dispatch:
     inputs:
       run_at:

@@ -163,6 +163,7 @@ const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostnam
 const exactProducts = ['MATLAB only','Simulink only','Both MATLAB and Simulink'];
 
 async function searchResponse(path, filters, page) {
+  if (meta.d1_search_enabled !== true) throw new Error('Use the Pages archive.');
   if (localPreview || archivePromise || (hasCountryArchive(filters) && !filters.query && path !== '/api/export.csv') || exactProducts.includes(filters.product)) throw new Error('Use the Pages archive.');
   const {sort, ...selection} = filters;
   const url = new URL(path, searchWorker);
@@ -471,7 +472,7 @@ async function semanticPapers(filters, page) {
     rows = matches.map(ref => ({countries:ref[4], doi:ref[12], ref}));
   } else if (filters.researcherGroup || filters.detailTopic) {
     rows = await matchingScopedPapers(selection);
-  } else if (!archivePromise) {
+  } else if (meta.d1_search_enabled === true && !archivePromise) {
     try {
       // Sort order is irrelevant for the sets below; relevance order comes
       // from Vectorize, and the compact scope intentionally omits titles.

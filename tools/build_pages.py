@@ -520,7 +520,9 @@ def build(output=None, *, local_review_url=None):
                    'archive_publication_end': max((row['publication_date'] for row in rows), default=''),
                    'total': len(rows), 'alerts_available': bool(rss_url), 'rss_url': rss_url,
                    'semantic_url': semantic_url, 'collection': collection,
-                   'source_revision': revision, 'd1_revision': search_revision(), 'dataset_sha256': state['dataset_sha256']}}
+                   'source_revision': revision, 'd1_revision': search_revision(),
+                   'd1_search_enabled': os.environ.get('PFINDER_ENABLE_D1_SEARCH') == 'true',
+                   'dataset_sha256': state['dataset_sha256']}}
     if review_url:
         dataset['metadata']['review_url'] = review_url
     (output / 'data/papers.json').write_text(json.dumps(dataset, ensure_ascii=False), encoding='utf-8')
