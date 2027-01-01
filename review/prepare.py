@@ -134,7 +134,10 @@ def candidate(doi, country, checkpoint, work, report, softcite, attempted, sched
     title_mention = bool(PRODUCT.search(title))
     indexed_mention = bool(softcite.get('products'))
     status = report.get('status')
-    hold_reason = report.get('hold_reason', '')
+    hold_reason = report.get('awaiting_reason') or report.get('hold_reason', '')
+    if report.get('awaiting_at'):
+        hints.append(f"Last automated hold: {report['awaiting_at'][:10]}. "
+                     f"Recorded holds: {report['awaiting_count']}.")
     parsed, blocked = report.get('parsed', 0), report.get('blocked_or_failed', 0)
     unresolved = status in ('unverified', 'error') or bool(hold_reason)
     if status == 'unverified':
@@ -251,7 +254,7 @@ def daily_progress(directory, state, progress):
     return state
 
 
-def prepare(directory, country, limit=30, works=(), reports=(), lookup_metadata=False, progress=None):
+def prepare(directory, country, limit=30, works=(), reports=(), lookup_metadata=False, progress=None, existing_review_dois=()):
     if country not in SEARCH_COUNTRIES or not 1 <= limit <= 30:
         raise ValueError('Choose a supported country and 1–30 candidates per import.')
     published = {'https://doi.org/' + suffix for suffix in archive_dois(directory)}
@@ -270,6 +273,14 @@ def prepare(directory, country, limit=30, works=(), reports=(), lookup_metadata=
                     add_report(evidence, doi, record)
                 elif recorded_date(record):
                     scheduled.add(doi)
+                history = scope.get('awaiting_history', {}).get(raw_doi) or {}
+                reason = history.get('last_reason')
+                if reason:
+                    report = evidence.setdefault(doi, {})
+                    stamp = history.get('last_recorded_at', '')
+                    if stamp >= report.get('awaiting_at', ''):
+                        report.update(awaiting_at=stamp, awaiting_reason=reason,
+                                      awaiting_count=sum(history.get('reason_counts', {}).values()))
     daily = daily_progress(directory, state, progress)
     for raw_doi, work in (daily.get('pending_verification') or {}).items():
         doi = canonical_doi(raw_doi)
@@ -285,7 +296,7 @@ def prepare(directory, country, limit=30, works=(), reports=(), lookup_metadata=
         doi = canonical_doi(raw_doi)
         if doi in pending and (day := recorded_date(when)):
             attempts[doi] = day
-    retired = published.intersection(pending)
+    retired = published.intersection(pending.keys() | {canonical_doi(doi) for doi in existing_review_dois})
     for doi in retired:
         del pending[doi]
     for path in works:
@@ -391,9 +402,14 @@ def main():
     parser.add_argument('--lookup-metadata', action='store_true',
                         help='Fetch OpenAlex metadata only for the selected candidates (at most 30 DOI)')
     parser.add_argument('--output', type=Path, default=Path('.cache/review/candidates.sql'))
+    parser.add_argument('--existing-review-dois', type=Path,
+                        help='JSON array of DOI strings already in the Staff Review database')
     args = parser.parse_args()
+    existing = json.loads(args.existing_review_dois.read_text(encoding='utf-8')) if args.existing_review_dois else []
+    if not isinstance(existing, list) or any(not isinstance(doi, str) for doi in existing):
+        parser.error('--existing-review-dois must contain a JSON array of DOI strings')
     rows, retired = prepare(args.data, args.country, args.limit, args.works, args.reports,
-                            args.lookup_metadata, args.progress)
+                            args.lookup_metadata, args.progress, existing)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(import_sql(rows, args.country, retired), encoding='utf-8')
     print(f'{args.country}: prepared {len(rows)} candidates, {sum(bool(r["title"]) for r in rows)} with titles.')

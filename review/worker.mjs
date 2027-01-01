@@ -62,19 +62,28 @@ async function listCandidates(db, params) {
     if (!first) return {items: [], nextCursor: null};
     country = first.country;
   }
-  const after = pageAfter(params.get('cursor'), country, status);
+  const reason = status === 'pending' ? (params.get('reason') || '') : '';
+  if (reason.length > 1000) throw new RequestError(400, 'Check the hold reason.');
+  const cursorStatus = reason ? JSON.stringify([status, reason]) : status;
+  const after = pageAfter(params.get('cursor'), country, cursorStatus);
   const args = [country];
   let filter;
   if (status === 'pending') filter = "m.status = 'pending' AND m.available = 1 AND c.available = 1";
   else if (status === 'ready') filter = "m.status <> 'pending' AND m.apply_state IN ('none','failed')";
   else { filter = 'm.status = ?'; args.push(status); }
+  const reasons = status === 'pending' && await db.prepare(`SELECT c.hold_reason AS reason, count(*) AS count
+    FROM review_candidate_countries m JOIN review_candidates c ON c.doi=m.doi
+    WHERE m.country=? AND m.status='pending' AND m.available=1 AND c.available=1
+    GROUP BY c.hold_reason ORDER BY count DESC, reason`).bind(country).all();
+  if (reason) args.push(reason === '__unrecorded__' ? '' : reason);
   const {results} = await db.prepare(`SELECT m.doi,coalesce(nullif(d.title,''),c.title) AS title,c.year,m.country,m.priority,c.status,c.revision,c.apply_state AS applyState
     FROM review_candidate_countries AS m JOIN review_candidates AS c ON c.doi = m.doi
     LEFT JOIN review_decisions AS d ON d.doi=c.doi AND d.revision=c.revision
-    WHERE m.country = ? AND ${filter} ${after.length ? 'AND (m.priority,m.doi) < (?,?)' : ''}
+    WHERE m.country = ? AND ${filter} ${reason ? 'AND c.hold_reason = ?' : ''} ${after.length ? 'AND (m.priority,m.doi) < (?,?)' : ''}
     ORDER BY m.priority DESC,m.doi DESC LIMIT ?`).bind(...args, ...after, limit + 1).all();
   const items = results.slice(0, limit);
-  return {items, nextCursor: results.length > limit ? cursorFor(country, status, items.at(-1)) : null};
+  return {items, reasons: reasons ? reasons.results : [],
+    nextCursor: results.length > limit ? cursorFor(country, cursorStatus, items.at(-1)) : null};
 }
 
 async function detail(db, doi) {

@@ -10,7 +10,7 @@ export const html = `<!doctype html>
 <main id="desk"><aside aria-labelledby="listHeading"><div class="asideHead"><h1 id="listHeading">Review queue</h1>
 <div class="filters"><label>Country<select id="country"></select></label><label id="filterLabel">Decision status<select id="filter">
 <option value="pending">Awaiting review</option><option value="deferred">Deferred</option><option value="confirmed">Confirmed use</option><option value="rejected">Mention only or no evidence of use</option>
-</select></label></div><p id="rankNote">Papers with an inconclusive automated check and full text or supplementary material to inspect appear first.</p></div><ul id="candidates" aria-label="Candidate papers"></ul>
+</select></label><label id="reasonLabel" hidden>Backfill hold reason<select id="reason"><option value="">All reasons</option></select></label></div><p id="rankNote">Papers with an inconclusive automated check and full text or supplementary material to inspect appear first.</p></div><ul id="candidates" aria-label="Candidate papers"></ul>
 <div class="pager"><button type="button" id="prev" disabled aria-label="Previous page">Previous</button><span id="pageNo"></span><button type="button" id="next" disabled aria-label="Next page">Next</button></div>
 </aside>
 <section id="workspace" aria-label="Selected paper"><div id="empty">Loading the review queue…</div>
@@ -363,7 +363,21 @@ function list() {
 async function page(cursor=null, preferred=null, keepDetail=false) {
   const country = el('country').value;
   el('rankNote').hidden = state.mode !== 'desk' || el('filter').value !== 'pending';
-  const result = country ? await api('candidates',{country,status:state.mode==='ready' ? 'ready' : el('filter').value,cursor,limit:8}) : {items:[],nextCursor:null};
+  const pending = state.mode === 'desk' && el('filter').value === 'pending';
+  const reason = el('reason');
+  el('reasonLabel').hidden = !pending;
+  const result = country ? await api('candidates',{country,status:state.mode==='ready' ? 'ready' : el('filter').value,
+    reason:pending ? reason.value : '',cursor,limit:8}) : {items:[],nextCursor:null};
+  const previousReason = reason.value;
+  reason.replaceChildren(new Option('All reasons', ''), ...(result.reasons || []).map(entry =>
+    new Option((entry.reason ? entry.reason.replaceAll('_', ' ') : 'Reason not recorded') + ' (' + entry.count + ')',
+      entry.reason || '__unrecorded__')));
+  reason.value = previousReason;
+  if (previousReason && !reason.value) {
+    reason.value = '';
+    reason.dataset.saved = '';
+    return page(null, preferred, keepDetail);
+  }
   state.cursor=cursor; state.items=result.items; state.next=result.nextCursor;
   list();
   if (keepDetail) return;
@@ -386,10 +400,11 @@ async function changeMode(mode) {
 }
 el('deskTab').onclick=()=>run(()=>changeMode('desk'));
 el('readyTab').onclick=()=>run(()=>changeMode('ready'));
-for (const id of ['country','filter']) {
+for (const id of ['country','filter','reason']) {
   const control = el(id);
   control.addEventListener('change', ()=>run(async()=>{
     if (!leave()) { control.value = control.dataset.saved; return; }
+    if (id !== 'reason') el('reason').value = el('reason').dataset.saved = '';
     state.back=[]; await page(); control.dataset.saved=control.value; message('');
   }));
 }
@@ -446,7 +461,7 @@ run(async()=>{
     el('country').append(new Option('No countries available',''));
     el('country').disabled = true;
   }
-  for (const id of ['country','filter']) el(id).dataset.saved=el(id).value;
+  for (const id of ['country','filter','reason']) el(id).dataset.saved=el(id).value;
   await page();
 });
 `;
