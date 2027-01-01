@@ -3402,13 +3402,7 @@ function initUniversityDashboard() {
     }));
   }
   function updateTopics(selection, open) {
-    renderFilterSummary($('topics-filter-summary'), [
-      ['Country', country.selectedOptions[0]?.textContent],
-      ['Account', selection.account || 'All universities'],
-      ['Research field', selection.topic],
-      ['Product', selection.product || 'Any product'],
-      ['Period', $('dashboard-period-label').textContent],
-    ]);
+    renderFilterSummary($('topics-filter-summary'), dashboardFilterItems(selection));
     updateTopicChart(selection, open);
   }
   function drawPublicationCharts() {
@@ -3499,13 +3493,8 @@ function initUniversityDashboard() {
       field_months:{published:[...fields.values()]}};
   }
 
-  function applyDashboardFilters(sync, refreshResearchers) {
-    const {account, countries:selection} = scope();
-    const {from,to} = period.value === 'shared' && !selectedInterval ? sharedPeriod
-      : (period.value !== 'all' || selectedInterval) && activeMonths.length
-      ? monthRange(activeMonths[0],activeMonths.at(-1)) : {from:'',to:''};
-    const next = {countries:selection,account,topic:field.value,product:products[metric],from,to,rolling_days:0};
-    const appliedFilters = [
+  function dashboardFilterItems({account, topic, product: selectedProduct, from, to}) {
+    return [
       ['Country', country.selectedOptions[0]?.textContent, country.value && (() => {
         country.value = '';
         refillUniversityOptions(true, account, true);
@@ -3517,8 +3506,8 @@ function initUniversityDashboard() {
           refillUniversityOptions(true, '', true);
         } else load(true, true);
       })],
-      ['Research field', next.topic, next.topic && (() => { field.value = ''; render(); })],
-      ['Product', next.product || 'Any product', next.product && (() => {
+      ['Research field', topic, topic && (() => { field.value = ''; render(); })],
+      ['Product', selectedProduct || 'Any product', selectedProduct && (() => {
         product.value = metric = 'papers';
         render();
       })],
@@ -3528,9 +3517,17 @@ function initUniversityDashboard() {
         render();
       })],
     ];
-    for (const summary of filterSummaries) renderFilterSummary(summary, appliedFilters);
+  }
+
+  function applyDashboardFilters(sync, refreshResearchers) {
+    const {account, countries:selection} = scope();
+    const {from,to} = period.value === 'shared' && !selectedInterval ? sharedPeriod
+      : (period.value !== 'all' || selectedInterval) && activeMonths.length
+      ? monthRange(activeMonths[0],activeMonths.at(-1)) : {from:'',to:''};
+    const next = {countries:selection,account,topic:field.value,product:products[metric],from,to,rolling_days:0};
+    for (const summary of filterSummaries) renderFilterSummary(summary, dashboardFilterItems(next));
     if (sync && field.value !== paperScope.topic) detailTopic = topicPeriod = '';
-    lastTopicScope = {account, countries:selection, topic:field.value, product:next.product, months:activeMonths, detailTopic, topicPeriod};
+    lastTopicScope = {account, countries:selection, topic:field.value, product:next.product, from, to, months:activeMonths, detailTopic, topicPeriod};
     updateTopics(lastTopicScope, !refreshResearchers);
     if (sync && researcherPaperScope) {
       researcherPaperScope = undefined;
