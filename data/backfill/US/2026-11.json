@@ -434,6 +434,23 @@
         "full_text_request_failed": 1
       }
     },
+    "https://doi.org/10.1002/hipo.70154": {
+      "first_recorded_at": "2027-01-01T22:43:25.531643+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T22:43:25.531643+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
     "https://doi.org/10.1002/htj.70409": {
       "first_recorded_at": "2026-12-31T16:01:05.812798+00:00",
       "last_reason": "pdf_access_blocked",
@@ -5921,7 +5938,7 @@
     "https://doi.org/10.1002/ecs2.70796": "2027-01-01T17:59:26.402813+00:00",
     "https://doi.org/10.1002/epd2.70468": "2027-01-01T17:59:26.402813+00:00",
     "https://doi.org/10.1002/est2.70563": "2027-01-01T15:15:46.935532+00:00",
-    "https://doi.org/10.1002/hipo.70154": "2026-12-30T14:32:51.569998+00:00",
+    "https://doi.org/10.1002/hipo.70154": "2027-01-01T22:43:25.531643+00:00",
     "https://doi.org/10.1002/htj.70409": "2027-01-01T17:59:26.402813+00:00",
     "https://doi.org/10.1002/hyp.70729": "2027-01-01T15:15:46.935532+00:00",
     "https://doi.org/10.1002/hyp.70770": "2027-01-01T17:59:26.402813+00:00",
@@ -6327,5 +6344,5 @@
     "https://doi.org/10.7554/elife.109043.3": "2027-01-01T07:30:19.141501+00:00"
   },
   "start": "2026-11-01",
-  "updated_at": "2027-01-01T20:50:16.268792+00:00"
+  "updated_at": "2027-01-01T22:43:25.531643+00:00"
 }
