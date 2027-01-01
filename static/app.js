@@ -721,7 +721,7 @@ function card(row, index) {
     ? '<br>Discovery data: <a href="https://doi.org/10.5281/zenodo.18273457" target="_blank" rel="noopener noreferrer">Softcite Extractions</a> (Howison, Lopez, Karthik, Beason &amp; Pulsakar; <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). DOI and product candidates filtered by PFinder.'
     : '';
 
-  return `<article class="paper"><div class="paper-top"><div>${notice}<h2 class="paper-title">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">${esc(row.title)}</a>`:esc(row.title)}</h2><div class="paper-meta">${esc(formatDate(row.publication_date))} · ${esc(row.journal || 'Journal unavailable')}</div></div><span class="paper-number">${String(index).padStart(2,'0')}</span></div><div class="paper-chips">${(row.products || []).map(p=>`<span class="chip product">${esc(p)}</span>`).join('')}${(row.fields || []).map(p=>`<span class="chip">${esc(p)}</span>`).join('')}${(row.countries || []).map(p=>`<span class="chip">${esc(countryName(p))}</span>`).join('')}</div><div class="universities">${esc((row.universities || []).join(' · '))}</div><p class="authors">${esc((row.authors || []).join(', '))}</p>${correspondence}${mentionBlock(row.quotes)}<div class="paper-links">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">Read paper ↗</a>`:''}${evidence.length?`<a href="${esc(evidence[0])}" target="_blank" rel="noopener noreferrer">View source excerpt ↗</a>`:''}</div><details><summary>Affiliations & source details</summary><p>${esc(row.affiliations)}<br><br>Source accessed: ${esc(row.checked_date)} · ${esc(row.source)}${discoveryCredit}<br>First-author university countries: ${esc((row.first_author_countries || []).map(countryName).join(', ') || 'Not established')}<br>Corresponding-author university countries: ${esc((row.corresponding_author_countries || []).map(countryName).join(', ') || 'Not established')}</p></details></article>`;
+  return `<article class="paper"><div class="paper-top"><div>${notice}<h2 class="paper-title">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">${esc(row.title)}</a>`:esc(row.title)}</h2><div class="paper-meta">${esc(formatDate(row.publication_date))} · ${esc(row.journal || 'Journal unavailable')}</div></div><span class="paper-number">${String(index).padStart(2,'0')}</span></div><div class="paper-chips">${(row.products || []).map(p=>`<span class="chip product">${esc(p)}</span>`).join('')}${(row.matlab_releases || []).map(release=>`<span class="chip product">MATLAB ${esc(release)}</span>`).join('')}${(row.fields || []).map(p=>`<span class="chip">${esc(p)}</span>`).join('')}${(row.countries || []).map(p=>`<span class="chip">${esc(countryName(p))}</span>`).join('')}</div><div class="universities">${esc((row.universities || []).join(' · '))}</div><p class="authors">${esc((row.authors || []).join(', '))}</p>${correspondence}${mentionBlock(row.quotes)}<div class="paper-links">${doi?`<a href="${esc(doi)}" target="_blank" rel="noopener noreferrer">Read paper ↗</a>`:''}${evidence.length?`<a href="${esc(evidence[0])}" target="_blank" rel="noopener noreferrer">View source excerpt ↗</a>`:''}</div><details><summary>Affiliations & source details</summary><p>${esc(row.affiliations)}<br><br>Source accessed: ${esc(row.checked_date)} · ${esc(row.source)}${discoveryCredit}<br>First-author university countries: ${esc((row.first_author_countries || []).map(countryName).join(', ') || 'Not established')}<br>Corresponding-author university countries: ${esc((row.corresponding_author_countries || []).map(countryName).join(', ') || 'Not established')}</p></details></article>`;
 }
 function showAppliedFilters(f, selection) {
   const inferred = [
@@ -3381,11 +3381,23 @@ function initUniversityDashboard() {
   let lastTopicScope;
   let pendingCharts;
   function renderFilterSummary(summary, filters) {
-    summary.replaceChildren(...filters.filter(([, value]) => value).map(([label, value]) => {
+    summary.replaceChildren(...filters.filter(([, value]) => value).map(([label, value, clear]) => {
       const item = document.createElement('li');
       const name = document.createElement('strong');
       name.textContent = label;
       item.append(name, document.createTextNode(value));
+      if (clear) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '×';
+        button.setAttribute('aria-label', `Remove ${label} filter: ${value}`);
+        button.addEventListener('click', () => {
+          summary.focus({preventScroll:true});
+          clear();
+        });
+        item.classList.add('removable-filter');
+        item.append(button);
+      }
       return item;
     }));
   }
@@ -3494,11 +3506,27 @@ function initUniversityDashboard() {
       ? monthRange(activeMonths[0],activeMonths.at(-1)) : {from:'',to:''};
     const next = {countries:selection,account,topic:field.value,product:products[metric],from,to,rolling_days:0};
     const appliedFilters = [
-      ['Country', country.selectedOptions[0]?.textContent],
-      ['Account', account || 'All universities'],
-      ['Research field', next.topic],
-      ['Product', next.product || 'Any product'],
-      ['Period', $('dashboard-period-label').textContent],
+      ['Country', country.selectedOptions[0]?.textContent, country.value && (() => {
+        country.value = '';
+        refillUniversityOptions(true, account, true);
+      })],
+      ['Account', account || 'All universities', account && (() => {
+        university.value = '';
+        if (country.value === 'other') {
+          country.value = '';
+          refillUniversityOptions(true, '', true);
+        } else load(true, true);
+      })],
+      ['Research field', next.topic, next.topic && (() => { field.value = ''; render(); })],
+      ['Product', next.product || 'Any product', next.product && (() => {
+        product.value = metric = 'papers';
+        render();
+      })],
+      ['Period', $('dashboard-period-label').textContent, (from || to) && (() => {
+        period.value = 'all';
+        selectedInterval = '';
+        render();
+      })],
     ];
     for (const summary of filterSummaries) renderFilterSummary(summary, appliedFilters);
     if (sync && field.value !== paperScope.topic) detailTopic = topicPeriod = '';
