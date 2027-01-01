@@ -1309,6 +1309,21 @@
         "full_text_request_failed": 1
       }
     },
+    "https://doi.org/10.1063/5.0190665": {
+      "first_recorded_at": "2027-01-01T01:07:23.287891+00:00",
+      "last_reason": "pdf_text_without_evidence",
+      "last_recorded_at": "2027-01-01T01:07:23.287891+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_text_without_evidence": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_text_without_evidence": 1
+      }
+    },
     "https://doi.org/10.1063/5.0198312": {
       "first_recorded_at": "2026-12-31T14:37:00.341977+00:00",
       "last_reason": "full_text_request_failed",
@@ -1386,6 +1401,19 @@
       },
       "reason_counts": {
         "full_text_request_failed": 1
+      }
+    },
+    "https://doi.org/10.1080/23273798.2024.2328586": {
+      "first_recorded_at": "2027-01-01T01:07:23.287891+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-01T01:07:23.287891+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
       }
     },
     "https://doi.org/10.1103/physreva.109.043506": {
@@ -1572,6 +1600,21 @@
       },
       "reason_counts": {
         "no_usable_text": 1
+      }
+    },
+    "https://doi.org/10.1109/tac.2024.3385315": {
+      "first_recorded_at": "2027-01-01T01:07:23.287891+00:00",
+      "last_reason": "pdf_body_not_identified",
+      "last_recorded_at": "2027-01-01T01:07:23.287891+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_body_not_identified": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_body_not_identified": 1
       }
     },
     "https://doi.org/10.1109/tcds.2024.3393635": {
@@ -2151,13 +2194,13 @@
     "https://doi.org/10.1051/aacus/2024009": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1061/jhend8.hyeng-13837": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1063/5.0186927": "2026-12-31T14:37:00.341977+00:00",
-    "https://doi.org/10.1063/5.0190665": "2026-12-30T08:21:48.491711+00:00",
+    "https://doi.org/10.1063/5.0190665": "2027-01-01T01:07:23.287891+00:00",
     "https://doi.org/10.1063/5.0198312": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1063/5.0202967": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1080/10255842.2024.2338121": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1080/10447318.2024.2341190": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1080/10556788.2024.2339215": "2026-12-31T14:37:00.341977+00:00",
-    "https://doi.org/10.1080/23273798.2024.2328586": "2026-12-30T08:21:48.491711+00:00",
+    "https://doi.org/10.1080/23273798.2024.2328586": "2027-01-01T01:07:23.287891+00:00",
     "https://doi.org/10.1088/1361-6595/ad3849": "2026-12-30T08:21:48.491711+00:00",
     "https://doi.org/10.1103/physreva.109.043506": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1103/physrevb.109.155430": "2026-12-31T14:37:00.341977+00:00",
@@ -2172,7 +2215,7 @@
     "https://doi.org/10.1109/lra.2024.3388855": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1109/ojap.2024.3391798": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1109/ssd61670.2024.10548192": "2026-12-31T14:37:00.341977+00:00",
-    "https://doi.org/10.1109/tac.2024.3385315": "2026-12-30T08:21:48.491711+00:00",
+    "https://doi.org/10.1109/tac.2024.3385315": "2027-01-01T01:07:23.287891+00:00",
     "https://doi.org/10.1109/tcds.2024.3393635": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1109/tcst.2024.3385666": "2026-12-31T14:37:00.341977+00:00",
     "https://doi.org/10.1109/tmi.2024.3388048": "2026-12-31T14:37:00.341977+00:00",
@@ -2224,5 +2267,5 @@
     "https://doi.org/10.5802/crmeca.199": "2026-12-31T14:37:00.341977+00:00"
   },
   "start": "2024-04-01",
-  "updated_at": "2026-12-31T14:37:00.341977+00:00"
+  "updated_at": "2027-01-01T01:07:23.287891+00:00"
 }
