@@ -1,4 +1,5 @@
 """Build the static search website from the validated CSV snapshot."""
+import gzip
 import json
 import os
 import re
@@ -282,9 +283,72 @@ def write_researcher_networks(output, papers, revision, chunks):
     return sorted(by_country)
 
 
+DATE_CHUNK_SIZE = 24
+
+
+TEXT_BLOCK = 4096
+UNIVERSITY_BUCKETS = 512
+
+
+def write_index(directory, key, data):
+    payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode()
+    (directory / f'{key}.bin').write_bytes(gzip.compress(payload, compresslevel=3, mtime=0))
+
+
+def write_topic_indexes(directory, rows, ordered, topics, locations, universities, network):
+    """Index filters and pointers to existing country pages, without copying paper text."""
+    directory.mkdir(parents=True, exist_ok=True)
+    university_ids = {name: i for i, name in enumerate(universities)}
+    field_ids = {name: i for i, name in enumerate([*FIELDS, 'Unclassified'])}
+    tags = {paper['doi']: paper['topics'] for paper in topics['papers']}
+    # Match JS string comparison and stable title ties without sending titles or timestamps.
+    by_title = sorted(rows, key=lambda row: row['title'].lower().encode('utf-16-be'))
+    by_seen = sorted(rows, key=lambda row: (row.get('discovered_at') or '', row['doi']), reverse=True)
+    title_rank = {row['doi']: i for i, row in enumerate(by_title)}
+    seen_rank = {row['doi']: i for i, row in enumerate(by_seen)}
+    write_index(directory, 'catalog', topics['catalog'])
+    indexes = defaultdict(list)
+    for field in field_ids.values():
+        indexes[f'field-{field}'] = []
+    indexes['all'] = []
+    indexes['network'] = []
+    text = []
+    for rank, row in enumerate(ordered):
+        doi = row['doi']
+        fields = row['fields'] or ['Unclassified']
+        # Country files store six rows in index.json, then fixed-size chunks.
+        code, position = locations.get(doi, (None, row))
+        ref = [code, position, row['publication_date'], row['products'], row['countries'],
+               [field_ids[name] for name in fields], [university_ids[name] for name in row['universities']],
+               row.get('first_author_countries', []), row.get('corresponding_author_countries', []),
+               (row.get('discovered_at') or '')[:10], title_rank[doi], seen_rank[doi], doi, rank, tags.get(doi)]
+        indexes['all'].append(ref)
+        if doi in network:
+            indexes['network'].append(ref)
+        for country in set(row['countries']).intersection(SEARCH_COUNTRIES):
+            indexes[f'country-{country}'].append(ref)
+        for bucket in {i % UNIVERSITY_BUCKETS for i in ref[6]}:
+            indexes[f'university-{bucket}'].append(ref)
+        text.append(' '.join(value or '' for value in (
+            row['title'], row['journal'], doi, row.get('quotes'), row.get('affiliations'),
+            *row['authors'], *row['universities'], *row['fields'])).lower())
+        if len(text) == TEXT_BLOCK or rank == len(ordered) - 1:
+            write_index(directory, f'text-{rank // TEXT_BLOCK}', text)
+            text = []
+        for field in set(fields):
+            indexes[f'field-{field_ids[field]}'].append(ref)
+        for topic in tags.get(doi, ()):
+            if re.fullmatch(r'T[0-9]+', topic):
+                indexes[topic].append(ref)
+    for key, refs in indexes.items():
+        label = topics['catalog'].get(key, {}).get('name', '')
+        write_index(directory, key, {'label': label, 'rows': refs})
+
+
+
 def write_date_pages(directory, ordered, dashboard=None):
     """Write a complete country index or a sparse one for worldwide searches."""
-    chunk_size = 24
+    chunk_size = DATE_CHUNK_SIZE
     dates = Counter(row['publication_date'] for row in ordered)
     index = {'days': list(dates.items()), 'first': ordered[:6], 'chunk_size': chunk_size}
     starts = range(6, len(ordered), chunk_size)
@@ -457,8 +521,11 @@ def build(output=None, *, local_review_url=None):
     page_root = output / 'data' / 'country-pages' / state['dataset_sha256']
     write_recent_pages(page_root / '_all' / 'recent', rows)
     write_date_pages(page_root / '_all', by_date)
-    for code, papers in country_papers.items():
+    locations = {}
+    for code, papers in sorted(country_papers.items()):
         ordered = sorted(papers, key=lambda row: (row['publication_date'], row['doi']), reverse=True)
+        for position, paper in enumerate(ordered):
+            locations.setdefault(paper['doi'], (code, position))
         write_recent_pages(page_root / code / 'recent', papers)
         write_date_pages(page_root / code, ordered, dashboard=archive_distribution(papers))
         (output / f'data/papers-{code}.json').write_text(
@@ -467,10 +534,21 @@ def build(output=None, *, local_review_url=None):
     chunks = write_network_papers(output / 'data/researcher-networks' / revision / 'papers',
                                   rows, researchers['papers'])
     researchers['chunks'] = [chunks[p[1]] for p in researchers['papers']]
+    # Keep institution-specific networks local to the same buckets as paper filters.
+    account_ids = {name: i for i, name in enumerate(universities)}
+    networks = defaultdict(list)
+    for paper in researchers['papers']:
+        buckets = {account_ids[name] % UNIVERSITY_BUCKETS for _, _, affiliations in paper[3]
+                   for name, _ in affiliations if name in account_ids}
+        for bucket in buckets:
+            networks[bucket].append(paper)
     network_countries = write_researcher_networks(output, researchers['papers'], revision, chunks)
     public_metadata = dict(dataset['metadata'], first_page=first_page,
                            researcher_networks={'revision': revision, 'countries': network_countries},
-                           country_archives=sorted(country_papers), monthly_pages=True, recent_pages=True, research_topic_shards=True)
+                           country_archives=sorted(country_papers), monthly_pages=True, recent_pages=True,
+                           research_topic_shards=True, topic_page_size=DATE_CHUNK_SIZE,
+                           text_block=TEXT_BLOCK, university_buckets=UNIVERSITY_BUCKETS,
+                           network_buckets=sorted(networks))
     (output / 'data/metadata.json').write_text(json.dumps(public_metadata, ensure_ascii=False), encoding='utf-8')
     summary = json.dumps(archive_distribution(rows), ensure_ascii=False, separators=(',', ':'))
     (output / 'data/dashboard.json').write_text(summary, encoding='utf-8')
@@ -478,6 +556,10 @@ def build(output=None, *, local_review_url=None):
     topics = topic_archive(rows, ROOT / 'data/research-topic-annotations.jsonl')
     topic_dir = output / 'data/research-topics' / revision
     topic_dir.mkdir(parents=True, exist_ok=True)
+    write_topic_indexes(topic_dir / 'papers', rows, by_date, topics, locations, universities, chunks)
+    for bucket, papers in networks.items():
+        write_index(topic_dir / 'papers', f'authors-{bucket}',
+                    {'papers': papers, 'chunks': [chunks[p[1]] for p in papers]})
     overview = Counter()
     scoped_overview = Counter()
     details = {}

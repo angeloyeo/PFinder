@@ -64,6 +64,7 @@ const countryPageFiles = new Map();
 function countryPageFile(code, file) {
   const url = `data/country-pages/${encodeURIComponent(meta.dataset_sha256)}/${encodeURIComponent(code)}/${file}.json`;
   if (!countryPageFiles.has(url)) {
+    if (countryPageFiles.size >= 96) countryPageFiles.delete(countryPageFiles.keys().next().value);
     countryPageFiles.set(url, fetch(url, {signal:AbortSignal.timeout(10000)}).then(response => {
       if (!response.ok) throw new Error('Country page unavailable.');
       return response.json();
@@ -162,7 +163,7 @@ const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostnam
 const exactProducts = ['MATLAB only','Simulink only','Both MATLAB and Simulink'];
 
 async function searchResponse(path, filters, page) {
-  if (localPreview || archivePromise || hasCountryArchive(filters) || exactProducts.includes(filters.product)) throw new Error('Use the Pages archive.');
+  if (localPreview || archivePromise || (hasCountryArchive(filters) && !filters.query && path !== '/api/export.csv') || exactProducts.includes(filters.product)) throw new Error('Use the Pages archive.');
   const {sort, ...selection} = filters;
   const url = new URL(path, searchWorker);
   url.searchParams.set('filters', JSON.stringify(selection));
@@ -208,12 +209,131 @@ async function localMatches(rows, filters, version) {
   return matches;
 }
 
+// Topic indexes are already in descending publication date and DOI order.
+const filterIndexes = new Map(), textIndexes = new Map();
+function topicIndex(key) {
+  const topicIndexes = key.startsWith('text-') ? textIndexes : filterIndexes;
+  if (!topicIndexes.has(key)) {
+    const url = `data/research-topics/${encodeURIComponent(meta.source_revision)}/papers/${key}.bin`;
+    const request = fetch(url, {cache:'force-cache', signal:AbortSignal.timeout(60000), priority:'high'}).then(response => {
+      if (!response.ok) throw new Error('Topic index unavailable.');
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    });
+    topicIndexes.set(key, request);
+    request.catch(() => {
+      if (topicIndexes.get(key) === request) topicIndexes.delete(key);
+    });
+    if (topicIndexes.size > (topicIndexes === textIndexes ? 6 : 4)) topicIndexes.delete(topicIndexes.keys().next().value);
+  }
+  return topicIndexes.get(key);
+}
+
+async function topicPaper([code, position]) {
+  if (!code) return position; // Papers outside the supported country archives are inline.
+  if (position < 6) return (await countryPageFile(code, 'index')).first[position];
+  const offset = position - 6;
+  const chunk = await countryPageFile(code, Math.floor(offset / meta.topic_page_size));
+  return chunk[offset % meta.topic_page_size];
+}
+
+// Bound concurrent downloads for search blocks and multi-page exports.
+async function mapLimited(items, run, version) {
+  const results = [];
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      if (version !== undefined && version !== searchVersion) throw new Error('Search superseded');
+      const i = next++;
+      results[i] = await run(items[i]);
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(6,items.length)}, worker));
+  return results;
+}
+
+function scopeIndexKey(filters) {
+  const account = filters.account || filters.researcherGroup?.account;
+  if (account) return 'university-' + (meta.universities.indexOf(account) % meta.university_buckets);
+  if (hasCountryArchive(filters)) return 'country-' + filters.countries[0];
+  return 'all';
+}
+
+let lastIndexedSearch;
+async function indexedMatches(filters, version) {
+  const group = filters.researcherGroup;
+  const fields = [...meta.fields, unclassified];
+  const field = fields.indexOf(filters.topic || group?.topic);
+  const account = filters.account || group?.account;
+  const university = meta.universities.indexOf(account);
+  const groupUniversity = group?.account ? meta.universities.indexOf(group.account) : -1;
+  if ((account && university < 0) || (filters.detailTopic && !/^T[0-9]+$/.test(filters.detailTopic)))
+    return {matches:[]};
+  const key = filters.detailTopic || (group?.dois ? 'network' :
+    field >= 0 && !account ? 'field-' + field : scopeIndexKey(filters));
+  const cacheKey = JSON.stringify([filters,publicationWindow(filters)]);
+  if (lastIndexedSearch?.key === cacheKey && lastIndexedSearch.group === group) return lastIndexedSearch;
+  const index = await topicIndex(key);
+  const accepts = paperPredicate({...filters, query:'', topic:'', account:''});
+  let matches = index.rows.filter(([, , publication_date, products, countries, ids, universities,
+      first_author_countries, corresponding_author_countries, discovered_at, , , doi]) =>
+    (!filters.topicPeriod || publication_date.startsWith(filters.topicPeriod)) &&
+    (!(filters.topic || group?.topic) || ids.includes(field)) &&
+    (!group?.topic || ids.includes(fields.indexOf(group.topic))) &&
+    (!account || universities.includes(university)) &&
+    (!group?.account || universities.includes(groupUniversity)) &&
+    (!group?.dois || group.dois.has(doi.toLowerCase())) &&
+    accepts({publication_date, products, countries, first_author_countries, corresponding_author_countries, discovered_at}));
+  const tokens = filters.query?.toLowerCase().split(/\s+/).filter(Boolean);
+  if (tokens?.length) {
+    const blocks = new Map();
+    for (const ref of matches) {
+      const block = Math.floor(ref[13] / meta.text_block);
+      if (!blocks.has(block)) blocks.set(block, []);
+      blocks.get(block).push(ref);
+    }
+    // Publication order makes date-limited searches touch only intersecting blocks.
+    matches = (await mapLimited([...blocks], async ([block,refs]) => {
+      if (refs.length <= 2) {
+        const papers = await Promise.all(refs.map(topicPaper));
+        const test = paperPredicate({query:filters.query});
+        return refs.filter((_, i) => test(papers[i]));
+      }
+      const text = await topicIndex('text-' + block);
+      return refs.filter(ref => tokens.every(token => text[ref[13] % meta.text_block].includes(token)));
+    }, version)).flat();
+  }
+  if (filters.sort === 'date_asc') matches.reverse();
+  if (filters.sort === 'title' || filters.sort === 'seen_desc') {
+    const rank = filters.sort === 'title' ? 10 : 11;
+    matches.sort((a,b) => a[rank] - b[rank]);
+  }
+  return lastIndexedSearch = {matches, label:index.label, key:cacheKey, group};
+}
+
+async function topicPaperPage(filters, page, version) {
+  const {matches,label} = await indexedMatches(filters,version);
+  const papers = await mapLimited(matches.slice((page-1)*6, page*6), topicPaper, version);
+  if (papers.some(row => !row)) throw new Error('Incomplete paper page.');
+  return {total:matches.length, page, page_size:6, papers, topicLabel:label};
+}
+
 // Keep a few successful, revision-specific API pages for back/forward navigation.
 const servicePages = new Map();
 async function searchPapers(filters, requestedPage, version = searchVersion) {
   if (semanticQuery) {
     const result = await semanticPapers(filters, requestedPage);
     return {...result, page:requestedPage, page_size:6};
+  }
+  // If a legacy network has already loaded the archive, reuse that same snapshot.
+  if (archivePromise && !filters.detailTopic && !filters.researcherGroup) {
+    const rows = await localMatches((await archivePromise).papers, filters, version);
+    return {total:rows.length, page:requestedPage, page_size:6,
+      papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
+  }
+  const group = filters.researcherGroup;
+  const direct = group?.chunks?.length <= 8 && group.chunks.every(Number.isInteger);
+  if (meta.text_block && (filters.detailTopic || (group ? !direct && !group.legacy : filters.topic && !filters.query))) {
+    return topicPaperPage(filters, requestedPage, version);
   }
   if (filters.researcherGroup || filters.detailTopic) {
     const rows = await matchingScopedPapers(filters,version);
@@ -251,6 +371,7 @@ async function searchPapers(filters, requestedPage, version = searchVersion) {
     return result;
   } catch {
     if (version !== searchVersion) throw new Error('Search superseded');
+    if (meta.text_block) return topicPaperPage(filters,requestedPage,version);
     const rows = await localMatches(await archiveRows(filters), filters, version);
     return {total:rows.length, page:requestedPage, page_size:6,
       papers:rows.slice((requestedPage-1)*6, requestedPage*6)};
@@ -263,7 +384,7 @@ async function searchMetadata() {
     if(!response.ok) throw new Error('Search metadata unavailable.');
     return await response.json();
   } catch {
-    return (await archive()).metadata;
+    throw new Error('Search metadata unavailable. Please reload.');
   }
 }
 
@@ -272,6 +393,7 @@ async function exportPapers(filters) {
     const {papers} = await semanticPapers(semanticConstraints(filters,meta.countries));
     return new Blob([...csvLines(papers)], {type:'text/csv;charset=utf-8'});
   }
+  if (meta.text_block && (filters.researcherGroup || filters.detailTopic)) return indexedExport(filters);
   if (filters.researcherGroup || filters.detailTopic) {
     return new Blob([...csvLines(await matchingScopedPapers(filters))], {type:'text/csv;charset=utf-8'});
   }
@@ -279,9 +401,29 @@ async function exportPapers(filters) {
     const response = await searchResponse('/api/export.csv', filters);
     return await response.blob();
   } catch {
+    if (meta.text_block) return indexedExport(filters);
     const rows = matching(await archiveRows(filters), filters);
     return new Blob([...csvLines(rows)], {type:'text/csv;charset=utf-8'});
   }
+}
+
+async function indexedExport(filters) {
+  const {matches} = await indexedMatches(filters);
+  // Visit each source chunk once, even when the export is sorted by title.
+  const groups = new Map();
+  matches.forEach(([code,position], i) => {
+    const key = code ? code + '/' + Math.floor((position-6)/meta.topic_page_size) : 'inline';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(i);
+  });
+  const lines = [...csvLines([])];
+  await mapLimited([...groups.values()], async indices => {
+    for (const i of indices) {
+      const paper = await topicPaper(matches[i]);
+      lines[i+1] = csvLines([paper],false).next().value;
+    }
+  });
+  return new Blob(lines, {type:'text/csv;charset=utf-8'});
 }
 
 let semanticScopePromise;
@@ -323,7 +465,10 @@ async function semanticPapers(filters, page) {
   const selection = {...filters, query:''};
   let compact = false;
   let rows;
-  if (filters.researcherGroup || filters.detailTopic) {
+  if (meta.text_block) {
+    const {matches} = await indexedMatches(selection);
+    rows = matches.map(ref => ({countries:ref[4], doi:ref[12], ref}));
+  } else if (filters.researcherGroup || filters.detailTopic) {
     rows = await matchingScopedPapers(selection);
   } else if (!archivePromise) {
     try {
@@ -364,6 +509,7 @@ async function semanticPapers(filters, page) {
   const eligible = new Map(rows.map(row => [row.doi.toLowerCase(),row]));
   const ids = matches.filter(doi => eligible.has(doi));
   const forPage = ranked => page === undefined ? ranked : ranked.slice((page-1)*6, page*6);
+  if (meta.text_block) return {total:ids.length, papers:await mapLimited(forPage(ids), id => topicPaper(eligible.get(id).ref))};
   if (compact) {
     try {
       return {total:ids.length, papers:await hydrateSemanticPapers(forPage(ids))};
@@ -404,6 +550,10 @@ async function scopedArchive(group) {
       .sort(([a],[b]) => a-b).map(([, row]) => row);
     if (papers.length === group.dois.size) return {papers};
   } catch { /* Missing files during deployment use the original search path. */ }
+  if (meta.text_block) {
+    const {matches} = await indexedMatches({researcherGroup:group});
+    return {papers:await mapLimited(matches, topicPaper)};
+  }
   return archive();
 }
 
@@ -585,7 +735,11 @@ async function search() {
     if(f.from && f.to && f.from>f.to) throw new Error('Publication date from must be on or before publication date to.');
     const selection=semanticQuery ? semanticConstraints(f,meta.countries) : f;
     const result=await searchPapers(selection,page);
-    const label = f.detailTopic ? (await loadResearchTopicArchive()).catalog[f.detailTopic]?.name : '';
+    let label = result.topicLabel;
+    if (f.detailTopic && label == null) {
+      label = meta.text_block ? (await topicIndex(f.detailTopic)).label
+        : (await loadResearchTopicArchive()).catalog[f.detailTopic]?.name;
+    }
     if(version!==searchVersion) return;
     topicLabel = label || f.detailTopic;
     showAppliedFilters(f,selection);
@@ -2708,8 +2862,9 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
       const selected = groupPapers.filter(({authors}) => authors.includes(id));
       const dois = new Set(selected.map(({doi}) => doi.toLowerCase()));
       const chunks = [...new Set(selected.map(({chunk}) => chunk))];
+      const legacy = chunks.includes(undefined);
       const topic = grouping === 'field' ? activeGroup : '';
-      onGroupChange({label:`Researcher: ${name}`,key:JSON.stringify(['researcher',id,topic]),topic,dois,chunks});
+      onGroupChange({label:`Researcher: ${name}`,key:JSON.stringify(['researcher',id,topic]),topic,dois,chunks,legacy});
       return;
     }
     const group = activeGroup;
@@ -2721,7 +2876,7 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
     if (account || topic || coauthors || pageResearchers) {
       const label = coauthors ? `Coauthor group: ${activeCamera.researcher.name} and coauthors`
         : pageResearchers ? `Researchers on chart page ${groupPage+1}` : group;
-      scope = {label,account,topic,key:JSON.stringify([
+      scope = {label,account,topic,legacy:groupPapers.length > 0 && groupPapers[0].chunk === undefined,key:JSON.stringify([
         grouping,group,activeCamera?.researcher.id,pageResearchers && [...pageResearchers]
       ])};
       if (coauthors || pageResearchers) {
@@ -2949,7 +3104,11 @@ function initRecentResearchers(onGroupChange, onFieldBubbleChange, onResearcherF
     const detailPath = local ? `${directory}/${country}.json` : 'data/researchers.json';
     const current = () => request === version && !section.hidden;
     const loadFullSelection = async () => {
-      const [data] = await Promise.all([networkFile(detailPath),loadChartLibrary()]);
+      const bucket = meta.universities.indexOf(account) % meta.university_buckets;
+      const source = account && meta.network_buckets
+        ? meta.network_buckets.includes(bucket) ? topicIndex('authors-' + bucket) : {papers:[]}
+        : networkFile(detailPath);
+      const [data] = await Promise.all([source,loadChartLibrary()]);
       if (!current()) return false;
       const researchers = new Map();
       const matchedPapers = [];
@@ -3213,7 +3372,8 @@ function initUniversityDashboard() {
   }
 
   async function dashboardFromArchive(selection) {
-    const rows = await archiveRows(selection);
+    const names = [...meta.fields, unclassified];
+    const rows = meta.text_block ? (await indexedMatches(selection)).matches : await archiveRows(selection);
     const accepts = paperPredicate(selection);
     const published = new Map(), fields = new Map();
     function tally(bucket,key,labels,row) {
@@ -3224,8 +3384,9 @@ function initUniversityDashboard() {
       counts.simulink += Number(row.products.includes('Simulink'));
       counts.both += Number(matchesProduct(row.products, exactProducts[2]));
     }
-    for (const row of rows) {
-      if (!accepts(row)) continue;
+    for (const item of rows) {
+      const row = meta.text_block ? {publication_date:item[2],products:item[3],fields:item[5].map(id => names[id])} : item;
+      if (!meta.text_block && !accepts(row)) continue;
       const month = row.publication_date.slice(0,7);
       tally(published,month,{month},row);
       for (const field of new Set(fieldGroups(row.fields))) {

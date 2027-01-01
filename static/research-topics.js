@@ -26,6 +26,17 @@ function loadTopicShard(name, priority = 'auto') {
 
 async function loadTopicChartData(scope, details) {
   if (!meta.research_topic_shards) return loadResearchTopicArchive();
+  if (meta.text_block && (scope.account || hasCountryArchive(scope))) {
+    const [{rows}, catalog] = await Promise.all([
+      topicIndex(scopeIndexKey(scope)), details ? topicIndex('catalog') : {},
+    ]);
+    const fields = [...meta.fields, unclassified];
+    const papers = rows.filter(ref => ref[14]).map(ref => ({
+      date:ref[2], products:ref[3], countries:ref[4], fields:ref[5].map(i => fields[i]),
+      universities:ref[6].map(i => meta.universities[i]), topics:ref[14],
+    }));
+    return {papers, catalog};
+  }
   const overview = await loadTopicShard('overview');
   const years = new Set(scope.months.map(month => month.slice(0,4)));
   const scoped = scope.account || scope.countries.length;
@@ -457,7 +468,9 @@ function initResearchTopics(setResearchField, setTopicFilter, researchFieldColor
     el('topics-content').hidden = true;
     try {
       const scoped = Boolean(scope.account || scope.countries.length);
-      const key = detailField
+      const key = meta.text_block && (scope.account || hasCountryArchive(scope))
+        ? JSON.stringify([scopeIndexKey(scope),Boolean(detailField)])
+        : detailField
         ? JSON.stringify([scoped, scope.topic, [...new Set(scope.months.map(month => month.slice(0,4)))].sort()])
         : (scoped ? 'scoped-overview' : 'overview');
       if (archiveKey !== key) {
