@@ -73,6 +73,23 @@
         "full_text_request_failed": 1
       }
     },
+    "https://doi.org/10.1177/14413582261502875": {
+      "first_recorded_at": "2027-01-01T08:30:57.544976+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T08:30:57.544976+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
     "https://doi.org/10.1177/15280837261463471": {
       "first_recorded_at": "2026-12-31T11:02:39.112624+00:00",
       "last_reason": "pdf_access_blocked",
@@ -120,6 +137,19 @@
         "pdf_request_failed": 1
       }
     },
+    "https://doi.org/10.5194/gmd-19-10863-2026": {
+      "first_recorded_at": "2027-01-01T08:30:57.544976+00:00",
+      "last_reason": "text_without_evidence",
+      "last_recorded_at": "2027-01-01T08:30:57.544976+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 1
+      },
+      "reason_counts": {
+        "text_without_evidence": 1
+      }
+    },
     "https://doi.org/10.59655/conf-isec2026.697227": {
       "first_recorded_at": "2026-12-31T11:02:39.112624+00:00",
       "last_reason": "no_usable_text",
@@ -151,13 +181,13 @@
     "https://doi.org/10.1063/5.0352615": "2026-12-31T11:02:39.112624+00:00",
     "https://doi.org/10.1080/02640414.2026.2760586": "2026-12-29T08:21:23.740511+00:00",
     "https://doi.org/10.1108/ir-07-2026-0362": "2026-12-31T11:02:39.112624+00:00",
-    "https://doi.org/10.1177/14413582261502875": "2026-12-29T08:21:23.740511+00:00",
+    "https://doi.org/10.1177/14413582261502875": "2027-01-01T08:30:57.544976+00:00",
     "https://doi.org/10.1177/15280837261463471": "2026-12-31T11:02:39.112624+00:00",
     "https://doi.org/10.3390/electronics15215084": "2026-12-31T11:02:39.112624+00:00",
     "https://doi.org/10.3390/en19215357": "2026-12-31T11:02:39.112624+00:00",
-    "https://doi.org/10.5194/gmd-19-10863-2026": "2026-12-29T08:21:23.740511+00:00",
+    "https://doi.org/10.5194/gmd-19-10863-2026": "2027-01-01T08:30:57.544976+00:00",
     "https://doi.org/10.59655/conf-isec2026.697227": "2026-12-31T11:02:39.112624+00:00"
   },
   "start": "2026-11-01",
-  "updated_at": "2026-12-31T11:02:39.112624+00:00"
+  "updated_at": "2027-01-01T08:30:57.544976+00:00"
 }

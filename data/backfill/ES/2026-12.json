@@ -49,6 +49,21 @@
         "full_text_request_failed": 1
       }
     },
+    "https://doi.org/10.1002/pro.70905": {
+      "first_recorded_at": "2027-01-01T08:30:36.626439+00:00",
+      "last_reason": "full_text_request_failed",
+      "last_recorded_at": "2027-01-01T08:30:36.626439+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 2
+        },
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "full_text_request_failed": 1
+      }
+    },
     "https://doi.org/10.1016/j.apor.2026.105382": {
       "first_recorded_at": "2026-12-31T09:18:27.990314+00:00",
       "last_reason": "pdf_access_blocked",
@@ -891,6 +906,23 @@
         "pdf_access_blocked": 1
       }
     },
+    "https://doi.org/10.1093/sleep/zsag321": {
+      "first_recorded_at": "2027-01-01T08:30:36.626439+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T08:30:36.626439+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
     "https://doi.org/10.1103/ny3d-rlcv": {
       "first_recorded_at": "2026-12-31T09:18:27.990314+00:00",
       "last_reason": "pdf_body_not_identified",
@@ -1169,6 +1201,19 @@
       },
       "reason_counts": {
         "full_text_request_failed": 1
+      }
+    },
+    "https://doi.org/10.26599/jicv.2026.9210109": {
+      "first_recorded_at": "2027-01-01T08:30:36.626439+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-01T08:30:36.626439+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
       }
     },
     "https://doi.org/10.31095/investigatio.2026.25.1515": {
@@ -1529,7 +1574,7 @@
     "https://doi.org/10.1002/hec.70192": "2026-12-29T05:41:14.016116+00:00",
     "https://doi.org/10.1002/jmor.70217": "",
     "https://doi.org/10.1002/mma.71167": "2026-12-31T09:18:27.990314+00:00",
-    "https://doi.org/10.1002/pro.70905": "2026-12-29T05:41:14.016116+00:00",
+    "https://doi.org/10.1002/pro.70905": "2027-01-01T08:30:36.626439+00:00",
     "https://doi.org/10.1016/j.advengsoft.2026.104353": "2026-12-29T05:41:14.016116+00:00",
     "https://doi.org/10.1016/j.apor.2026.105382": "2026-12-31T09:18:27.990314+00:00",
     "https://doi.org/10.1016/j.applthermaleng.2026.134131": "2026-12-31T09:18:27.990314+00:00",
@@ -1596,7 +1641,7 @@
     "https://doi.org/10.1093/braincomms/fcag502": "2026-12-29T05:41:14.016116+00:00",
     "https://doi.org/10.1093/braincomms/fcag510": "2026-12-31T09:18:27.990314+00:00",
     "https://doi.org/10.1093/ndt/gfag160.1289": "2026-12-31T09:18:27.990314+00:00",
-    "https://doi.org/10.1093/sleep/zsag321": "2026-12-29T05:41:14.016116+00:00",
+    "https://doi.org/10.1093/sleep/zsag321": "2027-01-01T08:30:36.626439+00:00",
     "https://doi.org/10.1103/ny3d-rlcv": "2026-12-31T09:18:27.990314+00:00",
     "https://doi.org/10.1109/ojcsys.2026.3760362": "2026-12-31T09:18:27.990314+00:00",
     "https://doi.org/10.1111/exsy.70506": "2026-12-31T09:18:27.990314+00:00",
@@ -1618,7 +1663,7 @@
     "https://doi.org/10.24433/co.5545823.v1": "2026-12-31T09:18:27.990314+00:00",
     "https://doi.org/10.2478/msr-2026-0041": "2026-12-31T09:18:27.990314+00:00",
     "https://doi.org/10.24875/cirue.m23000664": "2026-12-31T09:18:27.990314+00:00",
-    "https://doi.org/10.26599/jicv.2026.9210109": "",
+    "https://doi.org/10.26599/jicv.2026.9210109": "2027-01-01T08:30:36.626439+00:00",
     "https://doi.org/10.31095/investigatio.2026.25.1515": "2026-12-31T09:18:27.990314+00:00",
     "https://doi.org/10.33586/hya.2026.4176": "2026-12-31T09:18:27.990314+00:00",
     "https://doi.org/10.3389/fmars.2026.1997273": "2026-12-31T09:18:27.990314+00:00",
@@ -1648,5 +1693,5 @@
     "https://doi.org/10.71846/15-wcee-2908": "2026-12-31T09:18:27.990314+00:00"
   },
   "start": "2026-12-01",
-  "updated_at": "2026-12-31T09:18:27.990314+00:00"
+  "updated_at": "2027-01-01T08:30:36.626439+00:00"
 }
