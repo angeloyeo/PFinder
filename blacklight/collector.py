@@ -19,6 +19,7 @@ from .contacts import html_contacts, unique, xml_contacts
 from .discovery import canonical_doi, discover, lookup_dois
 from .filters import COUNTRIES, SEARCH_COUNTRIES
 from .institutions import university_countries, combine_countries
+from .products import software_mentions, software_products
 from .review_controls import control
 from .pdf_evidence import candidate_urls as pdf_urls, read_evidence as read_pdf_evidence
 from .store import get_state, load_papers, save_papers, set_state, timestamp, utcnow
@@ -49,7 +50,7 @@ def evidence_blocks(blocks):
     for block in blocks:
         if len(block) < 75 or re.search(r'^\s*\d+[.)]?\s*.*\b(?:doi|ISBN)\b', block, re.I):
             continue
-        product = re.search(r'\b(MATLAB|Simulink)\b', block, re.I)
+        product = next(software_mentions(block), None)
         if product and re.search(r'used|using|implemented|performed|developed|processed|computed|calculat|simulat|analy[sz]|MathWorks|R20\d\d|toolbox|software', block, re.I):
             evidence.append(block[max(0, product.start()-220):min(len(block), product.end()+450)])
     return evidence
@@ -127,7 +128,7 @@ def verify(paper, meta):
             quotes = evidence_blocks(blocks)
             if quotes:
                 evidence_urls.append(source_url)
-            elif not any(re.search(r'\b(?:MATLAB|Simulink)\b', b, re.I) for b in blocks):
+            elif not any(next(software_mentions(b), None) for b in blocks):
                 # A paper can use MATLAB exclusively in its linked code.
                 paper['_complete_negative'] = source_url
     if not quotes:
@@ -195,7 +196,7 @@ def verified_row(paper, meta, quotes, evidence_urls, contacts):
                 first_author_countries=first, corresponding_author_countries=corresponding,
                 corresponding_names=corresponding_names, corresponding_authors=unique(contacts),
                 affiliations=' | '.join(sorted({s for a in authors for s in a.get('raw_affiliation_strings', [])})),
-                quotes=' | '.join(quotes), products=[p for p in ['MATLAB', 'Simulink'] if re.search(r'\b'+p+r'\b', ' '.join(quotes), re.I)],
+                quotes=' | '.join(quotes), products=software_products(' | '.join(quotes)),
                 evidence_urls=evidence_urls, source_url=paper.get('id', '').replace('https://openalex.org/', 'https://api.openalex.org/works/'),
                 checked_date=utcnow().date().isoformat(), source='OpenAlex metadata + accessible public full text')
     return add_xml_contacts(row, meta)
