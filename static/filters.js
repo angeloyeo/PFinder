@@ -50,10 +50,12 @@ function semanticConstraints(filters, countries) {
 }
 function paperPredicate(f, today=new Date()) {
   const selected=new Set(f.countries || []);
+  const releases=new Set(f.matlab_releases || []);
   const tokens=(f.query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   const {from,to}=publicationWindow(f,today);
   const containsToken = value => String(value ?? '').toLowerCase().includes(tokens[0]);
   return row=>{
+    if(releases.size && !row.matlab_releases?.some(release=>releases.has(release))) return false;
     if(selected.size && !row.countries.some(code=>selected.has(code))) return false;
     if(f.topic && !fieldGroups(row.fields).includes(f.topic)) return false;
     if(!matchesProduct(row.products, f.product)) return false;
@@ -89,7 +91,7 @@ function sortPapers(result,f) {
 }
 
 function* csvLines(rows, includeHeader = true) {
-  const columns=['doi','title','publication_date','journal','countries','universities','authors','fields','products','corresponding_author_names','corresponding_author_emails','quotes','evidence_urls','checked_date'];
+  const columns=['doi','title','publication_date','journal','countries','universities','authors','fields','products','corresponding_author_names','corresponding_author_emails','quotes','evidence_urls','checked_date','matlab_releases'];
   const cell=value=>{
     let text=Array.isArray(value)?value.join('; '):String(value || '');
     if(/^[\s]*[=+@-]/.test(text)) text="'"+text;

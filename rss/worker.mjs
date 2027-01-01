@@ -1,8 +1,8 @@
 import '../static/filters.js';
 
 const {matching, unclassified} = globalThis.PFinderFilters;
-const keys = ['query', 'countries', 'account', 'topic', 'product', 'from', 'to', 'discovered_from', 'discovered_to', 'rolling_days', 'first', 'corresponding', 'view'];
-const defaults = {query:'', countries:[], account:'', topic:'', product:'', from:'', to:'', discovered_from:'', discovered_to:'', rolling_days:0, first:false, corresponding:false, view:'all'};
+const keys = ['query', 'countries', 'account', 'topic', 'product', 'from', 'to', 'discovered_from', 'discovered_to', 'rolling_days', 'first', 'corresponding', 'view', 'matlab_releases'];
+const defaults = {query:'', countries:[], account:'', topic:'', product:'', from:'', to:'', discovered_from:'', discovered_to:'', rolling_days:0, first:false, corresponding:false, view:'all', matlab_releases:[]};
 const xml = value => String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 
 export function parseFilters(url) {
@@ -19,6 +19,11 @@ export function parseFilters(url) {
   f.query = f.query.toLowerCase().split(/\s+/).filter(Boolean).sort().join(' ');
   if(!Array.isArray(f.countries) || f.countries.length > 250 || f.countries.some(c => typeof c !== 'string' || !/^[A-Z]{2}$/.test(c))) throw new Error('Invalid countries.');
   f.countries = [...new Set(f.countries)].sort();
+  if(!Array.isArray(f.matlab_releases) || f.matlab_releases.length > 250 ||
+      f.matlab_releases.some(release => typeof release !== 'string' || !/^R\d{4}[ab]$/.test(release))) {
+    throw new Error('Invalid MATLAB releases.');
+  }
+  f.matlab_releases = [...new Set(f.matlab_releases)].sort();
   for(const key of ['from','to','discovered_from','discovered_to']) {
     const value = f[key];
     if(typeof value !== 'string' || (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value))) throw new Error('Invalid date.');
@@ -28,7 +33,9 @@ export function parseFilters(url) {
   if(!Number.isInteger(f.rolling_days) || f.rolling_days < 0 || f.rolling_days > 3650) throw new Error('Invalid rolling window.');
   if(typeof f.first !== 'boolean' || typeof f.corresponding !== 'boolean') throw new Error('Invalid author role.');
   if(!['all','recent'].includes(f.view) || !['','MATLAB','Simulink'].includes(f.product)) throw new Error('Invalid view or product.');
-  return Object.fromEntries(keys.filter(key => !key.startsWith('discovered_') || f[key]).map(key => [key, f[key]]));
+  return Object.fromEntries(keys.filter(key =>
+    key === 'matlab_releases' ? f[key].length : !key.startsWith('discovered_') || f[key]
+  ).map(key => [key, f[key]]));
 }
 
 export function renderFeed(dataset, f, url, pagesUrl, now = new Date()) {

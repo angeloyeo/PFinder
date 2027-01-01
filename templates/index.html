@@ -187,6 +187,24 @@
     </div>
   </dialog>
   <div class="search-filter-actions"><button class="text-button" id="reset" type="button">Reset filters</button></div>
+  <details class="more-filters" id="release-filter" hidden>
+    <summary>Papers with an explicitly stated MATLAB release<span id="release-count"></span></summary>
+    <div class="advanced-filter-body release-menu">
+      <div class="release-endpoints">
+        <label>From<select id="release-from"></select></label>
+        <label>Through<select id="release-through"></select></label>
+      </div>
+      <div class="release-track">
+        <div class="release-track-line"></div>
+        <input id="release-min" type="range" min="0" step="1" aria-label="Earliest MATLAB release">
+        <input id="release-max" type="range" min="0" step="1" aria-label="Latest MATLAB release">
+      </div>
+      <div class="release-actions">
+        <button class="text-button" id="release-all" type="button">All known releases</button>
+        <button class="text-button" id="release-clear" type="button">Clear release filter</button>
+      </div>
+    </div>
+  </details>
   <details class="more-filters" id="more-filters">
     <summary>Author affiliation filters</summary>
     <div class="filter-extra advanced-filter-body">

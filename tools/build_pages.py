@@ -321,7 +321,8 @@ def write_topic_indexes(directory, rows, ordered, topics, locations, universitie
         ref = [code, position, row['publication_date'], row['products'], row['countries'],
                [field_ids[name] for name in fields], [university_ids[name] for name in row['universities']],
                row.get('first_author_countries', []), row.get('corresponding_author_countries', []),
-               (row.get('discovered_at') or '')[:10], title_rank[doi], seen_rank[doi], doi, rank, tags.get(doi)]
+               (row.get('discovered_at') or '')[:10], title_rank[doi], seen_rank[doi], doi, rank, tags.get(doi),
+               row.get('matlab_releases', [])]
         indexes['all'].append(ref)
         if doi in network:
             indexes['network'].append(ref)
@@ -506,7 +507,8 @@ def build(output=None, *, local_review_url=None):
         # Semantic retrieval needs exact structured filters and DOI identity,
         # not usage excerpts, contacts, or the rest of each paper record.
         scope_keys = ('doi', 'publication_date', 'discovered_at', 'countries', 'universities',
-                      'fields', 'products', 'first_author_countries', 'corresponding_author_countries')
+                      'fields', 'products', 'first_author_countries', 'corresponding_author_countries',
+                      'matlab_releases')
         scope = {'source_revision': revision, 'papers': [
             {key: row[key] for key in scope_keys} for row in rows
         ]}
@@ -544,6 +546,8 @@ def build(output=None, *, local_review_url=None):
             networks[bucket].append(paper)
     network_countries = write_researcher_networks(output, researchers['papers'], revision, chunks)
     public_metadata = dict(dataset['metadata'], first_page=first_page,
+                           matlab_releases=sorted({release for row in rows for release in row['matlab_releases']},
+                                                  reverse=True),
                            researcher_networks={'revision': revision, 'countries': network_countries},
                            country_archives=sorted(country_papers), monthly_pages=True, recent_pages=True,
                            research_topic_shards=True, topic_page_size=DATE_CHUNK_SIZE,

@@ -275,14 +275,15 @@ async function indexedMatches(filters, version) {
   const index = await topicIndex(key);
   const accepts = paperPredicate({...filters, query:'', topic:'', account:''});
   let matches = index.rows.filter(([, , publication_date, products, countries, ids, universities,
-      first_author_countries, corresponding_author_countries, discovered_at, , , doi]) =>
+      first_author_countries, corresponding_author_countries, discovered_at, , , doi, , , matlab_releases]) =>
     (!filters.topicPeriod || publication_date.startsWith(filters.topicPeriod)) &&
     (!(filters.topic || group?.topic) || ids.includes(field)) &&
     (!group?.topic || ids.includes(fields.indexOf(group.topic))) &&
     (!account || universities.includes(university)) &&
     (!group?.account || universities.includes(groupUniversity)) &&
     (!group?.dois || group.dois.has(doi.toLowerCase())) &&
-    accepts({publication_date, products, countries, first_author_countries, corresponding_author_countries, discovered_at}));
+    accepts({publication_date, products, countries, first_author_countries, corresponding_author_countries,
+      discovered_at, matlab_releases}));
   const tokens = filters.query?.toLowerCase().split(/\s+/).filter(Boolean);
   if (tokens?.length) {
     const blocks = new Map();
@@ -589,8 +590,87 @@ function formatDate(value) {
   return paperDateFormat.format(new Date(value+'T00:00:00Z'));
 }
 
+let selectedReleases = [];
+let releaseOptions = [];
+
+function releaseLabel(releases = []) {
+  if (!releases.length) return '';
+  const first = releases[0], last = releases.at(-1);
+  if (first === last) return first;
+  const span = releaseOptions.indexOf(last) - releaseOptions.indexOf(first) + 1;
+  return span === releases.length ? `${first}–${last}` : releases.join(', ');
+}
+
+function showReleaseEndpoints(first, last, active) {
+  const highest = Math.max(1, releaseOptions.length - 1);
+  const track = $('release-min').parentElement;
+  track.classList.toggle('active', active);
+  track.style.setProperty('--release-start', `${100 * first / highest}%`);
+  track.style.setProperty('--release-end', `${100 * last / highest}%`);
+  for (const [slider, select, index] of [
+    ['release-min', 'release-from', first], ['release-max', 'release-through', last],
+  ]) {
+    $(slider).value = $(select).value = String(index);
+    $(slider).setAttribute('aria-valuetext', releaseOptions[index] || '');
+  }
+}
+
+function updateReleaseControls() {
+  const first = selectedReleases.length ? releaseOptions.indexOf(selectedReleases[0]) : 0;
+  const last = selectedReleases.length ? releaseOptions.indexOf(selectedReleases.at(-1)) : releaseOptions.length - 1;
+  showReleaseEndpoints(first, Math.max(0, last), Boolean(selectedReleases.length));
+  $('release-count').textContent = selectedReleases.length ? ` (${releaseLabel(selectedReleases)})` : '';
+  $('release-all').disabled = selectedReleases.length === releaseOptions.length;
+  $('release-clear').disabled = selectedReleases.length === 0;
+}
+
+function initReleaseFilter() {
+  const dropdown = $('release-filter');
+  releaseOptions = [...(meta.matlab_releases || [])].sort();
+  dropdown.hidden = !releaseOptions.length;
+  const lower = $('release-min'), upper = $('release-max');
+  const from = $('release-from'), through = $('release-through');
+  lower.max = upper.max = Math.max(0, releaseOptions.length - 1);
+  for (const select of [from, through]) {
+    releaseOptions.forEach((release, index) => select.add(new Option(release, index)));
+  }
+  const apply = releases => {
+    selectedReleases = releases;
+    updateReleaseControls();
+    changed();
+  };
+  const commit = () => apply(releaseOptions.slice(Number(lower.value), Number(upper.value) + 1));
+  for (const slider of [lower, upper]) {
+    slider.addEventListener('input', () => {
+      const first = Number(lower.value), last = Number(upper.value);
+      if (slider === lower) showReleaseEndpoints(Math.min(first, last), last, true);
+      else showReleaseEndpoints(first, Math.max(first, last), true);
+    });
+    slider.addEventListener('change', commit);
+  }
+  from.addEventListener('change', () => {
+    const first = Number(from.value);
+    showReleaseEndpoints(first, Math.max(first, Number(upper.value)), true);
+    commit();
+  });
+  through.addEventListener('change', () => {
+    const last = Number(through.value);
+    showReleaseEndpoints(Math.min(last, Number(lower.value)), last, true);
+    commit();
+  });
+  $('release-all').addEventListener('click', () => apply(releaseOptions));
+  $('release-clear').addEventListener('click', () => apply([]));
+  dropdown.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && dropdown.open) {
+      dropdown.open = false;
+      dropdown.querySelector('summary').focus();
+    }
+  });
+}
+
 function filters() {
   return {...paperScope, ...discoveryWindow, topic:paperScope.topic || researcherPaperScope?.topic || '',
+    ...(selectedReleases.length ? {matlab_releases:selectedReleases} : {}),
     ...(detailTopic ? {detailTopic,topicPeriod} : {}),
     ...(semanticQuery ? {ignoredCountries,ignoreProduct} : {}),
     researcherGroup:researcherPaperScope, query:$('semantic-mode').checked ? semanticQuery : $('query').value, first:$('first').checked,
@@ -600,6 +680,7 @@ function countryName(code) { return meta.countries.find(c=>c.code===code)?.name 
 function summary(f) {
   const values = [f.countries.length ? f.countries.map(countryName).join(', ') : 'All countries in the list', f.topic || 'All application areas'];
   if(f.product) values.push(f.product);
+  if(f.matlab_releases?.length) values.push(`MATLAB ${releaseLabel(f.matlab_releases)}`);
   if(f.account) values.push(f.account);
   if(f.query) values.push(`Search: ${f.query}`);
   if(f.from || f.to) values.push(`Publication dates: ${f.from || 'any'} to ${f.to || 'any'}`);
@@ -648,6 +729,7 @@ function showAppliedFilters(f, selection) {
   ];
   const labels = [
     ...f.countries.map(code=>[countryName(code), 'country', code]),
+    [f.matlab_releases?.length ? `MATLAB ${releaseLabel(f.matlab_releases)}` : '', 'matlabRelease'],
     [f.account, 'account'], [paperScope.topic, 'topic'], [f.product, 'product'],
     [f.researcherGroup?.label, 'researcherGroup'],
     [f.detailTopic ? topicLabel : '', 'detailTopic'],
@@ -704,6 +786,10 @@ function showAppliedFilters(f, selection) {
 let topicLabel = '';
 function removeFilter(key, value) {
   if (key === 'country') paperScope.countries = paperScope.countries.filter(code=>code!==value);
+  else if (key === 'matlabRelease') {
+    selectedReleases = [];
+    updateReleaseControls();
+  }
   else if (key === 'period') paperScope.from = paperScope.to = '';
   else if (key === 'query') {
     $('query').value = semanticQuery = '';
@@ -800,6 +886,9 @@ function setDiscoveryWindow(from, to) {
 }
 function restore(f) {
   setDiscoveryWindow(f.discovered_from, f.discovered_to);
+  selectedReleases = releaseOptions
+    .filter(release => Array.isArray(f.matlab_releases) && f.matlab_releases.includes(release));
+  updateReleaseControls();
   const text = key => typeof f[key] === 'string' ? f[key] : '';
   detailTopic = /^T\d+$/i.test(text('detailTopic')) ? text('detailTopic') : '';
   topicPeriod = detailTopic && /^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/.test(text('topicPeriod')) ? text('topicPeriod') : '';
@@ -3781,6 +3870,7 @@ async function init() {
   const completed=new Date(meta.collection?.completed_at || '');
   $('last-refreshed').textContent=Number.isNaN(completed.getTime())?'Last refreshed: not available.':'Last refreshed: '+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(completed)+' KST';
   $('archive-date-coverage').textContent=meta.archive_publication_start?'Archived papers published: '+formatDate(meta.archive_publication_start)+' to '+formatDate(meta.archive_publication_end):'No publication dates available in the archive.';
+  initReleaseFilter();
   restore(restored);
   const resetDashboard = initUniversityDashboard();
   for(const id of ['sort','first','corresponding']) $(id).addEventListener('change',changed);

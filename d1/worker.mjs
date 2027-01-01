@@ -32,6 +32,10 @@ function conditions(filters, today, indexedQuery) {
   }
   if (f.from) add('p.publication_date >= ?', f.from);
   if (f.to) add('p.publication_date <= ?', f.to);
+  if (f.matlab_releases?.length) {
+    add(`EXISTS (SELECT 1 FROM json_each(p.record_json, '$.matlab_releases')
+      WHERE value IN (SELECT value FROM json_each(?)))`, JSON.stringify(f.matlab_releases));
+  }
   if (f.discovered_from) add('p.discovered_at >= ?', f.discovered_from);
   if (f.discovered_to) add("p.discovered_at <> '' AND substr(p.discovered_at, 1, 10) <= ?", f.discovered_to);
   if (f.topic === unclassified) {

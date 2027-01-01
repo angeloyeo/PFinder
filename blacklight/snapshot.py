@@ -23,6 +23,25 @@ COLUMNS = ['doi', 'title', 'publication_date', 'journal', *LISTS, 'affiliations'
 
 MAX_CSV_BYTES = 95_000_000
 
+MATLAB_RELEASE = re.compile(
+    r'\bMATLAB[®™]?(?:[ \t]*/[ \t]*Simulink[®™]?)?'
+    r'(?:[ \t]+(?:software|suite)\b)?[ \t,(:]*'
+    r'(?:(?:version|ver|release)\b[ \t.:=]*)?'
+    r'(?:v?\d+(?:\.[ \t]*\d+)+[ \t(,]+)?'
+    r'(R\d{4}[ab])\b',
+    re.IGNORECASE,
+)
+
+
+def matlab_releases(quotes, publication_date):
+    """Project explicit MATLAB release mentions from archived evidence."""
+    publication_year = int(publication_date[:4])
+    return sorted({
+        'R' + match[1:].lower()
+        for match in MATLAB_RELEASE.findall(quotes)
+        if 2006 <= int(match[1:5]) <= publication_year
+    })
+
 
 def csv_records(rows):
     output = io.StringIO(newline='')
@@ -98,6 +117,7 @@ def read(directory=ROOT, *, normalize=True):
             continue
         if normalize:
             row['fields'] = normalize_fields(row)
+        row['matlab_releases'] = matlab_releases(row['quotes'], row['publication_date'])
         rows.append(row)
     if state.get('dataset_sha256') != digest.hexdigest():
         raise ValueError('CSV and collection manifest do not match.')
