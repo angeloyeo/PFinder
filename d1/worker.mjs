@@ -1,6 +1,6 @@
 import {universityQueries} from './university.mjs';
 import {syncRequest} from './sync.mjs';
-import {parseFilters, renderFeed} from '../rss/worker.mjs';
+import {parseFilters, renderFeed, retentionDays} from '../rss/worker.mjs';
 import '../static/filters.js';
 
 const {recentPublicationWindow, csvLines, unclassified} = globalThis.PFinderFilters;
@@ -180,7 +180,7 @@ export async function handleRequest(request, env, now = new Date()) {
         field_months:{published:publishedFields.results, discovered:discoveredFields.results}});
     }
     if (url.pathname === '/feed') {
-      const earliest = new Date(now.getTime() - 90 * 86400000).toISOString().slice(0,10);
+      const earliest = new Date(now.getTime() - retentionDays * 86400000).toISOString().slice(0,10);
       const {where, values} = conditions({...filters,
         discovered_from: [filters.discovered_from || '', earliest].sort().pop()}, now);
       // renderFeed sorts the final list. Seek by rowid to avoid rescanning
@@ -189,7 +189,7 @@ export async function handleRequest(request, env, now = new Date()) {
       const scan = env.DB.prepare(`SELECT p.rowid AS cursor, p.record_json ${feedSource}
         ${where} AND p.rowid > ? ORDER BY p.rowid LIMIT ?`);
       const papers = [];
-      const cutoff = now.getTime() - 90 * 86400000;
+      const cutoff = now.getTime() - retentionDays * 86400000;
       let cursor = 0;
       for (;;) {
         const {results} = await scan.bind(...values, cursor, batchSize).all();

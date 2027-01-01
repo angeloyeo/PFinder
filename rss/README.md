@@ -1,6 +1,6 @@
 # PFinder RSS Worker
 
-The Worker reads the public GitHub Pages snapshot and returns RSS for the same
+The Worker reads the recent-discovery snapshot on GitHub Pages and returns RSS for the same
 filters used by the search page. It does not collect papers or need a database.
 The fixed upstream is configured by `PAGES_URL`; callers cannot choose an upstream URL.
 
@@ -35,11 +35,12 @@ countries, account, topic, product, from, to, rolling_days, first, corresponding
 and view. Sorting and pagination do not affect subscriptions. The Worker
 canonicalizes filters and uses the shared `static/filters.js` matching code.
 
-Items use lowercase DOI GUIDs and `discovered_at` dates, rather than publication
-dates. Matching papers first discovered in the last 90 days remain in the feed;
-there is no item count cap. This includes old publications found by backfill.
+Items use lowercase DOI GUIDs and `discovered_at` dates. The Pages build publishes
+up to the 1,000 newest discoveries from the last seven days in
+`data/rss-papers.json`. The Worker applies subscription filters to that file.
+The window includes older publications found by backfill.
 Initial subscription can show existing items. After an absence of more than
-90 days, readers may miss older discoveries. Metadata changes preserve item IDs;
+7 days, readers may miss older discoveries. Metadata changes preserve item IDs;
 individual readers control notifications and can still highlight changed content.
 Fixed publication end dates remain fixed; rolling and recent views advance in UTC.
 

@@ -38,8 +38,10 @@ export function parseFilters(url) {
   ).map(key => [key, f[key]]));
 }
 
+export const retentionDays = 7;
+
 export function renderFeed(dataset, f, url, pagesUrl, now = new Date()) {
-  const cutoff = now.getTime() - 90 * 86400000;
+  const cutoff = now.getTime() - retentionDays * 86400000;
   const seen = new Set();
   const rows = matching(dataset.papers, {...f, sort:'seen_desc'}, now).filter(row => {
     const date = Date.parse(row.discovered_at), id = row.doi.toLowerCase();
@@ -52,7 +54,7 @@ export function renderFeed(dataset, f, url, pagesUrl, now = new Date()) {
     const description = `Published: ${row.publication_date}\nJournal: ${row.journal}\nAuthors: ${(row.authors || []).join(', ')}\nUniversities: ${(row.universities || []).join('; ')}\n${row.quotes || ''}`;
     return `<item><title>${xml(row.title)}</title><link>${xml(row.doi)}</link><guid isPermaLink="false">${xml(row.doi.toLowerCase())}</guid><pubDate>${new Date(row.discovered_at).toUTCString()}</pubDate><description>${xml(description)}</description></item>`;
   }).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>PFinder — filtered paper updates</title><link>${xml(site.href)}</link><description>Papers matching your saved filters, first discovered in the last 90 days. Existing papers may appear on initial subscription.</description><atom:link href="${xml(url.href)}" rel="self" type="application/rss+xml"/><ttl>15</ttl>${items}</channel></rss>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>PFinder — filtered paper updates</title><link>${xml(site.href)}</link><description>Papers matching your saved filters, first discovered in the last ${retentionDays} days. Existing papers may appear on initial subscription.</description><atom:link href="${xml(url.href)}" rel="self" type="application/rss+xml"/><ttl>15</ttl>${items}</channel></rss>`;
 }
 
 export async function handleRequest(request, env, ctx, fetcher = fetch, cache = globalThis.caches?.default) {
@@ -64,7 +66,7 @@ export async function handleRequest(request, env, ctx, fetcher = fetch, cache = 
   try { f = parseFilters(url); } catch { return new Response('Invalid subscription filters.', {status:400}); }
   url.search = ''; url.searchParams.set('filters', JSON.stringify(f));
   const pages = (env.PAGES_URL || 'https://angeloyeo.github.io/PFinder').replace(/\/$/, '');
-  const source = new Request(pages + '/data/papers.json');
+  const source = new Request(pages + '/data/rss-papers.json');
   try {
     const key = new Request(url);
     let feed = await cache?.match(key);

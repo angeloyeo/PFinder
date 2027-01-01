@@ -30,7 +30,7 @@ test('old publications newly discovered produce stable escaped RSS items', () =>
   assert.equal(body.match(/<guid.*?<\/guid>/)[0],updated.match(/<guid.*?<\/guid>/)[0]);
 });
 test('retention excludes expired or invalid discoveries, deduplicates DOI, has no count cap', () => {
-  const papers=[row,{...row,doi:row.doi.toLowerCase()},{...row,doi:'https://doi.org/old',discovered_at:'2025-01-01'},{...row,doi:'https://doi.org/bad',discovered_at:''}];
+  const papers=[row,{...row,doi:row.doi.toLowerCase()},{...row,doi:'https://doi.org/old',discovered_at:'2026-12-09'},{...row,doi:'https://doi.org/bad',discovered_at:''}];
   assert.equal((renderFeed({...dataset,papers},filters({}),feedUrl,'https://pages.example',now).match(/<item>/g)||[]).length,1);
   const many=Array.from({length:501},(_,i)=>({...row,doi:'https://doi.org/'+i}));
   assert.equal((renderFeed({...dataset,papers:many},filters({}),feedUrl,'https://pages.example',now).match(/<item>/g)||[]).length,501);
@@ -51,7 +51,7 @@ test('HTTP response supports RSS content type, conditional GET, HEAD and cache r
   const promises=[];
   const ctx={waitUntil:p=>promises.push(p)};
   const cache={match:async()=>cached?.clone(),put:async(key,response)=>{cached=response;}};
-  const fetcher=async request=>{calls++; assert.equal(request.url,'https://pages.example/project/data/papers.json'); return Response.json(dataset);};
+  const fetcher=async request=>{calls++; assert.equal(request.url,'https://pages.example/project/data/rss-papers.json'); return Response.json(dataset);};
   const env={PAGES_URL:'https://pages.example/project'};
   const first=await handleRequest(new Request(feedUrl),env,ctx,fetcher,cache);
   assert.equal(first.status,200);

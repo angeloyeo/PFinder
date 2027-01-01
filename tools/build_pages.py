@@ -9,7 +9,7 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 from calendar import monthrange
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -453,6 +453,27 @@ def staff_review_url(local_url=None):
     return value
 
 
+def write_rss_snapshot(output, rows, dataset_sha256, now):
+    cutoff = now - timedelta(days=7)
+    keys = (
+        'doi', 'title', 'journal', 'publication_date', 'discovered_at', 'fields',
+        'countries', 'universities', 'authors', 'products', 'matlab_releases',
+        'first_author_countries', 'corresponding_author_countries', 'quotes', 'affiliations',
+    )
+    recent = []
+    for row in rows:
+        try:
+            discovered = datetime.fromisoformat(row['discovered_at'])
+        except ValueError:
+            continue
+        if discovered.tzinfo is not None and cutoff <= discovered <= now:
+            recent.append((discovered, row))
+    recent.sort(key=lambda item: (item[0], item[1]['doi']), reverse=True)
+    papers = [{key: row[key] for key in keys} for _, row in recent[:1000]]
+    snapshot = {'papers': papers, 'metadata': {'fields': FIELDS, 'dataset_sha256': dataset_sha256}}
+    output.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+
 def build(output=None, *, local_review_url=None):
     output = Path(output or ROOT / '_site')
     review_url = staff_review_url(local_review_url)
@@ -503,6 +524,7 @@ def build(output=None, *, local_review_url=None):
     if review_url:
         dataset['metadata']['review_url'] = review_url
     (output / 'data/papers.json').write_text(json.dumps(dataset, ensure_ascii=False), encoding='utf-8')
+    write_rss_snapshot(output / 'data/rss-papers.json', rows, state['dataset_sha256'], datetime.now(timezone.utc))
     if semantic_url:
         # Semantic retrieval needs exact structured filters and DOI identity,
         # not usage excerpts, contacts, or the rest of each paper record.
