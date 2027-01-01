@@ -1,5 +1,22 @@
 {
   "awaiting_history": {
+    "https://doi.org/10.1002/adfm.202207101": {
+      "first_recorded_at": "2027-01-01T15:02:24.057731+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T15:02:24.057731+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
     "https://doi.org/10.1002/adma.202203187": {
       "first_recorded_at": "2026-12-31T15:37:52.829063+00:00",
       "last_reason": "pdf_access_blocked",
@@ -4388,6 +4405,23 @@
         "pdf_access_blocked": 1
       }
     },
+    "https://doi.org/10.1049/tje2.12177": {
+      "first_recorded_at": "2027-01-01T15:02:24.057731+00:00",
+      "last_reason": "pdf_access_blocked",
+      "last_recorded_at": "2027-01-01T15:02:24.057731+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_access_blocked": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_access_blocked": 1
+      }
+    },
     "https://doi.org/10.1049/tje2.12186": {
       "first_recorded_at": "2026-12-30T22:57:56.078392+00:00",
       "last_reason": "pdf_access_blocked",
@@ -4659,6 +4693,21 @@
       },
       "reason_counts": {
         "full_text_request_failed": 2
+      }
+    },
+    "https://doi.org/10.1051/mmnp/2022037": {
+      "first_recorded_at": "2027-01-01T15:02:24.057731+00:00",
+      "last_reason": "full_text_request_failed",
+      "last_recorded_at": "2027-01-01T15:02:24.057731+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "full_text_request_failed": 1
       }
     },
     "https://doi.org/10.1051/shsconf/202214402009": {
@@ -13485,7 +13534,7 @@
   "pending_pmc_pages": [],
   "pending_searches": [],
   "pending_verification": {
-    "https://doi.org/10.1002/adfm.202207101": "2026-12-30T14:19:09.917439+00:00",
+    "https://doi.org/10.1002/adfm.202207101": "2027-01-01T15:02:24.057731+00:00",
     "https://doi.org/10.1002/adma.202203187": "2026-12-31T15:37:52.829063+00:00",
     "https://doi.org/10.1002/adpr.202200085": "2026-12-31T15:37:52.829063+00:00",
     "https://doi.org/10.1002/adpr.202200157": "2026-12-31T15:37:52.829063+00:00",
@@ -13782,7 +13831,7 @@
     "https://doi.org/10.1049/rsn2.12302": "2026-12-31T23:41:57.426543+00:00",
     "https://doi.org/10.1049/rsn2.12307": "2026-12-31T23:41:57.426543+00:00",
     "https://doi.org/10.1049/rsn2.12318": "2026-12-31T23:41:57.426543+00:00",
-    "https://doi.org/10.1049/tje2.12177": "2026-12-30T14:19:09.917439+00:00",
+    "https://doi.org/10.1049/tje2.12177": "2027-01-01T15:02:24.057731+00:00",
     "https://doi.org/10.1049/tje2.12186": "2026-12-31T23:41:57.426543+00:00",
     "https://doi.org/10.1051/e3sconf/202235601005": "2026-12-31T23:41:57.426543+00:00",
     "https://doi.org/10.1051/e3sconf/202235602023": "2026-12-31T15:37:52.829063+00:00",
@@ -13801,7 +13850,7 @@
     "https://doi.org/10.1051/jnwpu/20224040926": "2026-12-31T23:41:57.426543+00:00",
     "https://doi.org/10.1051/matecconf/202236301014": "2026-12-31T23:41:57.426543+00:00",
     "https://doi.org/10.1051/meca/2022020": "2026-12-31T23:41:57.426543+00:00",
-    "https://doi.org/10.1051/mmnp/2022037": "2026-12-30T14:19:09.917439+00:00",
+    "https://doi.org/10.1051/mmnp/2022037": "2027-01-01T15:02:24.057731+00:00",
     "https://doi.org/10.1051/shsconf/202214402009": "2026-12-31T23:41:57.426543+00:00",
     "https://doi.org/10.1051/shsconf/202214403006": "2026-12-31T23:41:57.426543+00:00",
     "https://doi.org/10.1051/shsconf/202214501019": "2026-12-31T23:41:57.426543+00:00",
@@ -14430,5 +14479,5 @@
     "https://doi.org/10.9734/jerr/2022/v23i217593": "2026-12-31T15:37:52.829063+00:00"
   },
   "start": "2022-08-01",
-  "updated_at": "2027-01-01T12:26:08.182761+00:00"
+  "updated_at": "2027-01-01T15:02:24.057731+00:00"
 }
