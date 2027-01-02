@@ -306,6 +306,23 @@
         "pdf_access_blocked": 1
       }
     },
+    "https://doi.org/10.1051/0004-6361/202557129": {
+      "first_recorded_at": "2027-01-02T02:17:42.990771+00:00",
+      "last_reason": "pdf_text_without_evidence",
+      "last_recorded_at": "2027-01-02T02:17:42.990771+00:00",
+      "last_source_checks": {
+        "html_request_errors": {
+          "request_failed": 1
+        },
+        "pdf_outcomes": {
+          "pdf_text_without_evidence": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_text_without_evidence": 1
+      }
+    },
     "https://doi.org/10.1080/09243046.2026.2649066": {
       "first_recorded_at": "2027-01-01T10:55:34.077558+00:00",
       "last_reason": "full_text_request_failed",
@@ -370,6 +387,19 @@
       "first_recorded_at": "2027-01-01T10:55:34.077558+00:00",
       "last_reason": "no_usable_text",
       "last_recorded_at": "2027-01-01T10:55:34.077558+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
+      }
+    },
+    "https://doi.org/10.1126/scitranslmed.ads9541": {
+      "first_recorded_at": "2027-01-02T02:17:42.990771+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-02T02:17:42.990771+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
@@ -659,7 +689,7 @@
     "https://doi.org/10.1029/2026gl121906": "2026-12-30T21:31:47.468321+00:00",
     "https://doi.org/10.1039/d5mh02107c": "2027-01-01T10:55:34.077558+00:00",
     "https://doi.org/10.1049/cit2.70131": "2027-01-01T10:55:34.077558+00:00",
-    "https://doi.org/10.1051/0004-6361/202557129": "2026-12-30T21:31:47.468321+00:00",
+    "https://doi.org/10.1051/0004-6361/202557129": "2027-01-02T02:17:42.990771+00:00",
     "https://doi.org/10.1080/09243046.2026.2649066": "2027-01-01T10:55:34.077558+00:00",
     "https://doi.org/10.1080/10485252.2026.2655855": "2027-01-01T10:55:34.077558+00:00",
     "https://doi.org/10.1080/17452759.2026.2653924": "2027-01-01T10:55:34.077558+00:00",
@@ -670,7 +700,7 @@
     "https://doi.org/10.1109/tvt.2026.3683789": "2026-12-30T21:31:47.468321+00:00",
     "https://doi.org/10.1117/12.3106531": "2026-12-30T21:31:47.468321+00:00",
     "https://doi.org/10.1121/10.0043469": "2026-12-30T21:31:47.468321+00:00",
-    "https://doi.org/10.1126/scitranslmed.ads9541": "2026-12-30T21:31:47.468321+00:00",
+    "https://doi.org/10.1126/scitranslmed.ads9541": "2027-01-02T02:17:42.990771+00:00",
     "https://doi.org/10.1145/3770854.3780203": "2027-01-01T10:55:34.077558+00:00",
     "https://doi.org/10.1145/3774904.3792326": "2027-01-01T10:55:34.077558+00:00",
     "https://doi.org/10.1145/3799975": "2027-01-01T10:55:34.077558+00:00",
@@ -690,5 +720,5 @@
     "https://doi.org/10.7735/ksmte.2026.35.2.144": "2027-01-01T10:55:34.077558+00:00"
   },
   "start": "2026-04-01",
-  "updated_at": "2027-01-01T10:55:34.077558+00:00"
+  "updated_at": "2027-01-02T02:17:42.990771+00:00"
 }
