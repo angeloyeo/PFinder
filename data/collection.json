@@ -1150,10 +1150,29 @@
     },
     "start": "2021-01-01"
   },
-  "dataset_sha256": "28bc828e31437dd5a170ae27fb96c8a2864a2293dd70afd28b82dc6b3f65e638",
-  "latest_dois": [],
+  "dataset_sha256": "8950c288773247d47e2a6ca7b3e1584f28617571e500b5000bca479e879b977a",
+  "latest_dois": [
+    "https://doi.org/10.46604/aiti.2021.8291",
+    "https://doi.org/10.2472/jsms.70.641",
+    "https://doi.org/10.1093/bioinformatics/btad414",
+    "https://doi.org/10.1049/gtd2.12256",
+    "https://doi.org/10.24433/co.0929194.v1",
+    "https://doi.org/10.2197/ipsjtbio.14.30",
+    "https://doi.org/10.15207/jkcs.2021.12.4.001",
+    "https://doi.org/10.24433/co.7805184.v1"
+  ],
   "manual_review_controls": {
     "307398ddd218d384b9f8fae3b60a30501749f5ce4ae89698c5fa533bf72cdb0b": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    },
+    "30b2a0fc23320ba7bae307c6ccda1f7a31036a5f13294d66dbd309a57076e075": {
+      "owned": false,
+      "revision": 1,
+      "state": "withheld"
+    },
+    "3fa6e69bee81273bd4fe2734791f3fe9cfadb68f0d5a248b625d8db95d1792fa": {
       "owned": true,
       "revision": 1,
       "state": "published"
@@ -1163,7 +1182,42 @@
       "revision": 1,
       "state": "published"
     },
+    "51c35cecedb3cf903f2bf14068590093e61ba2b6f7e11f1e99814f096e3ebb9b": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    },
+    "83f39300f45285c98d8c6095d2c58cb676d7aff3b9424c715a2875f77dcb695f": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    },
+    "946d5367fb6e7a5e8376d627037335343e2ceda80149544f6f6617ac8154cb25": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    },
     "aa750636690cb4613225ae289662907dbb6bba4edab2ac690acb18ff75b7a7d5": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    },
+    "b665740467bc6c7d1e39c45930b25be03a8286e35fbdbb251c5e351ef4f6a00c": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    },
+    "cc6c27e6402029a1feb8b48f3254913732ce353005780c6dde247c861783dcf0": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    },
+    "d3bfb2ab3f1cc12655610fc64676429bfd2b6a2a7af4015462f2298497999f46": {
+      "owned": true,
+      "revision": 1,
+      "state": "published"
+    },
+    "e9bd66f00df04a011400e531aa7b7d94f53e7cc85601e243edacd4b9177e02bc": {
       "owned": true,
       "revision": 1,
       "state": "published"
