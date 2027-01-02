@@ -56,6 +56,43 @@ def evidence_blocks(blocks):
     return evidence
 
 
+ABSTRACT_PRODUCT = r'\b(?:MATLAB|Simulink)\b[®™]?'
+ABSTRACT_CODE = ABSTRACT_PRODUCT + r'(?:\s*/\s*' + ABSTRACT_PRODUCT + r')?\s+(?:open.source\s+)?(?:source code|code|scripts?|models?)\b'
+ABSTRACT_CODE_PROVIDED = re.compile(
+    r'\bwe\s+(?:also\s+)?(?:provide|release|share)\b[^.!?]{0,40}' + ABSTRACT_CODE
+    + '|' + ABSTRACT_CODE + r'\s+(?:(?:is|are|was|were)\s+)?(?:provided|released|shared|available)\b'
+    + r'|\b(?:this|the)\s+(?:paper|article|study)\s+is\s+accompanied by\s+(?:supplementary\s+)?' + ABSTRACT_CODE,
+    re.I,
+)
+ABSTRACT_USE = re.compile(
+    r'\bwe\s+(?:use[ds]?|employ(?:ed)?|utili[sz](?:e|ed))\s+' + ABSTRACT_PRODUCT
+    + r'|\b(?:implement(?:ed)?|simulated|coded|performed|computed|carried out|analy[sz]ed|calculated|'
+    r'verified|validated|evaluated)\s+(?:in|with|using)\s+(?:the\s+)?' + ABSTRACT_PRODUCT
+    + r'|\b(?:we implement our method in|operated by|demonstrated by|were made on|utili[sz]ing|'
+    r'fueron realizadas con|se utilizó la herramienta)\s+(?:the\s+)?' + ABSTRACT_PRODUCT
+    + '|' + ABSTRACT_PRODUCT + r'\s+(?:software\s+)?(?:was|were)\s+(?:used|employed|utilized)\b',
+    re.I,
+)
+ABSTRACT_CAUTION = re.compile(
+    r'\b(?:can|could|may|might|would|should|will|not|never|without|instead of|'
+    r'future work|previous (?:work|studies)|third.party)\b', re.I,
+)
+
+
+def abstract_evidence(paper):
+    """Find statements of study use or accompanying software in the abstract."""
+    use, code = [], []
+    for sentence in re.split(r'(?<=[.!?])\s+(?=[A-Z])', legacy.abstract(paper)):
+        if ABSTRACT_CAUTION.search(sentence) or not software_products(sentence):
+            continue
+        if ABSTRACT_USE.search(sentence):
+            use.append(sentence)
+        elif ABSTRACT_CODE_PROVIDED.search(sentence):
+            code.append(sentence)
+    return (use, 'Abstract evidence · reported software use') if use else (
+        code, 'Abstract evidence · accompanying code or model')
+
+
 def log_stage(stage, **details):
     print(json.dumps(dict(stage=stage, **details)), flush=True)
 
@@ -154,6 +191,13 @@ def verify(paper, meta):
         if pdf_outcomes:
             # Keep incomplete PDF checks available for retry or human review.
             paper.pop('_complete_negative', None)
+    if not quotes and not checked and not paper.get('_complete_negative') and 'pdf_text_without_evidence' not in pdf_outcomes:
+        excerpts, source = abstract_evidence(paper)
+        if excerpts:
+            row = verified_row(paper, meta, excerpts, [paper['doi']], contacts)
+            row['source'] = source
+            log_stage('verification', doi=paper['doi'], status='confirmed', evidence='abstract')
+            return row
     status = 'confirmed' if quotes else 'unverified'
     if not quotes and paper.get('_complete_negative'):
         status = 'no_product_in_pmc_body'
@@ -182,7 +226,7 @@ def verify(paper, meta):
 
 
 def verified_row(paper, meta, quotes, evidence_urls, contacts):
-    """Build the archive row after checking usage in the cited full text."""
+    """Build the archive row from the cited evidence."""
     authors = paper.get('authorships', [])
     corresponding_names = [a.get('author', {}).get('display_name', '') for a in authors if a.get('is_corresponding')]
     universities = sorted({i['display_name'] for a in authors for i in a.get('institutions', []) if i.get('type') == 'education'})
