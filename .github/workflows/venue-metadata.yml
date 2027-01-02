@@ -2,7 +2,7 @@ name: Export DOI venue metadata
 
 on:
   schedule:
-    - cron: '25 4 * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       quota_only:
@@ -67,7 +67,7 @@ jobs:
       - name: Refresh DOI venue export
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
-          MAX_REQUESTS: ${{ inputs.max_requests || 300 }}
+          MAX_REQUESTS: ${{ inputs.max_requests || 1000 }}
         run: python -u tools/enrich_venues.py --output venue-export --max-requests "$MAX_REQUESTS"
       - uses: actions/upload-artifact@v4
         with:
