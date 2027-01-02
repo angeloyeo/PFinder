@@ -182,7 +182,7 @@ jobs:
       - name: Verify published revision and data
         if: steps.refresh.outputs.needs_deploy == 'true'
         run: python -u tools/verify_pages.py
-      - name: Acknowledge review revisions served by Pages
+      - name: Acknowledge published reviews and replenish Staff Review
         if: env.APPLY_REVIEWS == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

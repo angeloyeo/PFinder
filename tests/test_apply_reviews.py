@@ -12,6 +12,7 @@ from blacklight.review_controls import review_key
 from blacklight.snapshot import SnapshotStore, read, write
 from tools import apply_reviews, build_pages
 from tools.backfill import remaining
+from review.refill import refill
 
 
 DOI = 'https://doi.org/10.1234/review-test'
@@ -67,6 +68,38 @@ class ReviewPublicationTests(unittest.TestCase):
         rows, _ = read(self.data)
         self.assertEqual(rows[0]['title'], 'Capsule title')
         self.assertEqual(rows[0]['authors'], ['First Author', 'Second Author'])
+
+    def test_release_publication_and_replenishment_retry(self):
+        self.decide('confirmed')
+        self.db.execute("UPDATE review_decisions SET matlab_releases='R2021b' WHERE doi=?", (DOI,))
+        self.queue()
+        self.assertEqual(self.db.execute('SELECT count(*) FROM review_refill_requests').fetchone()[0], 0)
+        self.assertEqual(self.apply(), [[DOI, 1]])
+        rows, _ = read(self.data)
+        self.assertEqual(rows[0]['matlab_releases'], ['R2021b'])
+        self.assertEqual(rows[0]['quotes'], QUOTE)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM review_refill_requests').fetchone()[0], 1)
+        replacement = DOI + '-replacement'
+        self.checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        scope = dict(country='JP', start='2022-06-01', end='2022-06-30',
+                     pending_verification={replacement: '2026-12-20'},
+                     awaiting_history={replacement: {'last_reason': 'pdf_access_blocked',
+                                                     'last_recorded_at': '2026-12-20T00:00:00Z'}})
+        self.checkpoint.write_text(json.dumps(scope), encoding='utf-8')
+
+        def query(sql, params=()):
+            return self.db.execute(sql, params).fetchall()
+
+        self.assertEqual(refill(query, self.data), 1)
+        self.assertEqual(refill(query, self.data), 0)
+        candidate = self.db.execute('SELECT doi, hold_reason, status FROM review_candidates WHERE replaces_doi=?',
+                                    (DOI,)).fetchone()
+        self.assertEqual(tuple(candidate), (replacement, 'pdf_access_blocked', 'pending'))
+        self.db.commit()
+        self.decide('confirmed', 'We used MATLAB to fit the spectra.')
+        self.queue()
+        self.apply()
+        self.assertEqual(self.db.execute('SELECT count(*) FROM review_refill_requests').fetchone()[0], 1)
 
     def test_staging_snapshot_history_and_withdrawal(self):
         self.decide('confirmed')

@@ -5,7 +5,7 @@ import {html, css, js} from './ui.mjs';
 
 const api = '/review/api/';
 const verdicts = ['confirmed', 'rejected', 'deferred'];
-const legacyApplicationErrors = new Map(Object.values(applicationErrors).map(({legacy, message}) => [legacy, message]));
+const legacyApplicationErrors = new Map(Object.values(applicationErrors).filter(({legacy}) => legacy).map(({legacy, message}) => [legacy, message]));
 const assets = new Map([
   ['/review/', [html, 'text/html']],
   ['/review/style.css', [css, 'text/css']],
@@ -52,37 +52,43 @@ function pageAfter(cursor, country, status) {
 }
 
 async function listCandidates(db, params) {
-  let country = params.get('country')?.toUpperCase();
+  const country = params.get('country')?.toUpperCase() ?? 'ALL';
+  const all = country === 'ALL';
   const status = params.get('status') || 'pending';
   const limit = Number(params.get('limit') ?? 10);
-  if ((country !== undefined && !/^[A-Z]{2}$/.test(country)) || ![...verdicts, 'pending', 'ready'].includes(status) ||
+  if ((!all && !/^[A-Z]{2}$/.test(country)) || ![...verdicts, 'pending', 'ready'].includes(status) ||
       !Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw new RequestError(400, 'Check the country, review status, and page size.');
-  if (country === undefined) {
-    const first = await db.prepare('SELECT country FROM review_countries ORDER BY country LIMIT 1').first();
-    if (!first) return {items: [], nextCursor: null};
-    country = first.country;
-  }
-  const reason = status === 'pending' ? (params.get('reason') || '') : '';
-  if (reason.length > 1000) throw new RequestError(400, 'Check the hold reason.');
-  const cursorStatus = reason ? JSON.stringify([status, reason]) : status;
+  const reasons = status === 'pending' ? [...new Set(params.getAll('reason').filter(Boolean))].sort() : [];
+  if (reasons.length > 50 || reasons.some(reason => reason.length > 1000))
+    throw new RequestError(400, 'Check the hold reasons.');
+  const cursorStatus = reasons.length ? JSON.stringify([status, ...reasons]) : status;
   const after = pageAfter(params.get('cursor'), country, cursorStatus);
-  const args = [country];
+  const args = all ? [] : [country];
+  const scope = all ? 'c' : 'm';
   let filter;
-  if (status === 'pending') filter = "m.status = 'pending' AND m.available = 1 AND c.available = 1";
-  else if (status === 'ready') filter = "m.status <> 'pending' AND m.apply_state IN ('none','failed')";
-  else { filter = 'm.status = ?'; args.push(status); }
-  const reasons = status === 'pending' && await db.prepare(`SELECT c.hold_reason AS reason, count(*) AS count
-    FROM review_candidate_countries m JOIN review_candidates c ON c.doi=m.doi
-    WHERE m.country=? AND m.status='pending' AND m.available=1 AND c.available=1
-    GROUP BY c.hold_reason ORDER BY count DESC, reason`).bind(country).all();
-  if (reason) args.push(reason === '__unrecorded__' ? '' : reason);
-  const {results} = await db.prepare(`SELECT m.doi,coalesce(nullif(d.title,''),c.title) AS title,c.year,m.country,m.priority,c.status,c.revision,c.apply_state AS applyState
-    FROM review_candidate_countries AS m JOIN review_candidates AS c ON c.doi = m.doi
+  if (status === 'pending') filter = `${scope}.status = 'pending' AND c.available = 1 AND ${all
+    ? 'EXISTS (SELECT 1 FROM review_candidate_countries WHERE doi=c.doi AND available=1)'
+    : 'm.available = 1'}`;
+  else if (status === 'ready') filter = `${scope}.status <> 'pending' AND ${scope}.apply_state IN ('none','failed')`;
+  else { filter = `${scope}.status = ?`; args.push(status); }
+  const from = `
+    FROM review_candidates AS c
+    ${all ? '' : 'JOIN review_candidate_countries AS m ON c.doi = m.doi'}`;
+  const where = `WHERE ${all ? '' : 'm.country = ? AND '}${filter}`;
+  const filteredWhere = reasons.length ? where + ' AND c.hold_reason IN (' + reasons.map(() => '?').join(',') + ')' : where;
+  const filteredArgs = [...args, ...reasons.map(reason => reason === '__unrecorded__' ? '' : reason)];
+  const [{results}, count, reasonCounts] = await db.batch([
+    db.prepare(`SELECT c.doi,coalesce(nullif(d.title,''),c.title) AS title,c.year,${scope}.country,${scope}.priority,c.status,c.revision,c.apply_state AS applyState
+    ${from}
     LEFT JOIN review_decisions AS d ON d.doi=c.doi AND d.revision=c.revision
-    WHERE m.country = ? AND ${filter} ${reason ? 'AND c.hold_reason = ?' : ''} ${after.length ? 'AND (m.priority,m.doi) < (?,?)' : ''}
-    ORDER BY m.priority DESC,m.doi DESC LIMIT ?`).bind(...args, ...after, limit + 1).all();
+    ${filteredWhere} ${after.length ? `AND (${scope}.priority,${scope}.doi) < (?,?)` : ''}
+    ORDER BY ${scope}.priority DESC,${scope}.doi DESC LIMIT ?`).bind(...filteredArgs, ...after, limit + 1),
+    db.prepare(`SELECT count(*) AS total ${from} ${filteredWhere}`).bind(...filteredArgs),
+    ...(status === 'pending' ? [db.prepare(`SELECT c.hold_reason AS reason, count(*) AS count
+      ${from} ${where} GROUP BY c.hold_reason ORDER BY count DESC, reason`).bind(...args)] : []),
+  ]);
   const items = results.slice(0, limit);
-  return {items, reasons: reasons ? reasons.results : [],
+  return {items, totalPages: Math.ceil(count.results[0].total / limit), reasons: reasonCounts?.results || [],
     nextCursor: results.length > limit ? cursorFor(country, cursorStatus, items.at(-1)) : null};
 }
 
@@ -92,7 +98,7 @@ async function detail(db, doi) {
       affiliations_json,links_json,sentences_json,hints_json,hold_reason AS holdReason
       FROM review_candidates WHERE doi = ? AND (revision > 0 OR (available = 1 AND EXISTS
         (SELECT 1 FROM review_candidate_countries WHERE doi = ? AND available = 1)))`).bind(doi, doi),
-    db.prepare(`SELECT d.revision,d.verdict,d.products_json,d.quote,d.source_url AS sourceUrl,d.memo,d.title,d.authors,
+    db.prepare(`SELECT d.revision,d.verdict,d.products_json,d.quote,d.source_url AS sourceUrl,d.memo,d.title,d.authors,d.matlab_releases AS matlabReleases,
       d.actor,d.created_at AS createdAt,coalesce(a.state,'none') AS applyState,
       a.requested_by AS requestedBy,a.requested_at AS requestedAt,a.applied_at AS appliedAt,a.error AS applyError
       FROM review_decisions d LEFT JOIN review_applications a ON a.doi=d.doi AND a.revision=d.revision
@@ -142,6 +148,11 @@ async function saveDecision(db, email, entry) {
   const {doi, revision, verdict, products = []} = entry;
   const quote = textField(entry.quote, 8000), sourceUrl = textField(entry.sourceUrl, 4000), memo = textField(entry.memo, 4000);
   const title = textField(entry.title, 1000);
+  const releases = textField(entry.matlabReleases, 300).split(/[\s,]+/).filter(Boolean);
+  if (releases.some(release => !/^r(?:200[6-9]|20[1-9][0-9])[ab]$/i.test(release)))
+    throw new RequestError(400, 'Enter MATLAB releases in R2024b format, separated by spaces or commas.');
+  const matlabReleases = verdict === 'confirmed' ?
+    [...new Set(releases.map(release => 'R' + release.slice(1).toLowerCase()))].sort().join(', ') : '';
   const authors = textField(entry.authors, 8000).split(/\r?\n/).map(name => name.trim()).filter(Boolean).join('\n');
   if (!verdicts.includes(verdict) || !Array.isArray(products) || products.length > 2 ||
       products.some(product => !['MATLAB', 'Simulink'].includes(product))) throw new RequestError(400, 'Check the decision and the selected products.');
@@ -154,14 +165,19 @@ async function saveDecision(db, email, entry) {
         !['http:', 'https:'].includes(url.protocol) || url.username || url.password)
       throw new RequestError(400, 'Enter an HTTP or HTTPS link to the article or its supporting material.');
   }
-  // Insert and update the current status via trigger in one atomic statement.
-  const result = await db.prepare(`INSERT INTO review_decisions
-    (doi,revision,verdict,products_json,quote,source_url,memo,actor,title,authors)
-    SELECT doi,revision+1,?,?,?,?,?,?,?,? FROM review_candidates
+  const [result] = await db.batch([
+    db.prepare(`INSERT INTO review_decisions
+    (doi,revision,verdict,products_json,quote,source_url,memo,actor,title,authors,matlab_releases)
+    SELECT doi,revision+1,?,?,?,?,?,?,?,?,? FROM review_candidates
     WHERE doi=? AND revision=? AND apply_state <> 'queued' AND (revision > 0 OR
-      (available=1 AND EXISTS(SELECT 1 FROM review_candidate_countries WHERE doi=? AND available=1)))`)
-    .bind(verdict, JSON.stringify([...new Set(products)]), quote, sourceUrl, memo, email, title, authors, doi, revision, doi).run();
-  if (!result.meta.changes) throw new RequestError(409, 'Refresh the candidate to see the latest decision and whether it can be edited.');
+      (available=1 AND EXISTS(SELECT 1 FROM review_candidate_countries WHERE doi=? AND available=1)))
+    RETURNING revision`)
+      .bind(verdict, JSON.stringify([...new Set(products)]), quote, sourceUrl, memo, email, title, authors, matlabReleases, doi, revision, doi),
+    // Queue only if this batch inserted the decision. A stale save must not queue another reviewer's revision.
+    db.prepare(`INSERT INTO review_applications (doi,revision,state,requested_by)
+      SELECT ?,?,'queued',? WHERE changes() = 1`).bind(doi, revision + 1, email),
+  ]);
+  if (!result.results.length) throw new RequestError(409, 'Refresh the candidate to see the latest decision and whether it can be edited.');
   return detail(db, doi);
 }
 

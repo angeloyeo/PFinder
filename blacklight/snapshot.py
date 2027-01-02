@@ -117,7 +117,10 @@ def read(directory=ROOT, *, normalize=True):
             continue
         if normalize:
             row['fields'] = normalize_fields(row)
-        row['matlab_releases'] = matlab_releases(row['quotes'], row['publication_date'])
+        override = control(state.get('manual_review_controls'), row['doi']) or {}
+        manual = override.get('matlab_releases', '') if override.get('state') == 'published' else ''
+        row['matlab_releases'] = sorted(set(matlab_releases(row['quotes'], row['publication_date']))
+                                        | set(filter(None, manual.split(', '))))
         rows.append(row)
     if state.get('dataset_sha256') != digest.hexdigest():
         raise ValueError('CSV and collection manifest do not match.')

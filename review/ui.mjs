@@ -4,13 +4,12 @@ export const html = `<!doctype html>
 <meta name="color-scheme" content="light"><title>Staff review · PFinder</title>
 <link rel="stylesheet" href="/review/style.css"><script src="/review/app.js" defer></script></head>
 <body><header><div class="brand"><span class="brand-symbol" aria-hidden="true">P</span><b>PFinder</b><span class="divider"></span><span class="brand-context">Staff</span></div>
-<nav aria-label="Review navigation"><button id="deskTab" type="button" aria-pressed="true">Review queue</button><button id="readyTab" type="button" aria-pressed="false">Ready to apply</button></nav>
 <div class="identity"><span id="environment" hidden>Local preview</span><span id="email"></span><a id="logout" href="/cdn-cgi/access/logout" hidden>Log out</a></div></header>
 <div id="notice" role="status" aria-live="polite"></div>
 <main id="desk"><aside aria-labelledby="listHeading"><div class="asideHead"><h1 id="listHeading">Review queue</h1>
-<div class="filters"><label>Country<select id="country"></select></label><label id="filterLabel">Decision status<select id="filter">
+<div class="filters"><label>Country<select id="country"><option value="ALL">All countries</option></select></label><label id="filterLabel">Decision status<select id="filter">
 <option value="pending">Awaiting review</option><option value="deferred">Deferred</option><option value="confirmed">Confirmed use</option><option value="rejected">Mention only or no evidence of use</option>
-</select></label><label id="reasonLabel" hidden>Backfill hold reason<select id="reason"><option value="">All reasons</option></select></label></div><p id="rankNote">Papers with an inconclusive automated check and full text or supplementary material to inspect appear first.</p></div><ul id="candidates" aria-label="Candidate papers"></ul>
+</select></label><details id="holdReasonFilter" hidden><summary>Backfill hold reason <span id="holdReasonSelection">All reasons</span></summary><div id="holdReasonOptions" role="group" aria-label="Backfill hold reasons"></div></details></div><p id="rankNote">Papers with an inconclusive automated check and full text or supplementary material to inspect appear first.</p></div><ul id="candidates" aria-label="Candidate papers"></ul>
 <div class="pager"><button type="button" id="prev" disabled aria-label="Previous page">Previous</button><span id="pageNo"></span><button type="button" id="next" disabled aria-label="Next page">Next</button></div>
 </aside>
 <section id="workspace" aria-label="Selected paper"><div id="empty">Loading the review queue…</div>
@@ -18,6 +17,7 @@ export const html = `<!doctype html>
 <div class="columns"><section class="material" aria-label="Paper and evidence">
 <div class="card"><h3>Review materials</h3><dl>
 <dt>Why this paper is in the queue</dt><dd id="hints"></dd>
+<dt>Countries in the review queue</dt><dd id="reviewCountries"></dd>
 <dt>Author affiliations</dt><dd id="affiliations"></dd><dt>Full text and verification sources</dt><dd id="links"></dd><dt>Supplementary material and public capsules</dt><dd id="supplements"></dd>
 <dt>Sentences found by the automated check</dt><dd id="sentences"></dd>
 <dt>Why the automated check was inconclusive</dt><dd id="reason"></dd></dl></div>
@@ -36,6 +36,7 @@ export const html = `<!doctype html>
 <p class="muted" id="manualMetadataHelp">Fill in a field only to supply or correct metadata for this DOI. Leave it blank to use the existing value. Saved values can be published with a confirmed decision.</p>
 <label class="field">Title <small>(Optional)</small><input id="manualTitle" type="text" maxlength="1000" aria-describedby="manualMetadataHelp"></label>
 <label class="field">Authors <small>(Optional)</small><textarea id="manualAuthors" rows="3" maxlength="8000" aria-describedby="manualMetadataHelp manualAuthorsHelp"></textarea></label>
+<label class="field">MATLAB release <small>(Optional)</small><input id="manualReleases" type="text" maxlength="300" placeholder="R2023a, R2024b" aria-describedby="manualMetadataHelp"></label>
 <p class="muted" id="manualAuthorsHelp">Enter one author per line in publication order.</p></details>
 <label class="field">Staff note <small>(optional)</small><textarea id="memo" rows="2" maxlength="4000"></textarea></label>
 <button id="save" class="primary" type="submit">Save and review next</button></form>
@@ -85,6 +86,11 @@ h2 { font-size:clamp(23px,2.15vw,33px); line-height:1.28; letter-spacing:-.025em
 h3 { font-size:17px; letter-spacing:-.03em; }
 .filters { margin-top:15px; display:grid; grid-template-columns:minmax(85px,1fr) minmax(110px,1.4fr); gap:8px; }
 .filters label,.field,legend { font-weight:650; font-size:13px; }
+#holdReasonFilter { grid-column: 1 / -1; min-width: 0; border:1px solid #bfbfc6; border-radius:4px; background:white; }
+#holdReasonFilter summary { cursor:pointer; padding:7px 8px; font-weight:650; font-size:13px; }
+#holdReasonSelection { margin-left:4px; color:var(--muted); font-weight:400; }
+#holdReasonOptions { max-height:180px; overflow:auto; }
+#holdReasonOptions label { display:flex; align-items:center; gap:8px; padding:5px 8px; cursor:pointer; }
 select,input[type=url],textarea { border:1px solid #bfbfc6; border-radius:4px; background:white; width:100%; padding:7px 8px; line-height:1.5; }
 select { margin-top:3px; }
 #rankNote { margin-top:10px; color:var(--muted); font-size:12px; line-height:1.5; }
@@ -171,7 +177,7 @@ const verdicts = {pending:'Awaiting review',confirmed:'Confirmed use',rejected:'
 const applications = {none:'Not yet queued',queued:'Update queued',applied:'Update applied',failed:'Update failed'};
 const regions = new Intl.DisplayNames(['en'], {type:'region'});
 const form = el('decisionForm');
-const state = {mode:'desk', cursor:null, back:[], items:[], next:null, detail:null, dirty:false, busy:false, preview:false, focusNext:null};
+const state = {cursor:null, back:[], items:[], next:null, detail:null, dirty:false, busy:false, preview:false, focusNext:null};
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -202,7 +208,10 @@ async function run(operation) {
 }
 async function api(endpoint, params={}, body=null) {
   const url = new URL('/review/api/' + endpoint, location.origin);
-  for (const [key, value] of Object.entries(params)) if (value != null) url.searchParams.set(key, value);
+  for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) value.forEach(item => url.searchParams.append(key, item));
+    else if (value != null) url.searchParams.set(key, value);
+  }
   const response = await fetch(url, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {});
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -260,6 +269,7 @@ function renderHistory(rows) {
     if (entry.memo) row.append(node('p', 'Staff note · ' + entry.memo));
     if (entry.title) row.append(node('p', 'Title · ' + entry.title));
     if (entry.authors) row.append(node('p', 'Authors · ' + entry.authors.split('\\n').join(', ')));
+    if (entry.matlabReleases) row.append(node('p', 'MATLAB releases · ' + entry.matlabReleases));
     if (entry.applyState && entry.applyState !== 'none') {
       row.append(node('p', [applications[entry.applyState],entry.requestedBy,clock(entry.appliedAt || entry.requestedAt)].filter(Boolean).join(' · '), 'historyMeta'));
       if (entry.applyError) row.append(node('p', entry.applyError));
@@ -289,17 +299,18 @@ function recordForm(data) {
   el('source').value = current?.sourceUrl || '';
   el('memo').value = current?.memo || '';
   el('manualTitle').value = current?.title || '';
+  el('manualReleases').value = current?.matlabReleases || '';
   el('manualAuthors').value = current?.authors || '';
-  el('manualTitle').closest('details').open = !data.title || Boolean(current?.title || current?.authors);
+  el('manualTitle').closest('details').open = !data.title || Boolean(current?.title || current?.authors || current?.matlabReleases);
   el('formHeading').textContent = current ? 'Edit decision' : 'Record a decision';
   proofFields();
-  form.hidden = state.mode === 'ready' || data.applyState === 'queued';
+  form.hidden = Boolean(current && data.applyState !== 'applied');
   state.dirty = false;
 }
 function application(data) {
   const current = data.decision;
   const box = el('application');
-  box.hidden = !current || (state.mode !== 'ready' && data.applyState !== 'queued');
+  box.hidden = !current || data.applyState === 'applied';
   if (box.hidden) return;
   const confirmed = current.verdict === 'confirmed';
   el('appVerdict').textContent = verdicts[current.verdict] + ' · v' + data.revision + ' · ' + current.actor;
@@ -307,15 +318,15 @@ function application(data) {
     rejected:'Remove the DOI from the review queue. If a reviewer previously added the paper to the public archive, withdraw it.',
     deferred:'Keep the DOI in the verification queue. If a reviewer previously added the paper to the public archive, withdraw it.'}[current.verdict];
   el('appEvidence').hidden = !confirmed;
-  el('appMetadata').hidden = !confirmed || !(current.title || current.authors);
-  if (!el('appMetadata').hidden) lines('appMetadataValues', [current.title, ...current.authors.split('\\n')].filter(Boolean));
+  el('appMetadata').hidden = !confirmed || !(current.title || current.authors || current.matlabReleases);
+  if (!el('appMetadata').hidden) lines('appMetadataValues', [current.title, ...current.authors.split('\\n'), current.matlabReleases].filter(Boolean));
   if (confirmed) {
     lines('appQuote', [current.products.join(', '), current.quote]);
     sourceLinks('appSource', [{label:current.sourceUrl,url:current.sourceUrl}]);
   }
   const err = data.history?.find(x => x.revision === data.revision)?.applyError;
   el('appNote').textContent = [applications[data.applyState],err,state.preview ? 'Updates in this preview go to the local snapshot.' :
-    'After queuing the update, run the Pages workflow in GitHub Actions with review processing enabled.'].filter(Boolean).join(' · ');
+    'The Pages workflow in GitHub Actions processes queued updates when review processing is enabled.'].filter(Boolean).join(' · ');
   el('apply').hidden = !['none','failed'].includes(data.applyState);
   el('edit').hidden = data.applyState === 'queued';
   el('apply').textContent = data.applyState === 'failed' ? 'Retry update' : 'Queue update';
@@ -325,11 +336,13 @@ function showDetail(data) {
   state.detail = data;
   el('empty').hidden = true;
   el('article').hidden = false;
-  const countries = (data.countries || [data.country]).map(code => regions.of(code)).join(' · ');
+  const countryCodes = data.countries?.length ? data.countries : [data.country].filter(Boolean);
+  const countries = countryCodes.map(code => regions.of(code)).join(' · ');
   el('meta').textContent = [countries, data.year || 'Publication year unavailable', verdicts[data.status]].join('  /  ');
   el('title').textContent = data.decision?.title || data.title || 'Title unavailable';
   el('doi').href = data.doi;
   el('doi').textContent = data.doi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '');
+  lines('reviewCountries',countries ? [countries] : []);
   lines('affiliations',data.affiliations);
   const supplementary = link => ['Supplementary material','Public capsule'].includes(link.label);
   sourceLinks('links', data.links.filter(x=>x.label !== 'DOI landing page' && !supplementary(x)));
@@ -358,56 +371,71 @@ function list() {
   if (!state.items.length) box.append(node('li', 'No candidates in this list.', 'listEmpty'));
   el('prev').disabled = !state.back.length;
   el('next').disabled = !state.next;
-  el('pageNo').textContent = state.items.length ? 'Page ' + (state.back.length+1) + ' · ' + state.items.length + (state.items.length === 1 ? ' paper' : ' papers') : '0 papers';
+  el('pageNo').textContent = state.totalPages
+    ? 'Page ' + (state.back.length + 1) + ' of ' + state.totalPages
+    : '0 papers';
 }
-async function page(cursor=null, preferred=null, keepDetail=false) {
+async function page(cursor=null, preferred=null, keepDetail=false, fallbackIndex=0) {
   const country = el('country').value;
-  el('rankNote').hidden = state.mode !== 'desk' || el('filter').value !== 'pending';
-  const pending = state.mode === 'desk' && el('filter').value === 'pending';
-  const reason = el('reason');
-  el('reasonLabel').hidden = !pending;
-  const result = country ? await api('candidates',{country,status:state.mode==='ready' ? 'ready' : el('filter').value,
-    reason:pending ? reason.value : '',cursor,limit:8}) : {items:[],nextCursor:null};
-  const previousReason = reason.value;
-  reason.replaceChildren(new Option('All reasons', ''), ...(result.reasons || []).map(entry =>
-    new Option((entry.reason ? entry.reason.replaceAll('_', ' ') : 'Reason not recorded') + ' (' + entry.count + ')',
-      entry.reason || '__unrecorded__')));
-  reason.value = previousReason;
-  if (previousReason && !reason.value) {
-    reason.value = '';
-    reason.dataset.saved = '';
-    return page(null, preferred, keepDetail);
+  const status = el('filter').value;
+  const pending = status === 'pending';
+  el('rankNote').hidden = !pending;
+  el('holdReasonFilter').hidden = !pending;
+  const reasons = pending ? buttons('holdReason').filter(input => input.checked).map(input => input.value) : [];
+  const result = await api('candidates',{country,status,reason:reasons,cursor,limit:8});
+  const counts = new Map((result.reasons || []).map(({reason, count}) => [reason || '__unrecorded__', count]));
+  for (const reason of reasons) if (!counts.has(reason)) counts.set(reason, 0);
+  const reasonOptions = el('holdReasonOptions');
+  const existing = new Map(buttons('holdReason').map(input => [input.value, input.parentElement]));
+  for (const [reason, count] of counts) {
+    const label = existing.get(reason) || node('label');
+    if (!label.firstChild) {
+      const input = node('input');
+      input.type = 'checkbox';
+      input.name = 'holdReason';
+      input.value = reason;
+      label.append(input, node('span'));
+      reasonOptions.append(label);
+    }
+    const name = reason === '__unrecorded__' ? 'Reason not recorded' : reason.replaceAll('_', ' ');
+    label.lastChild.textContent = name + ' (' + count + ')';
+    existing.delete(reason);
   }
+  for (const label of existing.values()) label.remove();
+  el('holdReasonSelection').textContent = reasons.length ? reasons.length + ' selected' : 'All reasons';
+  if (!result.items.length && cursor && result.totalPages) {
+    return page(state.back.pop(), preferred, keepDetail);
+  }
+  state.totalPages=result.totalPages;
   state.cursor=cursor; state.items=result.items; state.next=result.nextCursor;
   list();
   if (keepDetail) return;
   if (state.items.length) {
-    await select(state.items.find(x=>x.doi===preferred)?.doi || state.items[0].doi);
+    await select(state.items.find(x=>x.doi===preferred)?.doi || (state.items[fallbackIndex] || state.items[0]).doi);
   } else {
     state.detail=null; state.dirty=false; el('article').hidden=true; el('empty').hidden=false;
-    el('empty').textContent = !country ? 'No candidates have been imported yet.' : state.mode === 'ready'
-      ? 'There are no saved decisions ready to apply for this country.' : 'No candidates match this country and decision status.';
+    el('empty').textContent = 'No candidates match these filters.';
   }
 }
-async function changeMode(mode) {
-  if (!leave()) return;
-  state.mode = mode; state.back = [];
-  el('deskTab').setAttribute('aria-pressed',String(mode==='desk'));
-  el('readyTab').setAttribute('aria-pressed',String(mode==='ready'));
-  el('filterLabel').hidden = mode === 'ready';
-  el('listHeading').textContent = mode === 'ready' ? 'Ready to apply' : 'Review queue';
-  await page(); message('');
-}
-el('deskTab').onclick=()=>run(()=>changeMode('desk'));
-el('readyTab').onclick=()=>run(()=>changeMode('ready'));
-for (const id of ['country','filter','reason']) {
+for (const id of ['country','filter']) {
   const control = el(id);
   control.addEventListener('change', ()=>run(async()=>{
     if (!leave()) { control.value = control.dataset.saved; return; }
-    if (id !== 'reason') el('reason').value = el('reason').dataset.saved = '';
+    for (const input of buttons('holdReason')) input.checked = false;
     state.back=[]; await page(); control.dataset.saved=control.value; message('');
   }));
 }
+el('holdReasonOptions').addEventListener('change', ({target}) => run(async()=>{
+  if (!leave()) { target.checked = !target.checked; return; }
+  const back = state.back;
+  state.back = [];
+  try { await page(); message(''); }
+  catch (err) {
+    target.checked = !target.checked;
+    state.back = back;
+    throw err;
+  }
+}));
 el('prev').onclick=()=>run(async()=>{ if (leave() && state.back.length) { await page(state.back.pop()); message(''); } });
 el('next').onclick=()=>run(async()=>{ if (leave() && state.next) { state.back.push(state.cursor); await page(state.next); message(''); } });
 form.oninput=()=>{ state.dirty=true; proofFields(); };
@@ -417,20 +445,24 @@ form.onsubmit=e=>{
   const confirmed=verdict==='confirmed';
   const body={doi:data.doi,revision:data.revision,verdict,products:confirmed ? buttons('product').filter(x=>x.checked).map(x=>x.value) : [],
     quote:confirmed ? el('quote').value.trim() : '',sourceUrl:confirmed ? el('source').value.trim() : '',memo:el('memo').value.trim(),
-    title:el('manualTitle').value.trim(),authors:el('manualAuthors').value.trim()};
+    title:el('manualTitle').value.trim(),authors:el('manualAuthors').value.trim(),
+    matlabReleases:confirmed ? el('manualReleases').value.trim() : ''};
   if (confirmed && (!body.quote || !external(body.sourceUrl))) { message('Enter the evidence quote and its HTTP or HTTPS source URL.',true); return; }
   run(async()=>{
-    const following=state.items[state.items.findIndex(x=>x.doi===data.doi)+1]?.doi;
+    const index=state.items.findIndex(x=>x.doi===data.doi);
+    const following=state.items[index+1]?.doi;
     const nextCursor=state.next;
     const saved=await api('decision',{},body);
     showDetail(saved);
-    if (!following && nextCursor) { state.back.push(state.cursor); await page(nextCursor); }
+    if (!following && nextCursor && el('filter').value === saved.status) { state.back.push(state.cursor); await page(nextCursor); }
+    else if (!following && nextCursor) await page(state.cursor,null,false,index);
     else await page(state.cursor,following);
     if (state.detail) {
       state.focusNext = el('title');
       el('title').scrollIntoView({block:'nearest'});
     }
-    message('Decision saved. Open Ready to apply to review the update.');
+    if (saved.applyState === 'failed') message('Decision saved. The update failed. Find the paper by decision status to retry.', true);
+    else message(saved.applyState === 'applied' ? 'Decision saved and update applied.' : 'Decision saved and update queued.');
   });
 };
 el('apply').onclick=()=>run(async()=>{
@@ -457,11 +489,7 @@ run(async()=>{
   if (state.preview) el('logout').href='/review/local-logout';
   el('logout').hidden=false;
   for (const code of options.countries) el('country').append(new Option(regions.of(code),code));
-  if (!options.countries.length) {
-    el('country').append(new Option('No countries available',''));
-    el('country').disabled = true;
-  }
-  for (const id of ['country','filter','reason']) el(id).dataset.saved=el(id).value;
+  for (const id of ['country','filter']) el(id).dataset.saved=el(id).value;
   await page();
 });
 `;

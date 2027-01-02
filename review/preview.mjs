@@ -172,7 +172,7 @@ const server = createServer(async (req, res) => {
     }
     const request = new Request(url, {method:req.method, headers:req.headers, body});
     let result = await handler(request, env);
-    if (req.method === 'POST' && url.pathname === '/review/api/apply' && result.ok) {
+    if (req.method === 'POST' && ['/review/api/decision', '/review/api/apply'].includes(url.pathname) && result.ok) {
       // All successful requests share one writer to the isolated CSV snapshot.
       processing = processing.catch(() => {}).then(applyQueued);
       await processing;

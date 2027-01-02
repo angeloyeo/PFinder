@@ -78,7 +78,7 @@ test('Access checks signed application tokens against the configured team, audie
   assert.equal(await authenticate({}, jwk.kid, otherJwk), null);
 });
 
-test('validated decisions stage separately, all revisions are attributed, stale writes and cross-origin changes are blocked', async t => {
+test('validated decisions queue immediately, all revisions are attributed, stale writes and cross-origin changes are blocked', async t => {
   const {db, get, post} = fixture(t);
   const confirmed = {doi, revision: 0, verdict: 'confirmed', products: ['MATLAB'], quote: 'We analysed the signals in MATLAB.',
     sourceUrl: 'https://example.org/methods', memo: 'Methods'};
@@ -93,11 +93,11 @@ test('validated decisions stage separately, all revisions are attributed, stale 
   let current = await response.json();
   assert.equal(current.decision.actor, email);
   assert.ok(Date.parse(current.decision.createdAt));
-  assert.equal(current.applyState, 'none');
-  assert.equal(db.prepare('SELECT count(*) AS n FROM review_applications').get().n, 0);
+  assert.equal(current.applyState, 'queued');
+  assert.equal(db.prepare('SELECT count(*) AS n FROM review_applications').get().n, 1);
   assert.equal((await post('decision', confirmed)).status, 409);
   assert.equal((await post('apply', {doi, revision: 0})).status, 409);
-  assert.equal((await (await get('candidates?status=ready')).json()).items.length, 1);
+  assert.equal((await (await get('candidates?status=ready')).json()).items.length, 0);
   for (let i = 0; i < 2; i++) {
     response = await post('apply', {doi, revision: 1});
     assert.equal(response.status, 200);
@@ -111,6 +111,7 @@ test('validated decisions stage separately, all revisions are attributed, stale 
   assert.equal(current.decision.requestedBy, email);
   response = await post('decision', {doi, revision: 1, verdict: 'rejected', memo: 'Only a citation.'});
   assert.equal(response.status, 200);
+  db.prepare("UPDATE review_applications SET state='applied' WHERE doi=? AND revision=2").run(doi);
   response = await post('decision', {doi, revision: 2, verdict: 'deferred', memo: 'Supplement unavailable.'});
   assert.equal(response.status, 200);
   current = await response.json();
@@ -172,17 +173,54 @@ test('country pages use indexed cursors, deduplicate shared DOIs and retain revi
   assert.deepEqual(detail.countries, ['JP','KR']);
   assert.deepEqual(detail.sentences, []);
   assert.equal(detail.holdReason, '');
+  db.prepare("UPDATE review_applications SET state='applied' WHERE doi=? AND revision=1").run(doi);
   assert.equal((await post('decision', {doi, revision: 1, verdict: 'rejected'})).status, 200);
 });
 
-test('an omitted country opens the first prepared country, and an empty installation returns an empty page', async t => {
-  const {get} = fixture(t, 'KR');
-  const kr = await (await get('candidates')).json();
+test('the default queue pages across countries without repeating a shared DOI', async t => {
+  const {db,get,seed} = fixture(t, 'KR');
+  const jp = 'https://doi.org/10.1234/two';
+  seed(jp, 2, 'JP');
+  db.prepare('INSERT INTO review_candidate_countries(country,doi,priority) VALUES (?,?,?)').run('JP', doi, 1);
+  const first = await (await get('candidates?limit=1')).json();
+  assert.deepEqual(first.items.map(row => row.doi), [jp]);
+  const second = await (await get('candidates?country=ALL&limit=1&cursor=' + first.nextCursor)).json();
+  assert.deepEqual(second.items.map(row => row.doi), [doi]);
+  assert.equal(first.totalPages, 2);
+  assert.equal(second.totalPages, 2);
+  assert.equal(second.nextCursor, null);
+  const kr = await (await get('candidates?country=KR')).json();
   assert.deepEqual(kr.items.map(row => [row.doi, row.country]), [[doi, 'KR']]);
-  assert.deepEqual((await (await get('candidates?country=JP')).json()).items, []);
+  assert.equal(kr.totalPages, 1);
   assert.deepEqual((await (await get('candidates?country=kr')).json()).items, kr.items);
   const empty = fixture(t, null);
-  assert.deepEqual(await (await empty.get('candidates')).json(), {items: [], nextCursor: null});
+  assert.deepEqual(await (await empty.get('candidates')).json(), {items: [], totalPages: 0, reasons: [], nextCursor: null});
+});
+
+test('hold reason counts and pagination use distinct filter scopes', async t => {
+  const {db, get, seed} = fixture(t);
+  const missing = 'https://doi.org/10.1234/missing';
+  const other = 'https://doi.org/10.1234/other';
+  seed(missing, 2);
+  seed(other, 3);
+  db.prepare("UPDATE review_candidates SET hold_reason='needs_full_text' WHERE doi=?").run(other);
+  const first = await (await get('candidates?country=JP&reason=__unrecorded__&limit=1')).json();
+  assert.deepEqual(first.reasons, [{reason: '', count: 2}, {reason: 'needs_full_text', count: 1}]);
+  assert.equal(first.totalPages, 2);
+  assert.equal(first.items[0].doi, missing);
+  const cursor = encodeURIComponent(first.nextCursor);
+  const second = await (await get('candidates?country=JP&reason=__unrecorded__&limit=1&cursor=' + cursor)).json();
+  assert.equal(second.items[0].doi, doi);
+  assert.equal(second.nextCursor, null);
+  assert.equal((await get('candidates?country=JP&reason=needs_full_text&cursor=' + cursor)).status, 400);
+  const multi = await (await get('candidates?country=JP&reason=needs_full_text&reason=__unrecorded__&limit=1')).json();
+  assert.equal(multi.totalPages, 3);
+  assert.equal(multi.items[0].doi, other);
+  assert.deepEqual(multi.reasons, first.reasons);
+  const multiCursor = encodeURIComponent(multi.nextCursor);
+  const next = await (await get('candidates?country=JP&reason=__unrecorded__&reason=needs_full_text&reason=__unrecorded__&limit=1&cursor=' + multiCursor)).json();
+  assert.equal(next.items[0].doi, missing);
+  assert.equal((await get('candidates?country=JP&reason=__unrecorded__&cursor=' + multiCursor)).status, 400);
 });
 
 test('retired candidates display legacy generated English equivalents and preserve research and reviewer text', async t => {

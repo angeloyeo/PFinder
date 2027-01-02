@@ -23,7 +23,7 @@ from blacklight.snapshot import EXCLUDED_DOIS, SnapshotStore, read, write
 from tools.refresh_github import git
 
 QUEUED = """
-    SELECT a.doi, a.revision, d.verdict, d.products_json, d.quote, d.source_url, d.title, d.authors,
+    SELECT a.doi, a.revision, d.verdict, d.products_json, d.quote, d.source_url, d.title, d.authors, d.matlab_releases,
            (SELECT group_concat(m.country) FROM review_candidate_countries m WHERE m.doi=c.doi) AS countries,
            c.paper_json, c.checkpoint
       FROM review_applications a
@@ -77,6 +77,8 @@ def checked_paper(item, paper, countries, today):
         raise Ineligible('publication_date') from None
     if not date(2021, 1, 1) <= published <= today:
         raise Ineligible('collection_period')
+    if any(int(release[1:5]) > published.year for release in item['matlab_releases'].split(', ') if release):
+        raise Ineligible('release_after_publication')
     if paper.get('is_retracted') or not eligible_document(doi, paper.get('type')):
         raise Ineligible('document_type')
     if not countries.intersection(educational_countries(paper)):
@@ -180,6 +182,7 @@ def prepare(query, directory, *, preview=False):
                     matches = (current['products'] == list(dict.fromkeys(json.loads(item['products_json'])))
                                and current['quotes'] == snapshot_quote(item['quote'])
                                and current['evidence_urls'] == [item['source_url'].strip()]
+                               and previous.get('matlab_releases', '') == item['matlab_releases']
                                and (not item['title'] or current['title'] == item['title'])
                                and (not item['authors'] or current['authors'] == item['authors'].splitlines()))
                 if not matches:
@@ -228,6 +231,8 @@ def prepare(query, directory, *, preview=False):
                 if doi in store.state.get('latest_dois', []):
                     store.state['latest_dois'].remove(doi)
             controls[key] = {'revision': revision, 'state': target, 'owned': verdict == 'confirmed' or bool(previous.get('owned'))}
+            if verdict == 'confirmed' and item['matlab_releases']:
+                controls[key]['matlab_releases'] = item['matlab_releases']
             changed = True
             receipt.append([doi, revision])
         except Ineligible as error:
@@ -283,6 +288,8 @@ def main():
         return
     if args.command == 'acknowledge':
         acknowledge(cloud_query, json.loads(args.receipt.read_text(encoding='utf-8')))
+        from review.refill import refill
+        refill(cloud_query, ROOT / 'data')
         return
     receipt = prepare(cloud_query, ROOT / 'data')
     if receipt and git('status', '--porcelain', '--', 'data'):
