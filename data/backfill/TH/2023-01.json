@@ -17,6 +17,19 @@
         "pdf_access_blocked": 2
       }
     },
+    "https://doi.org/10.1016/j.gaitpost.2023.01.010": {
+      "first_recorded_at": "2027-01-02T11:39:23.440188+00:00",
+      "last_reason": "no_usable_text",
+      "last_recorded_at": "2027-01-02T11:39:23.440188+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {},
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "no_usable_text": 1
+      }
+    },
     "https://doi.org/10.1016/j.jmmm.2023.170353": {
       "first_recorded_at": "2026-12-31T12:52:08.374272+00:00",
       "last_reason": "no_usable_text",
@@ -176,6 +189,21 @@
       },
       "reason_counts": {
         "pdf_request_failed": 2
+      }
+    },
+    "https://doi.org/10.1109/access.2023.3289821": {
+      "first_recorded_at": "2027-01-02T11:39:23.440188+00:00",
+      "last_reason": "pdf_request_failed",
+      "last_recorded_at": "2027-01-02T11:39:23.440188+00:00",
+      "last_source_checks": {
+        "html_request_errors": {},
+        "pdf_outcomes": {
+          "pdf_request_failed": 1
+        },
+        "text_sources_checked": 0
+      },
+      "reason_counts": {
+        "pdf_request_failed": 1
       }
     },
     "https://doi.org/10.1109/access.2023.3291590": {
@@ -734,7 +762,7 @@
     "https://doi.org/10.22055/jacm.2022.40974.3682": {
       "first_recorded_at": "2027-01-01T03:39:36.401328+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2027-01-01T03:39:36.401328+00:00",
+      "last_recorded_at": "2027-01-02T11:39:23.440188+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -743,7 +771,7 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.22055/jacm.2022.41006.3689": {
@@ -778,7 +806,7 @@
     "https://doi.org/10.2298/fil2305607h": {
       "first_recorded_at": "2027-01-01T03:39:36.401328+00:00",
       "last_reason": "full_text_request_failed",
-      "last_recorded_at": "2027-01-01T03:39:36.401328+00:00",
+      "last_recorded_at": "2027-01-02T11:39:23.440188+00:00",
       "last_source_checks": {
         "html_request_errors": {
           "request_failed": 1
@@ -787,7 +815,7 @@
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "full_text_request_failed": 1
+        "full_text_request_failed": 2
       }
     },
     "https://doi.org/10.2298/tsci23s1323g": {
@@ -1097,14 +1125,14 @@
     "https://doi.org/10.3934/era.2023172": {
       "first_recorded_at": "2027-01-01T03:39:36.401328+00:00",
       "last_reason": "no_usable_text",
-      "last_recorded_at": "2027-01-01T03:39:36.401328+00:00",
+      "last_recorded_at": "2027-01-02T11:39:23.440188+00:00",
       "last_source_checks": {
         "html_request_errors": {},
         "pdf_outcomes": {},
         "text_sources_checked": 0
       },
       "reason_counts": {
-        "no_usable_text": 1
+        "no_usable_text": 2
       }
     },
     "https://doi.org/10.3934/math.20231030": {
@@ -1346,7 +1374,7 @@
   "pending_searches": [],
   "pending_verification": {
     "https://doi.org/10.1002/mma.9033": "2027-01-01T21:40:07.543330+00:00",
-    "https://doi.org/10.1016/j.gaitpost.2023.01.010": "2026-12-29T07:27:00.997567+00:00",
+    "https://doi.org/10.1016/j.gaitpost.2023.01.010": "2027-01-02T11:39:23.440188+00:00",
     "https://doi.org/10.1016/j.jmmm.2023.170353": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.1016/j.rineng.2023.100897": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.1088/1742-6596/2431/1/012093": "2027-01-01T21:40:07.543330+00:00",
@@ -1358,7 +1386,7 @@
     "https://doi.org/10.1109/access.2023.3274679": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.1109/access.2023.3278278": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.1109/access.2023.3283411": "2027-01-01T21:40:07.543330+00:00",
-    "https://doi.org/10.1109/access.2023.3289821": "2026-12-29T07:27:00.997567+00:00",
+    "https://doi.org/10.1109/access.2023.3289821": "2027-01-02T11:39:23.440188+00:00",
     "https://doi.org/10.1109/access.2023.3291590": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.1109/access.2023.3300233": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.1109/access.2023.3302692": "2027-01-01T21:40:07.543330+00:00",
@@ -1398,10 +1426,10 @@
     "https://doi.org/10.1515/ntrev-2023-0101": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.20508/ijrer.v13i1.13741.g8675": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.21272/jes.2023.10(2).a6": "2027-01-01T21:40:07.543330+00:00",
-    "https://doi.org/10.22055/jacm.2022.40974.3682": "2027-01-01T03:39:36.401328+00:00",
+    "https://doi.org/10.22055/jacm.2022.40974.3682": "2027-01-02T11:39:23.440188+00:00",
     "https://doi.org/10.22055/jacm.2022.41006.3689": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.22441/sinergi.2023.1.005": "2027-01-01T21:40:07.543330+00:00",
-    "https://doi.org/10.2298/fil2305607h": "2027-01-01T03:39:36.401328+00:00",
+    "https://doi.org/10.2298/fil2305607h": "2027-01-02T11:39:23.440188+00:00",
     "https://doi.org/10.2298/tsci23s1323g": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.2306/scienceasia1513-1874.2023.s004": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.2352/ei.2023.35.10.hvei-253": "2026-12-31T12:52:08.374272+00:00",
@@ -1425,7 +1453,7 @@
     "https://doi.org/10.36244/icj.2025.1.2": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.37394/23209.2023.20.4": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.3934/agrfood.2023057": "2027-01-01T21:40:07.543330+00:00",
-    "https://doi.org/10.3934/era.2023172": "2027-01-01T03:39:36.401328+00:00",
+    "https://doi.org/10.3934/era.2023172": "2027-01-02T11:39:23.440188+00:00",
     "https://doi.org/10.3934/math.20231030": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.3934/math.20231058": "2027-01-01T21:40:07.543330+00:00",
     "https://doi.org/10.3934/math.20231082": "2026-12-31T12:52:08.374272+00:00",
@@ -1446,5 +1474,5 @@
     "https://doi.org/10.5267/j.esm.2022.12.003": "2027-01-01T21:40:07.543330+00:00"
   },
   "start": "2023-01-01",
-  "updated_at": "2027-01-01T21:40:07.543330+00:00"
+  "updated_at": "2027-01-02T11:39:23.440188+00:00"
 }
