@@ -1,0 +1,76 @@
+name: Export DOI venue metadata
+
+on:
+  schedule:
+    - cron: '25 4 * * *'
+  workflow_dispatch:
+    inputs:
+      quota_only:
+        description: Check the authenticated OpenAlex quota without exporting
+        type: boolean
+        default: false
+      max_requests:
+        description: Maximum authenticated lookup requests
+        type: number
+        default: 300
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  quota:
+    if: inputs.quota_only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check OpenAlex quota
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.error import HTTPError
+          from tools.enrich_venues import fetch
+          key = os.environ.get('OPENALEX_API_KEY')
+          if not key:
+              raise SystemExit('OPENALEX_API_KEY is unavailable.')
+          try:
+              _, quota = fetch({'per_page': 1, 'select': 'id'}, key)
+          except HTTPError as error:
+              print(f'Authenticated OpenAlex returned HTTP {error.code}.')
+              raise SystemExit(1) from None
+          except (OSError, ValueError):
+              raise SystemExit('Authenticated OpenAlex request failed.') from None
+          print('Authenticated OpenAlex quota:', quota)
+          PY
+
+  export:
+    if: '!inputs.quota_only'
+    concurrency:
+      group: pfinder-venue-metadata
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore last export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p venue-export
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=doi-venue-metadata&per_page=100" --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -n "$previous" ]; then
+            gh run download "$previous" -n doi-venue-metadata -D venue-export
+          fi
+      - name: Refresh DOI venue export
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          MAX_REQUESTS: ${{ inputs.max_requests || 300 }}
+        run: python -u tools/enrich_venues.py --output venue-export --max-requests "$MAX_REQUESTS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doi-venue-metadata
+          path: venue-export/
+          retention-days: 90
